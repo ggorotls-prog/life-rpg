@@ -108,7 +108,7 @@ select{width:100%;font:inherit;padding:11px;border:1px solid var(--line);border-
 @keyframes rw{0%{opacity:0;transform:translate(-50%,20px) scale(.8)}20%{opacity:1;transform:translate(-50%,0) scale(1.1)}100%{opacity:0;transform:translate(-50%,-60px) scale(1)}}
 /* 마을 = 게임 화면(2026-11-16 룡): 1층 마을 그림 · 2층 건물 이름표 · 3층 위 Lv·다음 일정 2개 / 아래 퀘스트·상점·오늘 */
 #world{position:fixed;left:50%;top:50%;width:max(100vw,50vh);height:max(200vw,100vh);transform:translate(-50%,-50%);z-index:0}
-#world svg{position:absolute;inset:0;width:100%;height:100%}
+#world svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .spot{position:absolute;transform:translate(-50%,-50%);text-align:center;cursor:pointer}
 .spot .hit{margin:0 auto}
 /* 이름표는 건물 그림 바로 아래(2026-11-19 룡 「건물이랑 안 겹치게, 너무 내리지 말고」). 누르는 칸 = 건물 사각형 */
@@ -135,13 +135,12 @@ select{width:100%;font:inherit;padding:11px;border:1px solid var(--line);border-
 .glass.lvb{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px}
 .glass.lvb b{color:var(--brand);font-size:18px}
 .glass.evs{padding:4px 12px}
-.evl{display:flex;gap:8px;align-items:center;padding:6px 0;font-size:14px;font-weight:600}
+.evl{display:flex;gap:8px;align-items:center;padding:5px 0;font-size:14px;font-weight:600}
 .evl+.evl{border-top:1px solid #eeece6}
 .evl .tt{color:var(--brand);font-size:12px;font-weight:700;white-space:nowrap;min-width:84px}
 .evl .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .evl.now .tt{color:#d62d1c}
 .evl.pk .tt{min-width:44px}
-#town .wbg{position:fixed;inset:0;z-index:0}
 /* 일정 줄 🎙 = 녹음 알림 걸기(2026-11-19 룡 「일정에서 미리, 본인이 직접」). 건 것은 진하게 */
 .mic{font-size:15px;padding:3px 7px;border-radius:12px;opacity:.6;filter:grayscale(1);flex:none;cursor:pointer}.mic.on{opacity:1;filter:none;background:#fde7e3;color:#c8553d;font-weight:800}
 .mlen{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}.mlen b{flex:1 0 28%;text-align:center;padding:10px 0;border:1px solid var(--line);border-radius:10px;font-weight:700;cursor:pointer}.mlen b.on{background:var(--ink,#1f1f1d);color:#fff;border-color:transparent}
@@ -852,8 +851,8 @@ const FACE = {1:'😫', 2:'😐', 3:'😄'};
 
 const TAIL = '<div class="small mute" style="text-align:center;margin:4px 0 10px"><a href="#" onclick="openLedger();return false">📒 재정 장부 전체</a></div><button class="ghost" onclick="closeSheet()">닫기</button>';
 const SCENE = `<svg viewBox="0 0 400 800" aria-hidden="true"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fcdf0"/><stop offset="1" stop-color="#d7f0fb"/></linearGradient><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ed77a"/><stop offset="1" stop-color="#6fb85a"/></linearGradient></defs>
-<rect width="400" height="800" fill="url(#sky)"/><circle cx="335" cy="170" r="26" fill="#ffe58a"/><g fill="#fff" opacity=".9"><ellipse cx="70" cy="180" rx="34" ry="12"/><ellipse cx="96" cy="173" rx="24" ry="11"/><ellipse cx="300" cy="205" rx="26" ry="9"/></g>
-<path d="M0 250 Q100 195 200 245 T400 225 V800 H0Z" fill="#8cc96d"/><path d="M0 335 Q120 295 230 330 T400 315 V800 H0Z" fill="url(#gr)"/>
+<rect x="-600" y="-800" width="1600" height="800" fill="#8fcdf0"/><rect x="-600" y="0" width="1600" height="800" fill="url(#sky)"/><circle cx="335" cy="170" r="26" fill="#ffe58a"/><g fill="#fff" opacity=".9"><ellipse cx="70" cy="180" rx="34" ry="12"/><ellipse cx="96" cy="173" rx="24" ry="11"/><ellipse cx="300" cy="205" rx="26" ry="9"/></g>
+<path d="M-600 240 Q-500 205 -400 235 T-200 230 T0 250 Q100 195 200 245 T400 225 T600 240 T800 230 T1000 240 V1600 H-600Z" fill="#8cc96d"/><path d="M-600 330 Q-480 300 -370 325 T-140 320 T0 335 Q120 295 230 330 T400 315 T630 325 T860 318 T1000 325 V800 H-600Z" fill="url(#gr)"/><rect x="-600" y="799" width="1600" height="800" fill="#6fb85a"/>
 <path d="M175 800 C190 640 150 560 205 470 C240 410 198 350 207 300 L224 300 C220 350 262 420 225 480 C175 560 220 650 235 800Z" fill="#e8d6a8"/>
 <g transform="translate(45 342)"><rect x="0" y="16" width="80" height="72" fill="#f4e1c1"/><rect x="-4" y="8" width="88" height="10" fill="#c8553d"/><rect x="30" y="54" width="20" height="34" fill="#8a5a3b"/><rect x="8" y="44" width="16" height="14" fill="#bfe3f5"/><rect x="56" y="44" width="16" height="14" fill="#bfe3f5"/></g>
 <g transform="translate(270 500)"><rect x="0" y="26" width="86" height="52" fill="#fff3d6"/><rect x="-6" y="6" width="98" height="22" fill="#2f7d5b"/><g fill="#fff"><rect x="6" y="6" width="10" height="22"/><rect x="30" y="6" width="10" height="22"/><rect x="54" y="6" width="10" height="22"/></g><rect x="12" y="44" width="62" height="18" fill="#e3b35a"/></g>
@@ -970,14 +969,14 @@ function todayPeek(h){
 }
 // 마을 그림 맞추기(2026-11-30 룡 「인터페이스를 전체적으로 재조정하더라도 그날 할 일이 보이게」):
 // 위 칸(일정 2 + 할 일 3)이 길어져 아빠 집을 덮거나 아래 오늘 버튼이 사무실을 덮으면, 마을 그림을 그 사이에 들어가게 줄여 내린다.
-// 건물 자리는 그림 안의 %라 같이 움직인다. 줄어서 양옆이 비면 하늘·풀 색 바탕(.wbg)이 채운다
+// 건물 자리는 그림 안의 %라 같이 움직인다. 줄어도 양옆이 비지 않게 하늘·언덕은 그림 밖까지 이어 그려 두었다(SCENE, svg overflow visible)
 // 꼭 보여야 하는 끝: 위 = 아빠 집 ＋ 말풍선(그림 y 220에서 화면 50px 위로 솟음), 아래 = 사무실 이름표(그림 y 633에서 화면 40px 아래로)
 const W_TOP = 220, W_TOP_PX = 50, W_BOT = 633, W_BOT_PX = 40;
 function fitWorld(){
-  const W = document.getElementById('world'), top = document.querySelector('#town .hud.top'), bot = document.querySelector('#town .hud.bot'), bg = document.querySelector('#town .wbg');
+  const W = document.getElementById('world'), top = document.querySelector('#town .hud.top'), bot = document.querySelector('#town .hud.bot');
   if (!W || !top || !bot) return;
   if (document.getElementById('town').style.display === 'none') return;   // 숨은 마을은 크기가 0이라 재지 않는다(마을 탭으로 오면 다시)
-  W.style.cssText = ''; if (bg) bg.style.background = '';
+  W.style.cssText = '';
   const vw = innerWidth, vh = innerHeight, cover = Math.max(vw / 400, vh / 800), y0 = (vh - 800 * cover) / 2;
   const hb = top.getBoundingClientRect().bottom + 4, bt = bot.getBoundingClientRect().top - 4;
   if (y0 + W_TOP * cover - W_TOP_PX >= hb && y0 + W_BOT * cover + W_BOT_PX <= bt) return;   // 그대로 들어간다
@@ -985,7 +984,6 @@ function fitWorld(){
   if (!(s > 0.45)) return;   // 가로 화면·글자판이 열려 자리가 너무 좁으면 줄이지 않는다(건물·이름표가 뭉개지므로)
   const t = Math.min(hb + W_TOP_PX - W_TOP * s, bt - W_BOT_PX - W_BOT * s);
   W.style.cssText = `width:${400 * s}px;height:${800 * s}px;top:${t}px;transform:translateX(-50%)`;
-  if (bg) bg.style.background = `linear-gradient(#8fcdf0 0, #d7f0fb ${t + 240 * s}px, #8cc96d ${t + 240 * s}px, #6fb85a 100%)`;
 }
 function town(res, h){
   loadPlans();
@@ -1021,7 +1019,7 @@ function town(res, h){
     : ME && !ME.owner && !PACKS.some(p => has(p.k)) ? `<div class="glass small" onclick="openSettings()">아직 연 기록이 없어요. 여기를 눌러 「확장팩」에서 「더하기」를 눌러 주세요.</div>` : '';
   const todayN = (h.tasks || []).filter(t => t.requester !== h.name || (t.due && t.due <= h.today) || ((t.remind||'').slice(0,10) && (t.remind||'').slice(0,10) <= h.today)).length;
   document.getElementById('town').innerHTML = `
-    <div class="wbg"></div><div id="world">${SCENE}
+    <div id="world">${SCENE}
       ${has('영성') ? spot([179, 214, 251, 300], 'openFather()', '영성', '아빠 집', sp.length ? sp.join('·') : '아직') + bubble(251, 214, `<b id="fbub" onclick="fwAdd()" aria-label="나눌거리 말로 적기">＋</b>`) : ''}
       ${has('건강') ? spot([41, 350, 129, 430], 'openHome()', '건강', '집', homeSt) : ''}
       ${has('재정') ? spot([264, 506, 362, 578], 'openLedger()', '재정', '금고', (finPend ? `<span class="warn" onclick="event.stopPropagation();openWalletKind('지출')">안 적은 것 ${finPend}</span>` : h.fin_today ? '오늘 '+h.fin_today+'건' : '돈 썼을 때')) + bubble(362, 506, `<b class="in" onclick="openWalletKind('수입')">＋</b><b class="out" onclick="openWalletKind('지출')">−</b>`) : ''}
