@@ -275,7 +275,24 @@ public class MainActivity extends Activity {
     protected void onPause() {
         if (permWaiting != null) permLeft = true;
         visible = false;
+        // 마을이 떠 있는 채로 화면이 꺼질 때(2026-11-30 룡 「켜져 있으면 잠금화면 앞에 안 나온다」): 이미 맨 위라 LockFront의 다시 띄우기가
+        // 잠금화면을 걷지 못했다(추정). 꺼지는 이 순간에 「잠금 위에 보이기」를 바로 켠다. 자는 중·접힘 조건은 LockFront.show와 같다
+        PowerManager pm = getSystemService(PowerManager.class);
+        if (!lockMode && LockFront.on(this) && LockFront.allowed(this) && pm != null && !pm.isInteractive()
+                && !LockService.isLocked(this) && !LockFront.folded() && !inCall()) {
+            Diag.log(this, "MainActivity 떠 있는 채 화면 꺼짐 → 잠금 위에 보이기");
+            enterLock();
+            // 플립을 접어 꺼진 것이면 경첩 각도가 늦게 올 수 있다: 0.6초 뒤 접힘이면 되돌린다(커버 화면에 마을이 뜨지 않게)
+            if (root != null) root.postDelayed(() -> { if (LockFront.folded()) exitLock(); }, 600);
+        }
         super.onPause();
+    }
+
+    // 벨 울림·통화 중(LockFront.show와 같은 검사): 통화하며 얼굴을 대 화면이 꺼질 때 잠금 판이 켜지지 않게
+    private boolean inCall() {
+        android.media.AudioManager am = getSystemService(android.media.AudioManager.class);
+        int m = am == null ? android.media.AudioManager.MODE_NORMAL : am.getMode();
+        return m == android.media.AudioManager.MODE_RINGTONE || m == android.media.AudioManager.MODE_IN_CALL || m == android.media.AudioManager.MODE_IN_COMMUNICATION;
     }
 
     @Override

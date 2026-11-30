@@ -942,6 +942,39 @@ function fitBubbles(){
   const fq = document.getElementById('fbub');
   if (N && N.lockHole2 && N.spiritAdd) { try { if (fq) { const r = fq.getBoundingClientRect(); N.lockHole2(r.left, r.top, r.right, r.bottom, window.innerWidth); } else N.lockHole2(0, 0, 0, 0, 0); } catch (e) {} }
 }
+// 첫 화면 위 칸 = 오늘 할 일 3줄 먼저, 그 아래 다음 일정(2026-11-30 룡 「오늘 할 일이 직관적으로 하나도 확인이 안 돼」, 추천안 1).
+// 칸을 많이 늘리면 아빠 집이 가려져서 할 일이 있으면 일정은 1개만. 잠금 위에서도 보인다(룡 「직관성이 제일 중요」).
+// 고르는 기준·순서는 「오늘」 창(todayCard)의 내 할 일 줄과 같다: 지남 → 하루 → 알림 시각. 누르면 「오늘」 창, 완료는 그 창에서만
+function todayPeek(h){
+  if (!has('업무')) return '';
+  const t0 = h.today, me = h.name, rows = [];
+  for (const t of (h.tasks || [])) {
+    if (t.requester !== me) continue;
+    const due = t.due || '', remind = t.remind || '', rday = remind.slice(0,10);
+    if (!due && !rday) continue;
+    const late = due && due < t0, hit = late || due === t0 || rday === t0 || (!due && rday < t0);
+    if (!hit) continue;
+    const r = {title: (t.important ? '★ ' : '') + t.title};
+    if (rday === t0 && remind.length >= 16) { r.time = '🔔 ' + remind.slice(11,16); r.sort = +remind.slice(11,13)*60 + +remind.slice(14,16); }
+    else if (late) { r.time = '지남'; r.sort = -2; r.late = true; }
+    else { r.time = '하루'; r.sort = -1; }
+    rows.push(r);
+  }
+  if (!rows.length) return '';
+  rows.sort((a,b) => a.sort - b.sort);
+  const more = rows.length - 3;
+  return rows.slice(0,3).map((r, i) => `<div class="evl pk" onclick="openToday()"><span class="tt"${r.late ? ' style="color:#d62d1c"' : ''}>${r.time}</span><span class="nm">○ ${esc(r.title)}</span>${i === 2 && more > 0 ? `<span class="tt" style="min-width:0;color:var(--mute)">＋${more}</span>` : ''}</div>`).join('');
+}
+// 작은 폰에서 위 칸이 아빠 집(＋ 말풍선)을 가리면 줄을 뺀다: 일정 줄 먼저, 그다음 할 일 3번째 줄(할 일 1·2줄은 늘 남긴다)
+function fitPeek(){
+  const hud = document.querySelector('#town .hud.top'), box = hud && hud.querySelector('.evs'), fb = document.getElementById('fbub') || document.querySelector('#world .bhit');
+  if (!box || !fb || !box.querySelector('.pk')) return;
+  const limit = () => fb.getBoundingClientRect().top - 4;
+  for (let k = 0; k < 3 && hud.getBoundingClientRect().bottom > limit(); k++) {
+    const ev = [...box.querySelectorAll('.evl:not(.pk)')].pop(), pk = box.querySelectorAll('.pk');
+    if (ev) ev.remove(); else if (pk.length > 2) pk[pk.length - 1].remove(); else break;
+  }
+}
 function town(res, h){
   loadPlans();
   const cl = Math.floor(res.charShown), cp = res.charShown - cl;
@@ -952,7 +985,7 @@ function town(res, h){
     : hh.need === 'wake' || !hh.wake ? '아직 안 일어남'
     : hh.bed ? `일어남 ${hh.wake} · 잠 ${hh.bed}` : `일어남 ${hh.wake} ${FACE[hh.condition]||''}`;
   const sp = h.spirit_today || [];
-  const ev = nextEvents(h, 2), N = window.Native || {};
+  const peek = todayPeek(h), ev = nextEvents(h, peek ? 1 : 2), N = window.Native || {};
   const evHtml = ev === null
     ? (N.askCalendar ? `<div class="evl" onclick="Native.askCalendar()"><span class="nm">📅 눌러서 캘린더 보기를 허용해 주세요</span></div>` : `<div class="evl"><span class="nm mute">📅 일정은 앱에서 보여요</span></div>`)
     : ev.length ? ev.map(evLine).join('') : `<div class="evl"><span class="nm mute">📅 남은 일정 없음</span></div>`;
@@ -979,13 +1012,13 @@ function town(res, h){
     <div id="world">${SCENE}
       ${has('영성') ? spot([179, 214, 251, 300], 'openFather()', '영성', '아빠 집', sp.length ? sp.join('·') : '아직') + bubble(251, 214, `<b id="fbub" onclick="fwAdd()" aria-label="나눌거리 말로 적기">＋</b>`) : ''}
       ${has('건강') ? spot([41, 350, 129, 430], 'openHome()', '건강', '집', homeSt) : ''}
-      ${has('재정') ? spot([264, 506, 362, 578], 'openLedger()', '재정', '금고', (finPend ? `<span class="warn">안 적은 것 ${finPend}</span>` : h.fin_today ? '오늘 '+h.fin_today+'건' : '돈 썼을 때')) + bubble(362, 506, `<b class="in" onclick="openWalletKind('수입')">＋</b><b class="out" onclick="openWalletKind('지출')">−</b>`) : ''}
+      ${has('재정') ? spot([264, 506, 362, 578], 'openLedger()', '재정', '금고', (finPend ? `<span class="warn" onclick="event.stopPropagation();openWalletKind('지출')">안 적은 것 ${finPend}</span>` : h.fin_today ? '오늘 '+h.fin_today+'건' : '돈 썼을 때')) + bubble(362, 506, `<b class="in" onclick="openWalletKind('수입')">＋</b><b class="out" onclick="openWalletKind('지출')">−</b>`) : ''}
       ${has('업무') && N.openTodo ? spot([42, 556, 112, 630], 'Native.openTodo()', null, '사무실', '할 일') + (N.openMeet ? bubble(112, 556, meetBub(N)) : '') + (N.todoAdd ? bubbleL(42, 556, `<b onclick="Native.todoAdd()" aria-label="할 일 적기">＋</b>`, 'qbub') : '') : ''}
       ${has('관계') ? spot([305, 352, 345, 402], 'openRel()', '관계', '이웃', '통화·메모') : ''}
       <div class="me">${meEmoji()}</div></div>
     <div class="hud top">
       <div class="glass lvb"><b>Lv ${cl}</b><div class="bar"><i style="width:${Math.round(cp*100)}%"></i></div>${ME && ME.pending ? `<span onclick="openJoins()" style="margin-left:auto;background:#c8553d;color:#fff;border-radius:10px;padding:2px 8px;font-size:12px">📮 신청 ${ME.pending}</span>` : ''}<span onclick="openMenu()" style="margin-left:${ME && ME.pending ? '8px' : 'auto'};font-size:22px;line-height:1;padding:2px 6px;cursor:pointer">☰</span></div>
-      <div class="glass evs">${evHtml}</div>
+      <div class="glass evs">${peek}${evHtml}</div>
       ${waitHtml}
     </div>
     <div class="hud bot">
@@ -994,7 +1027,7 @@ function town(res, h){
       <button class="act s" style="display:none" onclick="soon('상점')">🏪 상점<small>위시리스트</small></button>
       <button class="act c" onclick="openToday()">📋 오늘<small style="color:var(--mute)">${has('업무') ? '할 일 '+todayN : '일정'}</small></button>
     </div>`;
-  requestAnimationFrame(fitBubbles);
+  requestAnimationFrame(() => { fitPeek(); fitBubbles(); });
   const ts = document.getElementById('todaySheet');
   if (ts) ts.querySelector('.in').innerHTML = todayCard(h, res) + TAIL;
   if (PENDING) { const p = PENDING; PENDING = null; openFrom(p); }
