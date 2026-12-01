@@ -1034,7 +1034,7 @@ function town(res, h){
       <!-- 퀘스트·상점은 아직 없는 기능이라 숨김(2026-11-17). 붙이면 style을 지운다 -->
       <button class="act q" style="display:none" onclick="soon('퀘스트')">📜 퀘스트<small>돌파할 것</small></button>
       <button class="act s" style="display:none" onclick="soon('상점')">🏪 상점<small>위시리스트</small></button>
-      ${peek ? '' : `<button class="act c" onclick="openToday()">📋 오늘<small style="color:var(--mute)">${has('업무') ? '할 일' : '일정'}</small></button>`}<!-- 할 일 줄이 보이면 그 줄이 「오늘」 창을 열어 버튼을 없앰. 할 일 줄이 없는 날만 남김(2026-12-01 룡) -->
+      ${has('업무') ? '' : `<button class="act c" onclick="openToday()">📋 오늘<small style="color:var(--mute)">일정</small></button>`}<!-- 업무가 있으면 사무실(업무 기록)·할 일 줄로 들어가 「오늘」 칸을 없앰(2026-12-01 룡 「오늘 칸 자체가 없어도 돼」). 업무가 없는 사람은 들어갈 길이 이것뿐이라 남김 -->
     </div>`;
   requestAnimationFrame(() => { fitWorld(); fitBubbles(); });
   const ts = document.getElementById('todaySheet');
