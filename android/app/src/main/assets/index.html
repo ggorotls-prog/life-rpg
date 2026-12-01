@@ -140,7 +140,7 @@ select{width:100%;font:inherit;padding:11px;border:1px solid var(--line);border-
 .evl .tt{color:var(--brand);font-size:12px;font-weight:700;white-space:nowrap;min-width:84px}
 .evl .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .evl.now .tt{color:#d62d1c}
-.evl.pk .tt{min-width:44px}
+.evl.pk{font-weight:400}.evl.pk .tt{min-width:44px;font-weight:600}.evl.pk .o{color:#b5b2aa}
 /* 일정 줄 🎙 = 녹음 알림 걸기(2026-11-19 룡 「일정에서 미리, 본인이 직접」). 건 것은 진하게 */
 .mic{font-size:15px;padding:3px 7px;border-radius:12px;opacity:.6;filter:grayscale(1);flex:none;cursor:pointer}.mic.on{opacity:1;filter:none;background:#fde7e3;color:#c8553d;font-weight:800}
 .mlen{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}.mlen b{flex:1 0 28%;text-align:center;padding:10px 0;border:1px solid var(--line);border-radius:10px;font-weight:700;cursor:pointer}.mlen b.on{background:var(--ink,#1f1f1d);color:#fff;border-color:transparent}
@@ -965,7 +965,7 @@ function todayPeek(h){
   if (!rows.length) return '';
   rows.sort((a,b) => a.sort - b.sort);
   const more = rows.length - 3;
-  return rows.slice(0,3).map((r, i) => `<div class="evl pk" onclick="openToday()"><span class="tt"${r.late ? ' style="color:#d62d1c"' : ''}>${r.time}</span><span class="nm">○ ${esc(r.title)}</span>${i === 2 && more > 0 ? `<span class="tt" style="min-width:0;color:var(--mute)">＋${more}</span>` : ''}</div>`).join('');
+  return rows.slice(0,3).map((r, i) => `<div class="evl pk" onclick="openToday()"><span class="tt"${r.late ? ' style="color:#d62d1c"' : ''}>${r.time}</span><span class="nm"><span class="o">○</span> ${esc(r.title)}</span>${i === 2 && more > 0 ? `<span class="tt" style="min-width:0;color:var(--mute)">＋${more}</span>` : ''}</div>`).join('');
 }
 // 마을 그림 맞추기(2026-11-30 룡 「인터페이스를 전체적으로 재조정하더라도 그날 할 일이 보이게」):
 // 위 칸(일정 2 + 할 일 3)이 길어져 아빠 집을 덮거나 아래 오늘 버튼이 사무실을 덮으면, 마을 그림을 그 사이에 들어가게 줄여 내린다.
@@ -1017,7 +1017,6 @@ function town(res, h){
   const waitHtml = waitPk.length
     ? `<div class="glass small">⏳ ${waitPk.map(p => p.icon+' '+p.b).join(' · ')} 기록 승인 기다리는 중이에요. 승인되면 알려 드릴게요.</div>`
     : ME && !ME.owner && !PACKS.some(p => has(p.k)) ? `<div class="glass small" onclick="openSettings()">아직 연 기록이 없어요. 여기를 눌러 「확장팩」에서 「더하기」를 눌러 주세요.</div>` : '';
-  const todayN = (h.tasks || []).filter(t => t.requester !== h.name || (t.due && t.due <= h.today) || ((t.remind||'').slice(0,10) && (t.remind||'').slice(0,10) <= h.today)).length;
   document.getElementById('town').innerHTML = `
     <div id="world">${SCENE}
       ${has('영성') ? spot([179, 214, 251, 300], 'openFather()', '영성', '아빠 집', sp.length ? sp.join('·') : '아직') + bubble(251, 214, `<b id="fbub" onclick="fwAdd()" aria-label="나눌거리 말로 적기">＋</b>`) : ''}
@@ -1035,7 +1034,7 @@ function town(res, h){
       <!-- 퀘스트·상점은 아직 없는 기능이라 숨김(2026-11-17). 붙이면 style을 지운다 -->
       <button class="act q" style="display:none" onclick="soon('퀘스트')">📜 퀘스트<small>돌파할 것</small></button>
       <button class="act s" style="display:none" onclick="soon('상점')">🏪 상점<small>위시리스트</small></button>
-      <button class="act c" onclick="openToday()">📋 오늘<small style="color:var(--mute)">${has('업무') ? '할 일 '+todayN : '일정'}</small></button>
+      ${peek ? '' : `<button class="act c" onclick="openToday()">📋 오늘<small style="color:var(--mute)">${has('업무') ? '할 일' : '일정'}</small></button>`}<!-- 할 일 줄이 보이면 그 줄이 「오늘」 창을 열어 버튼을 없앰. 할 일 줄이 없는 날만 남김(2026-12-01 룡) -->
     </div>`;
   requestAnimationFrame(() => { fitWorld(); fitBubbles(); });
   const ts = document.getElementById('todaySheet');
