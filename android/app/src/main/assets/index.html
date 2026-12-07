@@ -363,7 +363,9 @@ async function load(){
     document.body.classList.add('tabs');
     tab(CUR);
     if (before !== null && res.totalXp > before) reward('✓ 기록됨'); // 2026-11-16 룡: 경험치 숫자는 화면에 띄우지 않는다
-    rpc('rpg_save_peaks', {p_token: token(), p_peaks: peaks}).catch(() => {});
+    // 2026-12-07 룡 「응」: 저장 실패를 말없이 넘기지 않는다. 앱을 켠 동안 한 번만, 앞 알림이 사라진 뒤에
+    const peakFail = () => { if (window._peakFailShown) return; window._peakFailShown = true; setTimeout(() => toast('레벨 저장을 못 했어요. 앱을 다시 열면 다시 해요'), 2600); };
+    rpc('rpg_save_peaks', {p_token: token(), p_peaks: peaks}).then(r => { if (r && r.error) peakFail(); }).catch(peakFail);
     // 성별이 비었으면 앱을 켠 뒤 한 번만, 열린 창이 없을 때 묻는다(쓰던 창을 덮지 않게)
     // 기존 사용자: 동의 창을 먼저(쓸 기록 고르기 + 동의, 2026-11-16 법무사 「이미 쓰는 사람도 같은 동의」)
     if (ME && ME.need_consent && !ME.owner && !document.querySelector('.sheet')) { consentView(); return; }
