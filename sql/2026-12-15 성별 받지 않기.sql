@@ -37,5 +37,6 @@ begin
   if p_set is not null then return json_build_object('gender', case when p_set in ('남','여') then p_set end); end if;
   return json_build_object('gender', (select gender from rpg_players where work_member_id=w.id));
 end $function$;
--- 이미 저장된 성별(rpg_players.gender 2줄)은 룡 답을 받은 뒤 지운다: update rpg_players set gender = null;
+-- 이미 저장된 성별(rpg_players.gender 2줄): 2026-12-15 룡 「예, 지워」 → 지움(남은 것 0건).
+update rpg_players set gender = null where gender is not null;
 -- 동의 글이 바뀌었지만(2026-12-15: 「계정과 캐릭터」 → 「계정」, 성별 뺌) rpg_consent_version()은 2 그대로: 올리면 앱이 기존 이용자에게 동의 창을 다시 띄운다. 모으는 것을 줄인 변경이라 다시 동의는 받지 않는다(법무팀 2026-12-15). 앱 안에서 한 번 알림.

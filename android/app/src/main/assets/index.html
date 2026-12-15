@@ -372,9 +372,9 @@ async function load(){
     if (ME && ME.need_consent && !ME.owner && !document.querySelector('.sheet')) { consentView(); return; }
     // 캐릭터(성별) 묻기는 뺐다(2026-12-15 룡 「RPG 요소 모두 빼기」)
     // 성별을 더 받지 않는다는 것을 한 번 알린다(2026-12-15 법무팀: 처리방침 9절 「바뀌면 앱에서 먼저 알림」)
-    if (ME && ME.gender && !ls.get('rpg_notice_gender', false) && !document.querySelector('.sheet')) { ls.set('rpg_notice_gender', true);
+    if (ME && !ls.get('rpg_notice_gender', false) && !document.querySelector('.sheet')) { ls.set('rpg_notice_gender', true);
       sheet(`<h3>알려 드려요</h3><div>2026년 12월 15일부터 성별을 더 받지 않아요. 캐릭터가 없어져서 쓸 곳이 없어졌어요.</div>
-        <div style="margin-top:6px">이미 받은 성별은 12월 20일까지 지워요. 따로 하실 일은 없어요.</div>
+        <div style="margin-top:6px">이미 받은 성별은 12월 15일에 지웠어요. 따로 하실 일은 없어요.</div>
         <div class="small" style="margin-top:8px"><a href="#" onclick="openPrivacy();return false">개인정보 처리방침 보기 ›</a></div>
         <button style="margin-top:14px" onclick="closeSheet()">확인</button>`); return; }
     // 첫 로그인 뒤 한 번: 켜야 할 것(알림·캘린더·배터리·위젯)
