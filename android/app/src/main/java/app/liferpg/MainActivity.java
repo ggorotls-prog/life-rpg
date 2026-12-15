@@ -548,7 +548,7 @@ public class MainActivity extends Activity {
                 android.content.ContentValues v = new android.content.ContentValues();
                 v.put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, name);
                 v.put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/png");
-                v.put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, "Pictures/라이프 RPG");
+                v.put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, "Pictures/마이 라이프");
                 Uri uri = getContentResolver().insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
                 if (uri == null) throw new IllegalStateException();
                 try (java.io.OutputStream o = getContentResolver().openOutputStream(uri)) { o.write(png); }

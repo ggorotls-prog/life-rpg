@@ -122,7 +122,7 @@ public class LockFront extends Service {
         Notification n = new Notification.Builder(this, CH)
                 .setSmallIcon(R.drawable.ic_notify)
                 .setContentTitle("잠금화면 앞에 첫 화면 켜짐")
-                .setContentText("끄려면 라이프 RPG ⚙ 설정 → 켜야 할 것")
+                .setContentText("끄려면 마이 라이프 ⚙ 설정 → 켜야 할 것")
                 .setOngoing(true)
                 .build();
         try {

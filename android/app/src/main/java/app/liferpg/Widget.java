@@ -52,7 +52,7 @@ public class Widget extends AppWidgetProvider {
             RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.widget);
             String s = Store.get(ctx).summary();
             if (s.isEmpty()) {
-                v.setTextViewText(R.id.lv, "라이프 RPG");
+                v.setTextViewText(R.id.lv, "마이 라이프");
                 v.setTextViewText(R.id.sub, "눌러서 로그인");
                 v.setProgressBar(R.id.bar, 100, 0, false);
             } else {

@@ -101,7 +101,7 @@ final class Diag {
 
     // 보낼 글: 폰·앱 정보 + 작업 목록 + 꺼진 이유 + 진단 기록 + 앱 고장 로그
     static String report(Context c) {
-        StringBuilder s = new StringBuilder("🩺 라이프 RPG 진단\n");
+        StringBuilder s = new StringBuilder("🩺 마이 라이프 진단\n");
         s.append("폰: ").append(Build.MANUFACTURER).append(' ').append(Build.MODEL).append(" (").append(Build.DEVICE).append(")\n");
         s.append("안드로이드: ").append(Build.VERSION.RELEASE).append(" (API ").append(Build.VERSION.SDK_INT).append(")\n");
         s.append("빌드: ").append(Build.DISPLAY).append('\n');

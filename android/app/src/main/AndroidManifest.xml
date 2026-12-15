@@ -58,7 +58,7 @@
 
     <application
         android:name=".App"
-        android:label="라이프 RPG"
+        android:label="마이 라이프"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar"
@@ -134,7 +134,7 @@
         <service
             android:name=".LockService"
             android:exported="true"
-            android:label="라이프 RPG 취침 잠금 (건강 기록)"
+            android:label="마이 라이프 취침 잠금 (건강 기록)"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />
@@ -345,7 +345,7 @@
         <!-- 은행·카드 알림 읽기(finkit)의 이름만 바꾼다(2026-11-19 룡): 폰 「알림 읽기」 목록에서 재정 기록 단독 앱과 이름이 같아 다른 앱 것을 켜기 쉬웠다 -->
         <service
             android:name="app.recordkit.fin.FinNotice"
-            android:label="라이프 RPG · 은행·카드 알림 → 기록할까요?"
+            android:label="마이 라이프 · 은행·카드 알림 → 기록할까요?"
             tools:replace="android:label" />
     </application>
 </manifest>

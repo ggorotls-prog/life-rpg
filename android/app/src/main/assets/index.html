@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>라이프 RPG</title>
+<title>마이 라이프</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
 <style>
 :root{--bg:#f6f5f1;--card:#fff;--ink:#1f1f1d;--mute:#6b6a64;--line:#e4e2db;--brand:#3b5b8c;--brand2:#e8eef7;--ok:#2f7d5b;--gray:#b9b7af}
@@ -395,7 +395,7 @@ function loginView(){
   document.getElementById('app').style.display = '';
   document.body.classList.remove('tabs');
   const wait = waitNick();
-  document.getElementById('app').innerHTML = `<div class="card"><h2 style="color:var(--ink);font-size:18px">라이프 RPG</h2>
+  document.getElementById('app').innerHTML = `<div class="card"><h2 style="color:var(--ink);font-size:18px">마이 라이프</h2>
     ${wait ? `<div class="banner" id="waitb">⏳ <b>${esc(wait)}</b> 가입 승인 기다리는 중이에요. 승인되면 알려 드릴게요.</div>` : ''}
     <div class="small mute">닉네임(아이디)과 비밀번호</div>
     <input id="id" autocomplete="username" placeholder="닉네임" value="${esc(wait)}"><input id="pw" type="password" autocomplete="current-password" placeholder="비밀번호">
@@ -571,7 +571,7 @@ window.signupView = () => {
   SG = null;
   document.getElementById('app').innerHTML = `<div class="card">
     <h2 style="color:var(--ink);font-size:18px">가입 신청</h2>
-    <div class="small">반가워요! 라이프 RPG는 하루를 기록하는 앱이에요.<br>기록을 서버에 저장해 두려고, 시작 전에 몇 가지만 여쭤볼게요.</div>
+    <div class="small">반가워요! 마이 라이프는 하루를 기록하는 앱이에요.<br>기록을 서버에 저장해 두려고, 시작 전에 몇 가지만 여쭤볼게요.</div>
     <div class="small" style="margin:6px 0 12px"><a href="#" onclick="openPrivacy();return false">개인정보 처리방침 보기 ›</a></div>
     <input id="sg_nick" placeholder="닉네임 = 로그인 아이디 (2~12자)" maxlength="12">
     <input id="sg_pw" type="password" autocomplete="new-password" placeholder="비밀번호 (6자 이상, 영어+숫자)">
@@ -618,7 +618,7 @@ window.signupView = () => {
 window.consentView = () => {
   const s = sheet(`<h3>시작 전에 여쭤볼게요</h3>
     <div class="small">기록을 서버에 저장해 두려고, 몇 가지만 여쭤볼게요. <a href="#" onclick="openPrivacy();return false">개인정보 처리방침 ›</a></div>
-    <div style="margin-top:12px">${crow('cv_base', '필수', '계정을 만들어요', '<b>닉네임·비밀번호 저장 · 탈퇴하면 30일 뒤 지워요</b>', BASE_DOC('동의하지 않을 수 있어요. 그러면 라이프 RPG를 쓸 수 없어요'))}
+    <div style="margin-top:12px">${crow('cv_base', '필수', '계정을 만들어요', '<b>닉네임·비밀번호 저장 · 탈퇴하면 30일 뒤 지워요</b>', BASE_DOC('동의하지 않을 수 있어요. 그러면 마이 라이프를 쓸 수 없어요'))}
     ${crow('cv_age', '필수', '만 14세 이상이에요')}</div>
     <div style="margin-top:12px;font-weight:700">쓸 기록 고르기 <span class="small mute">(만든 사람이 열어 줘요)</span></div>
     ${pickHtml('cv_')}${PACKS.map(p => packBlock(p, 'cv_')).join('')}
@@ -731,7 +731,7 @@ window.setupView = (pack, go) => {
   const s = sheet(`<h3>📱 켜야 할 것</h3><div class="small mute" style="margin-bottom:6px">${head}</div>
     ${miss.length ? `<button style="margin:6px 0 10px" onclick="Native.permsGo('${miss.map(p => p.id).join(',')}')">한 번에 켜기 (${miss.length}개)</button>` : ''}
     ${rows}${lock}
-    ${pack ? '' : row('🧩 위젯 놓기', '홈 화면 빈 곳을 길게 누름 → 「위젯」 → 「라이프 RPG」 → 끌어다 놓기', '')}
+    ${pack ? '' : row('🧩 위젯 놓기', '홈 화면 빈 곳을 길게 누름 → 「위젯」 → 「마이 라이프」 → 끌어다 놓기', '')}
     ${pack && go && miss.some(p => p.pack === pack)
       ? `<button class="ghost" style="margin-top:14px" onclick="gateOff('${pack}')">안 켜고 쓰기</button><div class="small mute" style="margin-top:6px">안 켜도 기록은 쓸 수 있어요. 위에 적힌 기능만 안 돼요. 나중에 ☰ → 「켜야 할 것」에서 켤 수 있어요.</div>`
       : `<button class="${miss.length ? 'ghost' : ''}" style="margin-top:14px" onclick="closeSheet();load()">${miss.length ? '나중에' : '다 했어요'}</button>`}`);
@@ -779,7 +779,7 @@ window.packClose = k => {
   };
 };
 window.leaveAsk = () => {
-  sheet(`<h3>탈퇴하기</h3><div>탈퇴하면 바로 로그아웃되고, 다시 로그인할 수 없어요.${ME && ME.rpg_only ? ' <b>30일 뒤 계정과 내 기록을 지워요.</b> 다른 사람과 주고받은 할 일과 대화는 내 이름을 「탈퇴한 사람」으로 바꿔 상대방에게 남아요. 내가 쓴 글도 지우려면 ryong.office@gmail.com로 알려 주세요.' : ' 라이프 RPG 쪽 정보만 30일 뒤 지우고, 원래 쓰던 기록 앱의 계정·기록은 그대로예요.'}</div>
+  sheet(`<h3>탈퇴하기</h3><div>탈퇴하면 바로 로그아웃되고, 다시 로그인할 수 없어요.${ME && ME.rpg_only ? ' <b>30일 뒤 계정과 내 기록을 지워요.</b> 다른 사람과 주고받은 할 일과 대화는 내 이름을 「탈퇴한 사람」으로 바꿔 상대방에게 남아요. 내가 쓴 글도 지우려면 ryong.office@gmail.com로 알려 주세요.' : ' 마이 라이프 쪽 정보만 30일 뒤 지우고, 원래 쓰던 기록 앱의 계정·기록은 그대로예요.'}</div>
     <button style="margin-top:14px;background:#b33" onclick="leaveGo()">탈퇴</button><button class="ghost" style="margin-top:8px" onclick="openSettings()">← 설정</button>`);
 };
 window.leaveGo = async () => {
