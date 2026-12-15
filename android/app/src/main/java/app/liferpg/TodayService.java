@@ -84,7 +84,7 @@ public class TodayService extends RemoteViewsService {
             if (me != null && tasks != null) {
                 for (int i = 0; i < tasks.length(); i++) {
                     JSONObject t = tasks.optJSONObject(i);
-                    if (t == null) continue;
+                    if (t == null || t.optBoolean("ev")) continue;   // 일정 안의 할 일은 그 일정 체크리스트에서만(2026-12-15 룡)
                     String due = t.optString("due", ""), remind = t.optString("remind", "");
                     if ("null".equals(due)) due = "";
                     if ("null".equals(remind)) remind = "";

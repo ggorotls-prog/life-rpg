@@ -97,3 +97,36 @@ begin
 end $$;
 revoke all on function rpg_task_add(text, text, date) from public;
 grant execute on function rpg_task_add(text, text, date) to anon;
+
+-- 2026-12-15 룡 「일정 안에 들어가 있는 할 일은 오늘 할 일에 안 보이게」: rpg_home 할 일마다 'ev'(일정 할 일이면 true)를 더함.
+-- 바꾼 곳은 tasks 칸 한 줄뿐: 'requester', t.assigned_by, 'ev', exists(select 1 from rpg_event_tasks e where e.task_id=t.id)
+-- 아래가 DB에 적용한 함수 전체.
+create or replace function public.rpg_home(p_token text) returns json
+language plpgsql stable security definer set search_path to 'public', 'extensions' as $function$
+declare w work_members := rpg_member(p_token); m life_members; kst date := (now() at time zone 'Asia/Seoul')::date; d life_days;
+begin
+  select * into m from life_members where work_member_id=w.id limit 1;
+  if m.id is not null then select * into d from life_days where member_id=m.id and day=life_today(); end if;
+  return json_build_object(
+    'today', kst, 'name', w.name,
+    'health', case when m.id is null then null else json_build_object(
+      'day', life_today(), 'wake', to_char(d.wake_time,'HH24:MI'), 'bed', to_char(d.bed_time,'HH24:MI'),
+      'condition', d.condition, 'need', life_need(m)) end,
+    'tasks', coalesce((select json_agg(json_build_object('id',t.id,'title',t.title,'due',t.due,'company',t.company,'important',t.important,
+        'remind', to_char(t.remind_at at time zone 'Asia/Seoul','YYYY-MM-DD HH24:MI'), 'requester', t.assigned_by, 'ev', exists(select 1 from rpg_event_tasks e where e.task_id=t.id))
+        order by t.due nulls last, t.created_at)
+      from work_tasks t where t.assignee=w.name and t.status='할 일'), '[]'::json),
+    -- 확인할 일: 내가 맡긴 일 중 상대가 「다 했어요」한 것(업무 기록 위젯과 같은 기준)
+    'to_check', (select count(*) from work_tasks where assigned_by=w.name and assignee<>w.name and status='다 했어요'),
+    'tasks_done_today', (select count(*) from work_tasks where assignee=w.name and status='완료' and done_at=kst
+        and coalesce(memo,'') not like '%⚡%' and coalesce(memo,'') not like '%🛠%'),
+    'books', coalesce((select json_agg(json_build_object('id',b.id,'name',b.name) order by b.created_at)
+      from fin_books b join fin_book_members bm on bm.book_id=b.id where bm.work_member_id=w.id), '[]'::json),
+    'items', coalesce((select json_agg(json_build_object('id',i.id,'book',i.book_id,'kind',i.kind,'bucket',i.bucket,'middle',i.middle,
+        'detail',i.detail,'area',i.area,'n',(select count(*) from fin_entries e where e.item_id=i.id and e.deleted_at is null and e.entry_date>kst-90))
+        order by i.sort)
+      from fin_items i where i.active and exists (select 1 from fin_scopes s where s.work_member_id=w.id and s.book_id=i.book_id and s.area=i.area)), '[]'::json),
+    'fin_today', (select count(*) from fin_entries where created_by=w.id and deleted_at is null and (created_at at time zone 'Asia/Seoul')::date=kst),
+    'spirit_today', coalesce((select json_agg(distinct kind) from spirit_records where written_by=w.name and record_date=kst), '[]'::json)
+  );
+end $function$;

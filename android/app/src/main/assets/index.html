@@ -51,7 +51,7 @@ button:disabled{opacity:.4}
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:9;padding:24px}
 .ov .card{width:100%;max-width:360px;text-align:center}
 .big{font-size:44px;font-weight:800;color:var(--brand);margin:6px 0}
-.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#1f1f1d;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:10;opacity:0;transition:opacity .3s}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#1f1f1d;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:10;opacity:0;transition:opacity .3s;pointer-events:none}.toast.on{pointer-events:auto}
 .toast.on{opacity:1}
 svg text{font-family:inherit}
 .foot{text-align:center;font-size:12px;color:var(--gray);margin-top:14px}
@@ -128,6 +128,7 @@ select{width:100%;font:inherit;padding:11px;border:1px solid var(--line);border-
 .meic{font-size:22px;line-height:1}
 .qin{display:flex;gap:6px}.qin input{flex:1;min-width:0;font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#fff}
 .qin b{width:42px;display:flex;align-items:center;justify-content:center;border-radius:10px;background:var(--brand);color:#fff;font-size:22px;cursor:pointer}
+.home2 .qrow .ck{width:28px;height:28px}.qrow .ckw{padding:6px;margin:-6px;flex:none;cursor:pointer}
 .qrow{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #eeece6;font-size:15px}.qrow:last-child{border:0}.qrow .tx{flex:1;min-width:0}
 .home2 .ck,.evck .ck{width:22px;height:22px;border-radius:50%;border:2px solid var(--brand);background:#fff;padding:0;flex:none}
 .evck .ck.on{background:var(--ok);border-color:var(--ok)}
@@ -919,7 +920,10 @@ function fitBubbles(){
   const dk = document.querySelector('#town .dock'), lim = Math.min(window.innerHeight, dk ? dk.getBoundingClientRect().top : window.innerHeight);
   const hole = (id, fn) => { if (!N[fn]) return; try { const q = shown && document.getElementById(id), r = q && q.getBoundingClientRect();
     if (r && r.top >= 0 && r.top < lim) N[fn](r.left, r.top, r.right, Math.min(r.bottom, lim), window.innerWidth); else N[fn](0, 0, 0, 0, 0); } catch (e) {} };
-  hole('qbub', 'lockHole');
+  hole('qkBox', 'lockHole');
+  { const g = shown && document.querySelector('#qkBox .qgo'), bx = shown && document.getElementById('qkBox');   // → 칸은 구멍에서 뺀다(잠금을 안 풀고 할 일로 옮기지 않게)
+    if (g && bx && N.lockHole) { const r = bx.getBoundingClientRect(), gl = g.getBoundingClientRect().left;
+      if (r.top >= 0 && r.top < lim) try { N.lockHole(r.left, r.top, Math.min(r.right, gl), Math.min(r.bottom, lim), window.innerWidth); } catch (e) {} } }   // 2026-12-15 룡 「삭제가 안 되네」: 입력 줄만 뚫으면 ○가 잠금 판에 막힘 → 급히 적기 칸 전체
   if (N.spiritAdd && N.lockHole2) { try { const q = shown && document.getElementById('fbub'), r = q && q.getBoundingClientRect();   // 아빠 집 ＋는 버튼 줄 안이라 자르지 않는다
     if (r) N.lockHole2(r.left, r.top, r.right, r.bottom, window.innerWidth); else N.lockHole2(0, 0, 0, 0, 0); } catch (e) {} }   // 아빠 집 ＋: 말로 적는 창이 있는 새 앱만
 }
@@ -933,10 +937,18 @@ window.qAdd = () => {
   const a = quickList(); a.unshift({id: Date.now().toString(36), t}); ls.set(QK, a);
   i.value = ''; drawQuick(); i.focus();
 };
+// 지운 것·옮긴 것도 버리지 않는다(2026-12-15 룡 「급히 적은 것도 현장에서 나온 일, 내가 놓친 일일 수 있어 추후에 쓸 수 있다」): 폰 안 rpg_quick_old에 날짜와 함께 남김(최근 500개)
+const QO = 'rpg_quick_old';
+const qKeep = (x, how) => { const o = ls.get(QO, []); o.unshift({...x, how, at: new Date(Date.now() + 9*3600e3).toISOString().slice(0,16).replace('T',' ')}); ls.set(QO, o.slice(0, 500)); };
 window.qDel = id => {
-  const a = quickList(), x = a.find(q => q.id === id);
-  ls.set(QK, a.filter(q => q.id !== id)); drawQuick();
-  if (x) toast('지웠어요 · ' + x.t);
+  const a = quickList(), i = a.findIndex(q => q.id === id), x = a[i]; if (!x) return;
+  ls.set(QK, a.filter(q => q.id !== id)); qKeep(x, '지움'); drawQuick();
+  toast('지웠어요 · ' + x.t);
+  const t = document.getElementById('toast'), u = document.createElement('b');
+  u.textContent = ' 되돌리기'; u.style.cssText = 'margin-left:10px;text-decoration:underline;cursor:pointer';
+  u.onclick = () => { const b = quickList(); if (!b.some(q => q.id === id)) { b.splice(Math.min(i, b.length), 0, x); ls.set(QK, b); }
+    ls.set(QO, ls.get(QO, []).filter(q => !(q.id === id && q.how === '지움'))); drawQuick(); t.classList.remove('on'); };
+  t.appendChild(u); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 5000);
 };
 window.qToTask = id => {
   const x = quickList().find(q => q.id === id); if (!x) return;
@@ -948,7 +960,7 @@ window.qToTask = id => {
     y.disabled = true;   // 두 번 눌러 두 개 생기지 않게
     try { const r = await rpc('rpg_task_add', {p_token: token(), p_title: x.t, p_due: HOME.today});
       if (r && r.error) { toast(r.error); y.disabled = false; return; }
-      ls.set(QK, quickList().filter(q => q.id !== id));   // 들어간 뒤 바로 지운다(다시 불러오기가 실패해도 두 번 안 옮기게)
+      qKeep(x, '할 일로 옮김'); ls.set(QK, quickList().filter(q => q.id !== id));   // 들어간 뒤 바로 지운다(다시 불러오기가 실패해도 두 번 안 옮기게)
       CHANGED = true; closeSheet(); toast('오늘 할 일로 옮겼어요');
     } catch (e) { toast('저장하지 못했어요. ' + errMsg(e)); y.disabled = false; }
   };
@@ -956,7 +968,7 @@ window.qToTask = id => {
 function quickRows(){
   const a = quickList();
   if (!a.length) return `<div class="small mute" style="padding:4px 0 2px">현장에서 받은 부탁을 바로 적어요</div>`;
-  return a.map(q => `<div class="qrow"><button class="ck" onclick="qDel('${q.id}')" aria-label="지우기"></button><div class="tx">${esc(q.t)}</div>${has('업무') ? `<b class="qgo" onclick="qToTask('${q.id}')" aria-label="할 일로 옮기기">→</b>` : ''}</div>`).join('');
+  return a.map(q => `<div class="qrow"><span class="ckw" onclick="qDel('${q.id}')"><button class="ck" aria-label="지우기"></button></span><div class="tx">${esc(q.t)}</div>${has('업무') ? `<b class="qgo" onclick="qToTask('${q.id}')" aria-label="할 일로 옮기기">→</b>` : ''}</div>`).join('');
 }
 function drawQuick(){ const b = document.getElementById('qList'); if (b) b.innerHTML = quickRows(); reHole(); }
 
@@ -1035,6 +1047,7 @@ function todayPeek(h){
   const t0 = h.today, me = h.name, rows = [], late = [];
   let asked = 0;
   for (const t of (h.tasks || [])) {
+    if (t.ev) continue;   // 일정 안의 할 일은 그 일정 체크리스트에서만(2026-12-15 룡)
     if (t.requester !== me) { asked++; continue; }
     const due = t.due || '', remind = t.remind || '', rday = remind.slice(0,10);
     if (!due && !rday) continue;
@@ -1084,7 +1097,7 @@ function town(res, h){
   document.getElementById('town').innerHTML = `<div class="home2">
     <div class="glass lvb"><span class="meic">${meEmoji()}</span><b>Lv ${cl}</b><div class="bar"><i style="width:${Math.round(cp*100)}%"></i></div>${ME && ME.pending ? `<span onclick="openJoins()" style="margin-left:auto;background:#c8553d;color:#fff;border-radius:10px;padding:2px 8px;font-size:12px">📮 신청 ${ME.pending}</span>` : ''}<span onclick="openMenu()" style="margin-left:${ME && ME.pending ? '8px' : 'auto'};font-size:22px;line-height:1;padding:2px 6px;cursor:pointer">☰</span></div>
     ${waitHtml}
-    <div class="glass qk"><div class="sec">⚡ 급히 적기</div>
+    <div class="glass qk" id="qkBox"><div class="sec">⚡ 급히 적기</div>
       <div class="qin" id="qbub"><input id="qIn" placeholder="바로 적기" enterkeyhint="done" onkeydown="if(event.key==='Enter')qAdd()"><b onclick="qAdd()">＋</b></div>
       <div id="qList">${quickRows()}</div></div>
     <div class="glass evs"><div class="sec">다음 일정</div>${evHtml}</div>
@@ -1133,6 +1146,7 @@ function todayCard(h, res){
       } }
   }
   for (const t of (has('업무') ? h.tasks : [])) {
+    if (t.ev) continue;   // 일정 안의 할 일은 그 일정 체크리스트에서만(2026-12-15 룡)
     const due = t.due || '', remind = t.remind || '', rday = remind.slice(0,10);
     const r = {kind:'task', id: t.id, title: (t.important ? '★ ' : '') + t.title, mine: t.requester === me, company: t.company};
     if (!r.mine) { const w = due || rday; r.sub = (t.requester ? t.requester+' 요청' : '') + (w ? ' · '+md(w)+'까지' : ''); r.late = w && w < t0; asked.push(r); continue; }
