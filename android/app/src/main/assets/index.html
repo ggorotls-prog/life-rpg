@@ -1104,7 +1104,7 @@ function todayPeek(h){
     rows.push(r);
   }
   rows.sort((a,b) => a.sort - b.sort); late.sort((a,b) => a.sort < b.sort ? -1 : 1);
-  const line = (r, red) => `<div class="evl pk"><span class="tt"${red ? ' style="color:#d62d1c"' : ''}>${r.time}</span><button class="ck" onclick="doneTask('${r.id}', true)" aria-label="완료"></button><span class="nm" onclick="openToday()">${esc(r.title)}</span></div>`;
+  const line = (r, red) => `<div class="evl pk"><span class="tt"${red ? ' style="color:#d62d1c"' : ''}>${r.time}</span><button class="ck" onclick="doneTask('${r.id}', true)" aria-label="완료"></button><span class="nm" onclick="tTap('${r.id}', this)">${esc(r.title)}</span></div>`;
   return `<div class="sec">오늘 할 일${asked ? ` <b class="ask" onclick="${window.Native && Native.openTodo ? 'Native.openTodo()' : 'openToday()'}">요청 ${asked}</b>` : ''}<span onclick="openToday()">전체 ›</span></div>`
     + (rows.length ? rows.map(r => line(r)).join('') : `<div class="evl"><span class="nm mute">오늘 할 일 없음</span></div>`)
     + (late.length ? `<div class="evl late" onclick="lateToggle()"><span class="tt">지남 ${late.length}</span><span class="nm">지난 할 일 ${LATE_OPEN ? '▲' : '▼'}</span></div>` + (LATE_OPEN ? late.map(r => line(r, true)).join('') : '') : '');
@@ -1223,6 +1223,27 @@ function todayCard(h, res){
     <b onclick="${N.todoAssign ? 'Native.todoAssign()' : ''}">맡기기</b><b onclick="${N.todoAdd ? 'Native.todoAdd()' : ''}">＋ 할 일</b></div>`;
   return `<div class="card today2"><h2>오늘 ${md(t0)} (${dw}) <span class="small" style="float:right">끝냄 ${h.tasks_done_today}</span></h2>${bar}${askedHtml}${calNote}${body}${looseHtml}</div>`;
 }
+// 첫 화면 오늘 할 일: 글자를 누르면 줄 끝에 ✕(4초), ✕를 누르면 그 할 일을 「취소」로(지우지 않고 남김) + 되돌리기(2026-12-15 룡 「오늘 할 일에서도 누르면 삭제」)
+window.tTap = (id, el) => {
+  document.querySelectorAll('.tdx').forEach(x => x.remove());
+  const b = document.createElement('b'); b.className = 'qx tdx'; b.textContent = '✕'; b.setAttribute('aria-label', '지우기');
+  b.onclick = e => { e.stopPropagation(); tDel(id); };
+  el.after(b); reHole(); setTimeout(() => { b.remove(); reHole(); }, 4000);
+};
+window.tDel = async id => {
+  const t = (HOME.tasks || []).find(x => x.id === id), name = t ? t.title : '';
+  try { const r = await rpc('rpg_task_del', {p_token: token(), p_id: id});
+    if (r && r.error) { toast(r.error); return; }
+  } catch(e) { toast('지우지 못했어요. ' + errMsg(e)); return; }
+  await load();
+  toast('지웠어요 · ' + name);
+  const tt = document.getElementById('toast'), u = document.createElement('b');
+  u.textContent = ' 되돌리기'; u.style.cssText = 'margin-left:10px;text-decoration:underline;cursor:pointer';
+  u.onclick = async () => { tt.classList.remove('on');
+    try { const r = await rpc('rpg_task_del', {p_token: token(), p_id: id, p_undo: true}); if (r && r.error) { toast(r.error); return; } } catch(e) { toast('되돌리지 못했어요. ' + errMsg(e)); return; }
+    await load(); toast('되돌렸어요'); };
+  tt.appendChild(u); clearTimeout(tt._h); tt._h = setTimeout(() => tt.classList.remove('on'), 5000);
+};
 window.doneTask = (id, mine) => {
   if (!mine) { window.Native && Native.openTodo && Native.openTodo(); return; }
   const t = HOME.tasks.find(x => x.id === id);
