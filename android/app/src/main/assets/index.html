@@ -106,31 +106,7 @@ select{width:100%;font:inherit;padding:11px;border:1px solid var(--line);border-
 .nowline::after{content:"";flex:1;height:1px;background:#d62d1c}
 .reward{position:fixed;left:50%;top:38%;transform:translate(-50%,0);font-size:34px;font-weight:800;color:var(--ok);z-index:12;pointer-events:none;animation:rw 1.4s ease-out forwards}
 @keyframes rw{0%{opacity:0;transform:translate(-50%,20px) scale(.8)}20%{opacity:1;transform:translate(-50%,0) scale(1.1)}100%{opacity:0;transform:translate(-50%,-60px) scale(1)}}
-/* 마을 = 게임 화면(2026-11-16 룡): 1층 마을 그림 · 2층 건물 이름표 · 3층 위 Lv·다음 일정 2개 / 아래 퀘스트·상점·오늘 */
-#world{position:fixed;left:50%;top:50%;width:max(100vw,50vh);height:max(200vw,100vh);transform:translate(-50%,-50%);z-index:0}
-#world svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.spot{position:absolute;transform:translate(-50%,-50%);text-align:center;cursor:pointer}
-.spot .hit{margin:0 auto}
-/* 이름표는 건물 그림 바로 아래(2026-11-19 룡 「건물이랑 안 겹치게, 너무 내리지 말고」). 누르는 칸 = 건물 사각형 */
-.spot.tag{transform:translateX(-50%)}.spot.tag .lb{margin-top:0}
-.bhit{position:absolute;cursor:pointer}
-.spot .lb{display:inline-block;margin-top:2px;background:rgba(255,255,255,.93);border-radius:10px;padding:3px 9px;font-size:13px;font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.15);white-space:nowrap}
-.spot .lb small{display:block;font-weight:500;color:var(--mute);font-size:11px}
-/* 건물 옆 말풍선 버튼(2026-11-18 룡 「말풍선이나 건물 옆에 띄우는 버튼으로 가볍게」): 생각났을 때 바로 적는 길 */
-.spot .lbw{position:relative;display:inline-block}
-/* 말풍선은 늘 건물 그림 오른쪽 위(약간 걸치게), 꼬리가 건물을 가리킨다(2026-11-18 룡 「항상 건물그림 오른쪽 위, 꼭 말풍선처럼」) */
-.bub{position:absolute;transform:translate(-14px,-100%);display:flex;gap:6px;padding:5px;background:#fff;border-radius:18px;box-shadow:0 2px 8px rgba(0,0,0,.25);z-index:3}
-.bub::after{content:'';position:absolute;left:var(--t,14px);bottom:-9px;border:6px solid transparent;border-top:10px solid #fff;border-bottom:0;filter:drop-shadow(0 2px 1px rgba(0,0,0,.12))}
-.bub b{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:20px;background:#f4f6fa;font-size:22px;font-weight:800;color:var(--brand);line-height:1}
-.bub b.out{color:#1F6F54}.bub b.in{color:#1B62B5}
-.bub.l{transform:translate(calc(-100% + 14px),-100%)}.bub.l::after{left:auto;right:var(--t,14px)}
-.spot .lb .warn{color:#c8553d;font-weight:700}
-/* 마을 건물에는 ✓를 안 띄운다(2026-11-16 룡 「아예 체크를 없애줘, 굳이?」). 이름표 아래 작은 글(오늘 한 것)만 */
-.me{position:absolute;left:50%;top:66%;transform:translate(-50%,-50%);font-size:44px;animation:bob 2.4s ease-in-out infinite;pointer-events:none}
-@keyframes bob{50%{transform:translate(-50%,-56%)}}
-.hud{position:fixed;left:12px;right:12px;z-index:2;max-width:496px;margin:0 auto}
-.hud.top{top:calc(10px + env(safe-area-inset-top))}
-.hud.bot{bottom:52px;display:flex;gap:10px}
+/* 마을 그림·건물 이름표·말풍선·hud CSS는 2026-12-15 첫 화면 개편 때 뺐다(.home2·.dock으로) */
 .glass{background:rgba(255,255,255,.95);border-radius:14px;box-shadow:0 2px 6px rgba(0,0,0,.12);padding:8px 12px;margin-bottom:8px}
 .glass.lvb{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px}
 .glass.lvb b{color:var(--brand);font-size:18px}
@@ -145,9 +121,30 @@ select{width:100%;font:inherit;padding:11px;border:1px solid var(--line);border-
 .mic{font-size:15px;padding:3px 7px;border-radius:12px;opacity:.6;filter:grayscale(1);flex:none;cursor:pointer}.mic.on{opacity:1;filter:none;background:#fde7e3;color:#c8553d;font-weight:800}
 .mlen{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}.mlen b{flex:1 0 28%;text-align:center;padding:10px 0;border:1px solid var(--line);border-radius:10px;font-weight:700;cursor:pointer}.mlen b.on{background:var(--ink,#1f1f1d);color:#fff;border-color:transparent}
 .mtime{display:flex;gap:10px;margin:10px 0}.mtime label{flex:1;font-size:13px;color:var(--mute)}.mtime input{width:100%;font:inherit;font-size:18px;padding:8px;border:1px solid var(--line);border-radius:10px;margin-top:4px}
-.act{flex:1;border:0;border-radius:16px;padding:10px 0 8px;font:inherit;font-weight:800;font-size:15px;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.2);width:auto}
-.act small{display:block;font-weight:500;font-size:11px;opacity:.9}
-.act.q{background:#d9822b}.act.s{background:#3b5b8c}.act.c{background:#fff;color:var(--ink)}
+/* 첫 화면(2026-12-15): 마을 그림 대신 칸을 위에서 아래로. 아래 건물 버튼 줄 + 말풍선 */
+.home2{max-width:520px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 12px 170px}
+.home2 .sec{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--mute);padding:4px 0 2px}.home2 .sec>span{margin-left:auto;font-weight:600;color:var(--brand)}
+.home2 .sec .ask{background:#fde7e3;color:#c8553d;border-radius:10px;padding:1px 8px;font-size:11px}
+.meic{font-size:22px;line-height:1}
+.qin{display:flex;gap:6px}.qin input{flex:1;min-width:0;font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.qin b{width:42px;display:flex;align-items:center;justify-content:center;border-radius:10px;background:var(--brand);color:#fff;font-size:22px;cursor:pointer}
+.qrow{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #eeece6;font-size:15px}.qrow:last-child{border:0}.qrow .tx{flex:1;min-width:0}
+.home2 .ck,.evck .ck{width:22px;height:22px;border-radius:50%;border:2px solid var(--brand);background:#fff;padding:0;flex:none}
+.evck .ck.on{background:var(--ok);border-color:var(--ok)}
+.qgo{padding:2px 10px;color:var(--brand);font-size:18px;cursor:pointer}
+.evl .evc{font-size:11px;font-weight:600;color:var(--brand);background:var(--brand2);border-radius:10px;padding:1px 8px;white-space:nowrap}.evl .evc:empty{display:none}.evl .evc.all{color:var(--ok);background:#e3f1ea}
+.evl.late .tt{color:#d62d1c}.evl.late .nm{color:#d62d1c;font-weight:600}
+.evck .trow{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line)}.evck .tx{flex:1;min-width:0;font-size:15px}.evck .tx .dn{color:var(--mute);text-decoration:line-through}
+.memo{margin-top:5px;font-size:13px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 8px;white-space:pre-wrap;text-decoration:none}.memo.add{background:transparent;border-style:dashed;color:var(--mute)}
+.memoed textarea{width:100%;box-sizing:border-box;margin-top:6px;font:inherit;font-size:15px;padding:8px;border:1px solid var(--line);border-radius:8px}
+.evfoot{display:flex;justify-content:space-between;align-items:center;margin-top:16px;font-size:14px;color:var(--brand)}.evfoot span{cursor:pointer}
+.dock{position:fixed;left:0;right:0;bottom:52px;z-index:2;display:flex;justify-content:center;gap:4px;padding:0 8px 6px;max-width:520px;margin:0 auto}
+.dk{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center}
+.dkb{display:flex;gap:4px;min-height:36px;align-items:flex-end;margin-bottom:4px}
+.dkb b{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:17px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2);font-size:19px;font-weight:800;color:var(--brand);cursor:pointer}
+.dkb b.out{color:#1F6F54}.dkb b.in{color:#1B62B5}
+.dki{width:100%;text-align:center;background:rgba(255,255,255,.97);border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.15);padding:5px 2px 6px;font-size:12px;font-weight:700;cursor:pointer}
+.dki .ic{display:block;font-size:20px;line-height:1.2}.dki small{display:block;font-weight:500;font-size:10px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dki .warn{color:#c8553d;font-weight:700}
 </style>
 </head>
 <body>
@@ -384,6 +381,7 @@ function loginView(){
   wipeMe();   // 로그인 화면 = 아무도 안 들어온 상태: 앞사람 것은 남기지 않는다(2026-11-18)
   document.getElementById('nav').style.display = 'none';
   document.getElementById('town').innerHTML = '';
+  fitBubbles();   // 잠금 판 구멍도 없앤다
   document.getElementById('app').style.display = '';
   document.body.classList.remove('tabs');
   const wait = waitNick();
@@ -428,7 +426,7 @@ function wipeMe(){
   setToken('');
   ME = null; HOME = null; RES = null; GENDER = null; ASKED = false; PENDING = null; CHANGED = false; LOOSE_OPEN = false; CUR = 'town';
   SP = null; BREAD = null; BOPEN = null; BROUNDS = 0; BSTART = null; BDONE = []; BAPP = new Set(); BAPPTODAY = 0; clearInterval(PTIMER);
-  for (const k of ['rpg_last','rpg_seen','rpg_tab','rpg_bopen','rpg_pray_start','rpg_fw_kind']) { try { localStorage.removeItem(k); } catch(e) {} }
+  for (const k of ['rpg_last','rpg_seen','rpg_tab','rpg_bopen','rpg_pray_start','rpg_fw_kind','rpg_quick']) { try { localStorage.removeItem(k); } catch(e) {} }
   document.querySelectorAll('.sheet,.ov,.doc').forEach(x => x.remove());
   try { window.Native && Native.wipe && Native.wipe(); } catch(e) {}
 }
@@ -454,7 +452,7 @@ window.setGender = async g => {
   try { const r = await rpc('rpg_gender', {p_token: token(), p_set: g}); if (r && r.error) return toast(r.error); GENDER = r.gender; }
   catch(e) { return toast(errMsg(e)); }
   document.querySelectorAll('.sheet').forEach(s => s.remove());
-  const me = document.querySelector('#world .me'); if (me) me.textContent = meEmoji();
+  const me = document.querySelector('.meic'); if (me) me.textContent = meEmoji();
 };
 // ===== 가입 신청·동의·확장팩 (2026-11-16 룡, 법무사 3차 · 동의 문구 = 시안\가입 동의 문구 초안.md 1판) =====
 // 확장팩 = 기록마다 룡이 열어 줌. 열린 것만 마을에 건물. 동의는 연 기록 것만. DB: rpg_join_request·rpg_me·rpg_pack_*·rpg_consent_set·rpg_leave
@@ -845,22 +843,14 @@ function tab(t){
   document.getElementById('t-town').className = t === 'town' ? 'on' : '';
   document.getElementById('t-app').className = t === 'app' ? 'on' : '';
   scrollTo(0, 0);
-  if (t === 'town') requestAnimationFrame(() => { fitWorld(); fitBubbles(); });   // 숨어 있던 동안 못 맞춘 마을 그림을 다시
+  if (t === 'town') requestAnimationFrame(fitBubbles);   // 숨어 있던 동안 못 잰 잠금 판 구멍을 다시
 }
 function reward(txt){ const r = document.createElement('div'); r.className = 'reward'; r.textContent = txt; document.body.appendChild(r); setTimeout(() => r.remove(), 1500); }
 const won = n => Number(n).toLocaleString('ko-KR') + '원';
 const FACE = {1:'😫', 2:'😐', 3:'😄'};
 
 const TAIL = '<div class="small mute" style="text-align:center;margin:4px 0 10px"><a href="#" onclick="openLedger();return false">📒 재정 장부 전체</a></div><button class="ghost" onclick="closeSheet()">닫기</button>';
-const SCENE = `<svg viewBox="0 0 400 800" aria-hidden="true"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fcdf0"/><stop offset="1" stop-color="#d7f0fb"/></linearGradient><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ed77a"/><stop offset="1" stop-color="#6fb85a"/></linearGradient></defs>
-<rect x="-600" y="-800" width="1600" height="800" fill="#8fcdf0"/><rect x="-600" y="0" width="1600" height="800" fill="url(#sky)"/><circle cx="335" cy="170" r="26" fill="#ffe58a"/><g fill="#fff" opacity=".9"><ellipse cx="70" cy="180" rx="34" ry="12"/><ellipse cx="96" cy="173" rx="24" ry="11"/><ellipse cx="300" cy="205" rx="26" ry="9"/></g>
-<path d="M-600 240 Q-500 205 -400 235 T-200 230 T0 250 Q100 195 200 245 T400 225 T600 240 T800 230 T1000 240 V1600 H-600Z" fill="#8cc96d"/><path d="M-600 330 Q-480 300 -370 325 T-140 320 T0 335 Q120 295 230 330 T400 315 T630 325 T860 318 T1000 325 V800 H-600Z" fill="url(#gr)"/><rect x="-600" y="799" width="1600" height="800" fill="#6fb85a"/>
-<path d="M175 800 C190 640 150 560 205 470 C240 410 198 350 207 300 L224 300 C220 350 262 420 225 480 C175 560 220 650 235 800Z" fill="#e8d6a8"/>
-<g transform="translate(45 342)"><rect x="0" y="16" width="80" height="72" fill="#f4e1c1"/><rect x="-4" y="8" width="88" height="10" fill="#c8553d"/><rect x="30" y="54" width="20" height="34" fill="#8a5a3b"/><rect x="8" y="44" width="16" height="14" fill="#bfe3f5"/><rect x="56" y="44" width="16" height="14" fill="#bfe3f5"/></g>
-<g transform="translate(270 500)"><rect x="0" y="26" width="86" height="52" fill="#fff3d6"/><rect x="-6" y="6" width="98" height="22" fill="#2f7d5b"/><g fill="#fff"><rect x="6" y="6" width="10" height="22"/><rect x="30" y="6" width="10" height="22"/><rect x="54" y="6" width="10" height="22"/></g><rect x="12" y="44" width="62" height="18" fill="#e3b35a"/></g>
-<g transform="translate(175 190)"><rect x="8" y="32" width="64" height="78" fill="#f7f3ea"/><rect x="4" y="24" width="72" height="10" fill="#5b4a8b"/><rect x="37" y="42" width="6" height="22" fill="#c9a227"/><rect x="31" y="48" width="18" height="5" fill="#c9a227"/><rect x="30" y="80" width="20" height="30" fill="#8a5a3b"/></g>
-<g transform="translate(40 560)"><rect x="6" y="0" width="60" height="70" fill="#9fb3c8"/><rect x="2" y="-4" width="68" height="6" fill="#5f7590"/><g fill="#e6f3fb"><rect x="13" y="8" width="12" height="10"/><rect x="30" y="8" width="12" height="10"/><rect x="47" y="8" width="12" height="10"/><rect x="13" y="26" width="12" height="10"/><rect x="30" y="26" width="12" height="10"/><rect x="47" y="26" width="12" height="10"/></g><rect x="27" y="46" width="18" height="24" fill="#5f7590"/></g>
-<circle cx="165" cy="440" r="16" fill="#4f9a45"/><rect x="163" y="452" width="5" height="14" fill="#7a4e2d"/><circle cx="325" cy="372" r="20" fill="#4f9a45"/><rect x="322" y="386" width="6" height="16" fill="#7a4e2d"/><circle cx="350" cy="660" r="26" fill="#58a64c"/><rect x="346" y="680" width="8" height="20" fill="#7a4e2d"/></svg>`;
+// 마을 그림(SCENE)은 2026-12-15 첫 화면 개편 때 뺐다(룡 「건물 같은 쓰지 않는 것이 자리를 너무 많이 차지」). 이력은 git
 // 다음 일정 2개(2026-11-16 룡 「일정은 늘 머릿속에 → 바로 보여야」, 시간은 시작–마무리). 남의 이름표 일정·끝난 일정은 뺀다
 function nextEvents(h, n){
   const N = window.Native; if (!N || !N.calendar) return null;
@@ -907,12 +897,7 @@ window.meetSave = (key, begin) => {
   if (RES && HOME) town(RES, HOME);
 };
 window.meetOff = key => { Native.unplanMeet(key); loadPlans(); closeSheet(); toast('녹음 알림을 껐어요'); if (RES && HOME) town(RES, HOME); };
-function evLine(e){
-  const now = Date.now(), t = e.allDay ? '하루 종일' : hm(e.begin) + '–' + hm(e.end);
-  return `<div class="evl${!e.allDay && e.begin <= now ? ' now' : ''}" onclick="Native.openEvent('${e.id}','${e.begin}','${e.end}')"><span class="tt">${t}</span><span class="nm">${esc(e.title || '(제목 없음)')}</span>${e.allDay ? '' : micBtn(e.id, e.begin, e.end, e.title)}</div>`;
-}
 window.openToday = () => { if (has('업무') && gate('업무', openToday)) return; const s = sheet(todayCard(HOME, RES) + TAIL); s.id = 'todaySheet'; };
-window.soon = w => toast(w + '는 다음 단계에 붙여요');
 // 👥 이웃 = 관계 기록 그 자체(2026-11-16, 원본 한 벌 relkit): 통화 기록·사람·메모. 앱이 아니면(브라우저) 안내만
 window.openRel = () => { if (gate('관계', openRel)) return; const N = window.Native || {}; if (N.openRel) N.openRel(); else toast('관계 기록은 앱에서 열려요'); };
 // 말풍선이 화면 밖으로 나가면 안으로 당긴다(오른쪽 끝 금고 등). 꼬리는 건물 쪽에 그대로 둔다
@@ -921,124 +906,193 @@ function meetBub(N){
   let st = ''; try { st = N.meetStage ? N.meetStage() : ''; } catch(e) {}
   return `<b onclick="Native.openMeet()">${st === 'rec' ? '⏹' : st === 'write' ? '📝' : '🎙'}</b>`;
 }
-window.addEventListener('resize', () => requestAnimationFrame(() => { fitWorld(); fitBubbles(); }));   // 돌리기·화면 크기가 바뀌면 말풍선 자리(잠금 판 구멍)도 다시
+// 첫 화면(2026-12-15 룡 「추천대로」): 마을 그림을 빼고 쓰는 것을 위로. 위에서부터 Lv · ⚡ 급히 적기 · 다음 일정(누르면 체크리스트) · 오늘 할 일(지난 할 일은 접힘) · 아래 건물 버튼 한 줄(말풍선은 버튼 위)
+// 잠금화면 앞 마을: 급히 적기 칸(qbub)·아빠 집 ＋(fbub) 자리만 잠금 판을 뚫는다. 화면이 움직이면(스크롤·돌리기) 다시 잰다
+let HOLE_RAF = 0;
+const reHole = () => { if (!HOLE_RAF) HOLE_RAF = requestAnimationFrame(() => { HOLE_RAF = 0; fitBubbles(); }); };
+window.addEventListener('resize', reHole);
+window.addEventListener('scroll', reHole, {passive: true});
 function fitBubbles(){
-  const W = document.getElementById('world');
-  if (!W) { try { window.Native && Native.lockHole && Native.lockHole(0, 0, 0, 0, 0); } catch (e) {} return; }   // 마을이 없으면(로그인 화면) 잠금 판 구멍도 없앤다
-  const wr = W.getBoundingClientRect();
-  W.querySelectorAll('.spot.tag').forEach(b => {
-    b.style.marginLeft = '0px';
-    const r = b.getBoundingClientRect(), R = Math.min(W.getBoundingClientRect().right, window.innerWidth) - 4, L = Math.max(W.getBoundingClientRect().left, 0) + 4;
-    if (r.right > R) b.style.marginLeft = (R - r.right) + 'px'; else if (r.left < L) b.style.marginLeft = (L - r.left) + 'px';
-  });
-  W.querySelectorAll('.bub').forEach(b => {
-    b.style.marginLeft = '0px'; b.style.removeProperty('--t');
-    const r = b.getBoundingClientRect(), over = r.right - (Math.min(wr.right, window.innerWidth) - 6);
-    if (over > 0) { b.style.marginLeft = -over + 'px'; b.style.setProperty('--t', Math.min(14 + over, r.width - 24) + 'px'); }
-    // 왼쪽 말풍선이 화면 왼쪽 밖으로 나가면 안으로(꼬리는 건물 쪽에 그대로)
-    const under = Math.max(wr.left, 0) + 6 - r.left;
-    if (b.classList.contains('l') && under > 0) { b.style.marginLeft = under + 'px'; b.style.setProperty('--t', Math.min(14 + under, r.width - 24) + 'px'); }
-  });
-  // 잠금화면 앞 마을: ＋ 수집 말풍선 자리를 앱에 알려 그 자리만 잠금 판을 뚫는다
-  const N = window.Native, q = document.getElementById('qbub');
-  if (N && N.lockHole) { try { if (q) { const r = q.getBoundingClientRect(); N.lockHole(r.left, r.top, r.right, r.bottom, window.innerWidth); } else N.lockHole(0, 0, 0, 0, 0); } catch (e) {} }
-  // 아빠 집 ＋(2026-11-26): 잠금화면 앞에서도 말로 적게 그 자리도 뚫는다(말로 적는 창이 있는 새 앱만)
-  const fq = document.getElementById('fbub');
-  if (N && N.lockHole2 && N.spiritAdd) { try { if (fq) { const r = fq.getBoundingClientRect(); N.lockHole2(r.left, r.top, r.right, r.bottom, window.innerWidth); } else N.lockHole2(0, 0, 0, 0, 0); } catch (e) {} }
+  const N = window.Native; if (!N) return;
+  const shown = document.getElementById('town').style.display !== 'none';
+  // 구멍은 급히 적기 입력 줄만, 화면 안·아래 건물 버튼 줄(.dock) 위까지만(2026-12-15 점검: 겹치면 잠금을 안 풀고 버튼이 눌림)
+  const dk = document.querySelector('#town .dock'), lim = Math.min(window.innerHeight, dk ? dk.getBoundingClientRect().top : window.innerHeight);
+  const hole = (id, fn) => { if (!N[fn]) return; try { const q = shown && document.getElementById(id), r = q && q.getBoundingClientRect();
+    if (r && r.top >= 0 && r.top < lim) N[fn](r.left, r.top, r.right, Math.min(r.bottom, lim), window.innerWidth); else N[fn](0, 0, 0, 0, 0); } catch (e) {} };
+  hole('qbub', 'lockHole');
+  if (N.spiritAdd && N.lockHole2) { try { const q = shown && document.getElementById('fbub'), r = q && q.getBoundingClientRect();   // 아빠 집 ＋는 버튼 줄 안이라 자르지 않는다
+    if (r) N.lockHole2(r.left, r.top, r.right, r.bottom, window.innerWidth); else N.lockHole2(0, 0, 0, 0, 0); } catch (e) {} }   // 아빠 집 ＋: 말로 적는 창이 있는 새 앱만
 }
-// 첫 화면 위 칸 = 다음 일정 2개 + 오늘 할 일 3줄(2026-11-30 룡 「일정이랑 할 일이 다 나와야 돼」). 칸이 길어진 만큼 마을 그림을 줄여 내린다(fitWorld).
-// 잠금 위에서도 보인다(룡 「직관성이 제일 중요」).
-// 고르는 기준·순서는 「오늘」 창(todayCard)의 내 할 일 줄과 같다: 지남 → 하루 → 알림 시각. 누르면 「오늘」 창, 완료는 그 창에서만
+
+// ── ⚡ 급히 적기(룡 답 2번 ①: 폰 안에만. 처리하면 ○로 지우고, 할 일이 되면 →로 업무 기록 할 일로) ──
+const QK = 'rpg_quick';
+const quickList = () => ls.get(QK, []);
+window.qAdd = () => {
+  const i = document.getElementById('qIn'), t = (i.value || '').trim();
+  if (!t) { i.focus(); return; }
+  const a = quickList(); a.unshift({id: Date.now().toString(36), t}); ls.set(QK, a);
+  i.value = ''; drawQuick(); i.focus();
+};
+window.qDel = id => {
+  const a = quickList(), x = a.find(q => q.id === id);
+  ls.set(QK, a.filter(q => q.id !== id)); drawQuick();
+  if (x) toast('지웠어요 · ' + x.t);
+};
+window.qToTask = id => {
+  const x = quickList().find(q => q.id === id); if (!x) return;
+  const s = sheet(`<h3>오늘 할 일로 옮길까요?</h3><div>${esc(x.t)}</div><div class="small mute" style="margin-top:6px">업무 기록에 오늘 마감 할 일로 들어가요. 급히 적기에서는 지워요.</div>
+    <div style="display:flex;gap:8px;margin-top:14px"><button class="ghost" id="no">아니요</button><button id="yes">옮기기</button></div>`);
+  s.querySelector('#no').onclick = closeSheet;
+  const y = s.querySelector('#yes');
+  y.onclick = async () => {
+    y.disabled = true;   // 두 번 눌러 두 개 생기지 않게
+    try { const r = await rpc('rpg_task_add', {p_token: token(), p_title: x.t, p_due: HOME.today});
+      if (r && r.error) { toast(r.error); y.disabled = false; return; }
+      ls.set(QK, quickList().filter(q => q.id !== id));   // 들어간 뒤 바로 지운다(다시 불러오기가 실패해도 두 번 안 옮기게)
+      CHANGED = true; closeSheet(); toast('오늘 할 일로 옮겼어요');
+    } catch (e) { toast('저장하지 못했어요. ' + errMsg(e)); y.disabled = false; }
+  };
+};
+function quickRows(){
+  const a = quickList();
+  if (!a.length) return `<div class="small mute" style="padding:4px 0 2px">현장에서 받은 부탁을 바로 적어요</div>`;
+  return a.map(q => `<div class="qrow"><button class="ck" onclick="qDel('${q.id}')" aria-label="지우기"></button><div class="tx">${esc(q.t)}</div>${has('업무') ? `<b class="qgo" onclick="qToTask('${q.id}')" aria-label="할 일로 옮기기">→</b>` : ''}</div>`).join('');
+}
+function drawQuick(){ const b = document.getElementById('qList'); if (b) b.innerHTML = quickRows(); reHole(); }
+
+// ── 다음 일정 → 누르면 그 일정 체크리스트(룡 답 3·4번: 할 일은 업무 기록에, 이번 일정에만) ──
+const kday = ms => new Date(+ms + 9*3600e3).toISOString().slice(0,10);
+const evKey = e => (e.title || '(제목 없음)') + '|' + kday(e.begin);
+let EVREG = {};
+const evReg = e => { const k = e.id + ':' + e.begin; EVREG[k] = e; return k; };
+function evLine(e){
+  const now = Date.now(), t = e.allDay ? '하루 종일' : hm(e.begin) + '–' + hm(e.end);
+  return `<div class="evl${!e.allDay && e.begin <= now ? ' now' : ''}" onclick="openEv('${evReg(e)}')"><span class="tt">${t}</span><span class="nm">${esc(e.title || '(제목 없음)')}</span><span class="evc" data-k="${esc(evKey(e))}"></span></div>`;
+}
+async function fillEvCounts(){
+  const sp = [...document.querySelectorAll('#town .evc')]; if (!sp.length || !has('업무')) return;
+  try { const c = await rpc('rpg_event_counts', {p_token: token(), p_keys: sp.map(s => s.dataset.k)}) || {};
+    sp.forEach(s => { const v = c[s.dataset.k]; s.textContent = v ? '할 일 ' + v[0] + '/' + v[1] : ''; s.classList.toggle('all', !!v && v[0] === v[1]); });
+  } catch (e) {}
+}
+window.openEv = k => {
+  const e = EVREG[k]; if (!e) return;
+  if (has('업무') && gate('업무', () => openEv(k))) return;
+  const t = e.allDay ? '하루 종일' : hm(e.begin) + '–' + hm(e.end);
+  const N = window.Native || {};
+  const s = sheet(`<h3>${esc(e.title || '(제목 없음)')}</h3><div class="small mute" style="margin:-6px 0 10px">${kday(e.begin)} · ${t}</div>
+    ${has('업무') ? `<div id="evList" class="evck"><div class="small mute">불러오는 중…</div></div>
+    <div class="qin" style="margin-top:10px"><input id="evIn" placeholder="이 일정 할 일 더하기" enterkeyhint="done" onkeydown="if(event.key==='Enter')evAdd()"><b onclick="evAdd()">＋</b></div>` : ''}
+    <div class="evfoot">${e.allDay ? '' : micBtn(e.id, e.begin, e.end, e.title)}${N.openEvent ? `<span onclick="Native.openEvent('${e.id}','${e.begin}','${e.end}')">📅 캘린더에서 보기</span>` : ''}</div>`);
+  s._ev = e;   // 첫 화면을 다시 그려도 이 창의 일정은 그대로
+  if (has('업무')) drawEvList();
+};
+const evCur = () => { const s = document.querySelector('.sheet'); return s && s._ev; };
+let EVITEMS = [];
+async function drawEvList(){
+  const e = evCur(), box = document.getElementById('evList'); if (!e || !box) return;
+  try { EVITEMS = await rpc('rpg_event_list', {p_token: token(), p_key: evKey(e)}) || []; }
+  catch (x) { box.innerHTML = `<div class="small red">불러오지 못했어요. ${esc(errMsg(x))}</div>`; return; }
+  if (evCur() !== e) return;
+  box.innerHTML = EVITEMS.length ? EVITEMS.map((it, i) => `<div class="trow"><button class="ck${it.done ? ' on' : ''}" onclick="evCheck(${i})" aria-label="체크"></button>
+    <div class="tx"><span class="${it.done ? 'dn' : ''}">${esc(it.title)}</span><div class="memo${it.memo ? '' : ' add'}" onclick="evMemo(${i})">${it.memo ? esc(it.memo) : '＋ 메모'}</div></div></div>`).join('')
+    : `<div class="small mute">아직 할 일이 없어요. 까먹으면 안 되는 것을 아래에 적어 두세요.</div>`;
+}
+window.evAdd = async () => {
+  const e = evCur(), i = document.getElementById('evIn'), t = (i && i.value || '').trim(); if (!e || !i) return;
+  if (!t) { i.focus(); return; }
+  const due = kday(e.begin) > HOME.today ? kday(e.begin) : HOME.today;   // 마감 = 일정 날짜(이미 시작한 일정이면 오늘)
+  i.disabled = true;
+  try { const r = await rpc('rpg_event_add', {p_token: token(), p_key: evKey(e), p_title: t, p_due: due});
+    if (r && r.error) toast(r.error); else { i.value = ''; CHANGED = true; await drawEvList(); }
+  } catch (x) { toast('저장하지 못했어요. ' + errMsg(x)); }
+  i.disabled = false; i.focus();
+};
+window.evCheck = async n => {
+  const it = EVITEMS[n]; if (!it) return;
+  try { const r = await rpc('rpg_event_check', {p_token: token(), p_id: it.id, p_done: !it.done});
+    if (r && r.error) toast(r.error); else { CHANGED = true; if (!it.done) toast('퀘스트 완료'); await drawEvList(); }
+  } catch (x) { toast('저장하지 못했어요. ' + errMsg(x)); }
+};
+window.evMemo = n => {
+  const it = EVITEMS[n], box = document.querySelectorAll('#evList .memo')[n]; if (!it || !box) return;
+  box.outerHTML = `<div class="memoed"><textarea id="mmT" rows="4" placeholder="그때 할 말, 챙길 것">${esc(it.memo)}</textarea>
+    <div style="display:flex;gap:8px;margin-top:6px"><button class="ghost" onclick="drawEvList()">취소</button><button onclick="evMemoSave(${n})">저장</button></div></div>`;
+  const ta = document.getElementById('mmT'); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+};
+window.evMemoSave = async n => {
+  const it = EVITEMS[n], ta = document.getElementById('mmT'); if (!it || !ta) return;
+  try { const r = await rpc('rpg_task_memo', {p_token: token(), p_id: it.id, p_memo: ta.value});
+    if (r && r.error) toast(r.error); else { toast('메모를 저장했어요'); await drawEvList(); }
+  } catch (x) { toast('저장하지 못했어요. ' + errMsg(x)); }
+};
+
+// ── 오늘 할 일(룡 답 5번 ①): 오늘 것(하루 → 알림 시각) 먼저, 지난 할 일은 맨 아래 「지난 할 일 n」으로 접는다. 고르는 기준은 「오늘」 창과 같다 ──
+let LATE_OPEN = false;
+window.lateToggle = () => { LATE_OPEN = !LATE_OPEN; town(RES, HOME); };
 function todayPeek(h){
   if (!has('업무')) return '';
-  const t0 = h.today, me = h.name, rows = [];
+  const t0 = h.today, me = h.name, rows = [], late = [];
+  let asked = 0;
   for (const t of (h.tasks || [])) {
-    if (t.requester !== me) continue;
+    if (t.requester !== me) { asked++; continue; }
     const due = t.due || '', remind = t.remind || '', rday = remind.slice(0,10);
     if (!due && !rday) continue;
-    const late = due && due < t0, hit = late || due === t0 || rday === t0 || (!due && rday < t0);
+    const isLate = due && due < t0, hit = isLate || due === t0 || rday === t0 || (!due && rday < t0);
     if (!hit) continue;
-    const r = {title: (t.important ? '★ ' : '') + t.title};
+    const r = {id: t.id, title: (t.important ? '★ ' : '') + t.title};
     if (rday === t0 && remind.length >= 16) { r.time = '🔔 ' + remind.slice(11,16); r.sort = +remind.slice(11,13)*60 + +remind.slice(14,16); }
-    else if (late) { r.time = '지남'; r.sort = -2; r.late = true; }
+    else if (isLate) { r.time = md(due); r.sort = due; late.push(r); continue; }
     else { r.time = '하루'; r.sort = -1; }
     rows.push(r);
   }
-  if (!rows.length) return '';
-  rows.sort((a,b) => a.sort - b.sort);
-  const more = rows.length - 3;
-  return rows.slice(0,3).map((r, i) => `<div class="evl pk" onclick="openToday()"><span class="tt"${r.late ? ' style="color:#d62d1c"' : ''}>${r.time}</span><span class="nm"><span class="o">○</span> ${esc(r.title)}</span>${i === 2 && more > 0 ? `<span class="tt" style="min-width:0;color:var(--mute)">＋${more}</span>` : ''}</div>`).join('');
-}
-// 마을 그림 맞추기(2026-11-30 룡 「인터페이스를 전체적으로 재조정하더라도 그날 할 일이 보이게」):
-// 위 칸(일정 2 + 할 일 3)이 길어져 아빠 집을 덮거나 아래 오늘 버튼이 사무실을 덮으면, 마을 그림을 그 사이에 들어가게 줄여 내린다.
-// 건물 자리는 그림 안의 %라 같이 움직인다. 줄어도 양옆이 비지 않게 하늘·언덕은 그림 밖까지 이어 그려 두었다(SCENE, svg overflow visible)
-// 꼭 보여야 하는 끝: 위 = 아빠 집 ＋ 말풍선(그림 y 220에서 화면 50px 위로 솟음), 아래 = 사무실 이름표(그림 y 633에서 화면 40px 아래로)
-const W_TOP = 220, W_TOP_PX = 50, W_BOT = 633, W_BOT_PX = 40;
-function fitWorld(){
-  const W = document.getElementById('world'), top = document.querySelector('#town .hud.top'), bot = document.querySelector('#town .hud.bot');
-  if (!W || !top || !bot) return;
-  if (document.getElementById('town').style.display === 'none') return;   // 숨은 마을은 크기가 0이라 재지 않는다(마을 탭으로 오면 다시)
-  W.style.cssText = '';
-  const vw = innerWidth, vh = innerHeight, cover = Math.max(vw / 400, vh / 800), y0 = (vh - 800 * cover) / 2;
-  const hb = top.getBoundingClientRect().bottom + 4, bt = bot.getBoundingClientRect().top - 4;
-  if (y0 + W_TOP * cover - W_TOP_PX >= hb && y0 + W_BOT * cover + W_BOT_PX <= bt) return;   // 그대로 들어간다
-  const s = Math.min(cover, (bt - hb - W_TOP_PX - W_BOT_PX) / (W_BOT - W_TOP));
-  if (!(s > 0.45)) return;   // 가로 화면·글자판이 열려 자리가 너무 좁으면 줄이지 않는다(건물·이름표가 뭉개지므로)
-  const t = Math.min(hb + W_TOP_PX - W_TOP * s, bt - W_BOT_PX - W_BOT * s);
-  W.style.cssText = `width:${400 * s}px;height:${800 * s}px;top:${t}px;transform:translateX(-50%)`;
+  rows.sort((a,b) => a.sort - b.sort); late.sort((a,b) => a.sort < b.sort ? -1 : 1);
+  const line = (r, red) => `<div class="evl pk"><span class="tt"${red ? ' style="color:#d62d1c"' : ''}>${r.time}</span><button class="ck" onclick="doneTask('${r.id}', true)" aria-label="완료"></button><span class="nm" onclick="openToday()">${esc(r.title)}</span></div>`;
+  return `<div class="sec">오늘 할 일${asked ? ` <b class="ask" onclick="${window.Native && Native.openTodo ? 'Native.openTodo()' : 'openToday()'}">요청 ${asked}</b>` : ''}<span onclick="openToday()">전체 ›</span></div>`
+    + (rows.length ? rows.map(r => line(r)).join('') : `<div class="evl"><span class="nm mute">오늘 할 일 없음</span></div>`)
+    + (late.length ? `<div class="evl late" onclick="lateToggle()"><span class="tt">지남 ${late.length}</span><span class="nm">지난 할 일 ${LATE_OPEN ? '▲' : '▼'}</span></div>` + (LATE_OPEN ? late.map(r => line(r, true)).join('') : '') : '');
 }
 function town(res, h){
   loadPlans();
   const cl = Math.floor(res.charShown), cp = res.charShown - cl;
-  const got = a => res.areas[a].todayItems ? `<span class="got">${res.areas[a].todayXp ? '+'+res.areas[a].todayXp : '✓'}</span>` : '';
   const hh = h.health;
-  const homeSt = !hh ? '연결 안 됨 · 관리자에게 말해 주세요'
-    : hh.need === 'bed_yesterday' ? '어젯밤 잔 시각부터'
+  const homeSt = !hh ? '연결 안 됨'
+    : hh.need === 'bed_yesterday' ? '어젯밤 잔 시각'
     : hh.need === 'wake' || !hh.wake ? '아직 안 일어남'
-    : hh.bed ? `일어남 ${hh.wake} · 잠 ${hh.bed}` : `일어남 ${hh.wake} ${FACE[hh.condition]||''}`;
-  const sp = h.spirit_today || [];
-  const peek = todayPeek(h), ev = nextEvents(h, 2), N = window.Native || {};
+    : hh.bed ? `잠 ${hh.bed}` : `일어남 ${hh.wake}`;
+  const ev = nextEvents(h, 2), N = window.Native || {};
   const evHtml = ev === null
     ? (N.askCalendar ? `<div class="evl" onclick="Native.askCalendar()"><span class="nm">📅 눌러서 캘린더 보기를 허용해 주세요</span></div>` : `<div class="evl"><span class="nm mute">📅 일정은 앱에서 보여요</span></div>`)
     : ev.length ? ev.map(evLine).join('') : `<div class="evl"><span class="nm mute">📅 남은 일정 없음</span></div>`;
-  // bub = 건물 위에 띄우는 말풍선 버튼들(html). 누르면 건물은 안 눌리게 막는다
-  // 말풍선은 이름표 옆(side 'r' 오른쪽 · 'l' 왼쪽)에 띄운다. 건물 그림과 누르는 칸의 자리는 그대로
-  // r = 건물 사각형 [왼, 위, 오른, 아래](마을 그림 좌표 400×800). 누르는 칸은 그 사각형, 이름표는 그 바로 아래 가운데
-  // up = 이름표를 위에(지금은 안 씀. 2026-11-20 건물을 위아래로 벌려 이웃 이름표도 아래로)
-  // 배치(2026-11-20 룡 「건물이 너무 뭉쳐 있다」): 아빠 집 맨 위 가운데 → 집(왼)·이웃(오) → 금고(오) → 사무실(왼) 지그재그. 폰 세로에서 위 Lv·일정 칸과 아래 오늘 버튼 사이(그림 y 150~690)에 고르게
-  const spot = (r, onc, area, name, st, up) => `<div class="bhit" style="left:${r[0]/4}%;top:${r[1]/8}%;width:${(r[2]-r[0])/4}%;height:${(r[3]-r[1])/8}%" onclick="${onc}"></div><div class="spot tag" style="left:${(r[0]+r[2])/8}%;top:${up ? (r[1]-3)/8 : (r[3]+3)/8}%${up ? ';transform:translate(-50%,-100%)' : ''}" onclick="${onc}"><div class="lbw"><div class="lb">${name}<small>${st}</small></div></div></div>`;
-  // 말풍선: 늘 건물 그림 오른쪽 위 모서리(2026-11-18·19 룡 「항상 건물그림 오른쪽 위, 꼭 말풍선처럼」, 건물은 사각형).
-  // (rx, ty) = 그 건물 사각형의 오른쪽 끝·윗변(마을 그림 좌표 400×800). 화면 밖으로 나가면 fitBubbles가 안으로 당긴다
-  const bubble = (rx, ty, html) => `<div class="bub" style="left:${(rx - 6) / 4}%;top:${(ty + 6) / 8}%">${html}</div>`;
-  // 왼쪽 위 말풍선(lx = 건물 사각형 왼쪽 끝). 사무실 ＋ 수집(2026-11-19 룡 「사무실 왼쪽에 수집추가 말풍선, 잠금화면에서도」)
-  const bubbleL = (lx, ty, html, id) => `<div class="bub l"${id ? ` id="${id}"` : ''} style="left:${(lx + 6) / 4}%;top:${(ty + 6) / 8}%">${html}</div>`;
-  // 👛 금고: 은행·카드 알림에서 온 「안 적은 것」 수(폰 안, 재정 위젯의 빨간 표와 같은 수)
   let finPend = 0; try { finPend = N.finPending ? N.finPending() : 0; } catch(e) {}
-  // 신청한 기록이 승인을 기다리면 마을 위에 늘 보인다(2026-11-17). 연 기록이 하나도 없으면 더하는 길을 알려 준다
   const waitPk = ME && !ME.owner ? PACKS.filter(p => ME.packs && ME.packs[p.k] === 'requested') : [];
   const waitHtml = waitPk.length
     ? `<div class="glass small">⏳ ${waitPk.map(p => p.icon+' '+p.b).join(' · ')} 기록 승인 기다리는 중이에요. 승인되면 알려 드릴게요.</div>`
     : ME && !ME.owner && !PACKS.some(p => has(p.k)) ? `<div class="glass small" onclick="openSettings()">아직 연 기록이 없어요. 여기를 눌러 「확장팩」에서 「더하기」를 눌러 주세요.</div>` : '';
-  document.getElementById('town').innerHTML = `
-    <div id="world">${SCENE}
-      ${has('영성') ? spot([179, 214, 251, 300], 'openFather()', '영성', '아빠 집', sp.length ? sp.join('·') : '아직') + bubble(251, 214, `<b id="fbub" onclick="fwAdd()" aria-label="나눌거리 말로 적기">＋</b>`) : ''}
-      ${has('건강') ? spot([41, 350, 129, 430], 'openHome()', '건강', '집', homeSt) : ''}
-      ${has('재정') ? spot([264, 506, 362, 578], 'openLedger()', '재정', '금고', (finPend ? `<span class="warn" onclick="event.stopPropagation();openWalletKind('지출')">안 적은 것 ${finPend}</span>` : h.fin_today ? '오늘 '+h.fin_today+'건' : '돈 썼을 때')) + bubble(362, 506, `<b class="in" onclick="openWalletKind('수입')">＋</b><b class="out" onclick="openWalletKind('지출')">−</b>`) : ''}
-      ${has('업무') && N.openTodo ? spot([42, 556, 112, 630], 'Native.openTodo()', null, '사무실', '할 일') + (N.openMeet ? bubble(112, 556, meetBub(N)) : '') + (N.todoAdd ? bubbleL(42, 556, `<b onclick="Native.todoAdd()" aria-label="할 일 적기">＋</b>`, 'qbub') : '') : ''}
-      ${has('관계') ? spot([305, 352, 345, 402], 'openRel()', '관계', '이웃', '통화·메모') : ''}
-      <div class="me">${meEmoji()}</div></div>
-    <div class="hud top">
-      <div class="glass lvb"><b>Lv ${cl}</b><div class="bar"><i style="width:${Math.round(cp*100)}%"></i></div>${ME && ME.pending ? `<span onclick="openJoins()" style="margin-left:auto;background:#c8553d;color:#fff;border-radius:10px;padding:2px 8px;font-size:12px">📮 신청 ${ME.pending}</span>` : ''}<span onclick="openMenu()" style="margin-left:${ME && ME.pending ? '8px' : 'auto'};font-size:22px;line-height:1;padding:2px 6px;cursor:pointer">☰</span></div>
-      <div class="glass evs">${evHtml}${peek}</div>
-      ${waitHtml}
-    </div>
-    <div class="hud bot">
-      <!-- 퀘스트·상점은 아직 없는 기능이라 숨김(2026-11-17). 붙이면 style을 지운다 -->
-      <button class="act q" style="display:none" onclick="soon('퀘스트')">📜 퀘스트<small>돌파할 것</small></button>
-      <button class="act s" style="display:none" onclick="soon('상점')">🏪 상점<small>위시리스트</small></button>
-      ${has('업무') ? '' : `<button class="act c" onclick="openToday()">📋 오늘<small style="color:var(--mute)">일정</small></button>`}<!-- 업무가 있으면 사무실(업무 기록)·할 일 줄로 들어가 「오늘」 칸을 없앰(2026-12-01 룡 「오늘 칸 자체가 없어도 돼」). 업무가 없는 사람은 들어갈 길이 이것뿐이라 남김 -->
-    </div>`;
-  requestAnimationFrame(() => { fitWorld(); fitBubbles(); });
+  // 아래 건물 버튼(룡 답 1·7번): 말풍선은 버튼 위. 사무실 ＋(할 일 적기)는 위 급히 적기 →로 합침(룡 답 8번)
+  const sp = h.spirit_today || [];
+  const dockBtn = (icon, name, st, onc, bub) => `<div class="dk"><div class="dkb">${bub || ''}</div><div class="dki" onclick="${onc}"><span class="ic">${icon}</span>${name}<small>${st}</small></div></div>`;
+  const dock = [
+    has('영성') ? dockBtn('⛪', '아빠 집', sp.length ? sp.join('·') : '아직', 'openFather()', `<b id="fbub" onclick="fwAdd()" aria-label="나눌거리 말로 적기">＋</b>`) : '',
+    has('건강') ? dockBtn('🏠', '집', homeSt, 'openHome()') : '',
+    has('재정') ? dockBtn('👛', '금고', finPend ? `<span class="warn" onclick="event.stopPropagation();openWalletKind('지출')">안 적은 것 ${finPend}</span>` : h.fin_today ? '오늘 '+h.fin_today+'건' : '돈 썼을 때', 'openLedger()',
+      `<b class="in" onclick="openWalletKind('수입')">＋</b><b class="out" onclick="openWalletKind('지출')">−</b>`) : '',
+    has('업무') && N.openTodo ? dockBtn('💼', '사무실', '할 일', 'Native.openTodo()', N.openMeet ? meetBub(N) : '') : '',
+    has('관계') ? dockBtn('👥', '이웃', '통화·메모', 'openRel()') : '',
+    has('업무') && N.openTodo ? '' : dockBtn('📋', '오늘', '일정', 'openToday()')
+  ].join('');
+  document.getElementById('town').innerHTML = `<div class="home2">
+    <div class="glass lvb"><span class="meic">${meEmoji()}</span><b>Lv ${cl}</b><div class="bar"><i style="width:${Math.round(cp*100)}%"></i></div>${ME && ME.pending ? `<span onclick="openJoins()" style="margin-left:auto;background:#c8553d;color:#fff;border-radius:10px;padding:2px 8px;font-size:12px">📮 신청 ${ME.pending}</span>` : ''}<span onclick="openMenu()" style="margin-left:${ME && ME.pending ? '8px' : 'auto'};font-size:22px;line-height:1;padding:2px 6px;cursor:pointer">☰</span></div>
+    ${waitHtml}
+    <div class="glass qk"><div class="sec">⚡ 급히 적기</div>
+      <div class="qin" id="qbub"><input id="qIn" placeholder="바로 적기" enterkeyhint="done" onkeydown="if(event.key==='Enter')qAdd()"><b onclick="qAdd()">＋</b></div>
+      <div id="qList">${quickRows()}</div></div>
+    <div class="glass evs"><div class="sec">다음 일정</div>${evHtml}</div>
+    ${has('업무') ? `<div class="glass evs">${todayPeek(h)}</div>` : ''}
+  </div>
+  <div class="dock">${dock}</div>`;
+  requestAnimationFrame(fitBubbles);
+  fillEvCounts();
   const ts = document.getElementById('todaySheet');
   if (ts) ts.querySelector('.in').innerHTML = todayCard(h, res) + TAIL;
   if (PENDING) { const p = PENDING; PENDING = null; openFrom(p); }
@@ -1071,7 +1125,7 @@ function todayCard(h, res){
     if (raw === null || raw === undefined) calNote = `<div class="trow perm" onclick="Native.askCalendar()">📅 눌러서 캘린더 보기를 허용해 주세요<div class="small mute">허용하면 오늘 일정이 여기에 같이 보여요</div></div>`;
     else { const from = D(t0) - 9*3600e3, tag = tagOf(me);
       for (const e of JSON.parse(raw)) {
-        const r = {kind:'event', title: e.title || '(제목 없음)', id: e.id, begin: e.begin, end: e.end, faded: others(e.title||'', tag)};
+        const r = {kind:'event', title: e.title || '(제목 없음)', id: e.id, begin: e.begin, end: e.end, faded: others(e.title||'', tag), k: evReg(e)};   // 누르면 그 일정 체크리스트(2026-12-15)
         if (e.allDay) { r.time = '하루'; r.sort = -1; }
         else { r.time = e.begin < from ? '이어짐' : hm(e.begin); r.sort = e.begin < from ? -1 : Math.round((e.begin - from)/60000);
                if (e.end <= from + 864e5) r.sub = '~' + hm(e.end); }
@@ -1093,7 +1147,7 @@ function todayCard(h, res){
   rows.sort((a,b) => a.sort - b.sort);
   const nowMin = (() => { const d = new Date(Date.now() + 9*3600e3); return d.getUTCHours()*60 + d.getUTCMinutes(); })();
   const line = r => r.kind === 'event'
-    ? `<div class="trow ev${r.faded?' faded':''}" onclick="Native.openEvent('${r.id}','${r.begin}','${r.end}')"><span class="tm">${r.time}</span><span class="evbar"></span><div class="tx">${esc(r.title)}${r.sub?`<div class="small mute">${r.sub}</div>`:''}</div>${r.faded || r.time === '하루' ? '' : micBtn(r.id, r.begin, r.end, r.title)}</div>`
+    ? `<div class="trow ev${r.faded?' faded':''}" onclick="openEv('${r.k}')"><span class="tm">${r.time}</span><span class="evbar"></span><div class="tx">${esc(r.title)}${r.sub?`<div class="small mute">${r.sub}</div>`:''}</div>${r.faded || r.time === '하루' ? '' : micBtn(r.id, r.begin, r.end, r.title)}</div>`
     : `<div class="trow"><span class="tm${r.late?' red':''}">${r.time||''}</span><button class="ck" onclick="doneTask('${r.id}', ${r.mine})" aria-label="완료"></button><div class="tx">${esc(r.title)}${r.sub||r.company?`<div class="small ${r.late?'red':'mute'}">${[r.sub, r.company].filter(Boolean).map(esc).join(' · ')}</div>`:''}</div></div>`;
   let body = '', placed = false; const timed = rows.some(r => r.sort >= 0);
   for (const r of rows) { if (timed && !placed && r.sort > nowMin) { body += '<div class="nowline"><span>지금</span></div>'; placed = true; } body += line(r); }
