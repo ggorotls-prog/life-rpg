@@ -122,7 +122,10 @@ select{width:100%;font:inherit;padding:11px;border:1px solid var(--line);border-
 .mlen{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}.mlen b{flex:1 0 28%;text-align:center;padding:10px 0;border:1px solid var(--line);border-radius:10px;font-weight:700;cursor:pointer}.mlen b.on{background:var(--ink,#1f1f1d);color:#fff;border-color:transparent}
 .mtime{display:flex;gap:10px;margin:10px 0}.mtime label{flex:1;font-size:13px;color:var(--mute)}.mtime input{width:100%;font:inherit;font-size:18px;padding:8px;border:1px solid var(--line);border-radius:10px;margin-top:4px}
 /* 첫 화면(2026-12-15): 마을 그림 대신 칸을 위에서 아래로. 아래 건물 버튼 줄 + 말풍선 */
-.home2{max-width:520px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 12px 130px}
+.home2{max-width:520px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 12px 130px;box-sizing:border-box;min-height:100vh;display:flex;flex-direction:column}
+/* 2026-12-15 룡 「다음 일정·오늘 할 일을 위로, 급히 적기는 아래 버튼 위로」: 급히 적기를 맨 아래로 민다. ☰은 다음 일정 머리줄 오른쪽 */
+.home2 .qk{margin-top:auto}
+.home2 .sec .menu{font-size:20px;line-height:1;padding:0 4px;cursor:pointer;color:var(--ink)}
 .home2 .sec{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--mute);padding:4px 0 2px}.home2 .sec>span{margin-left:auto;font-weight:600;color:var(--brand)}
 .home2 .sec .ask{background:#fde7e3;color:#c8553d;border-radius:10px;padding:1px 8px;font-size:11px}
 .meic{font-size:22px;line-height:1}
@@ -1135,13 +1138,12 @@ function town(res, h){
     has('업무') && N.openTodo ? '' : dockBtn('📋', '오늘', '일정', 'openToday()')
   ].join('');
   document.getElementById('town').innerHTML = `<div class="home2">
-    <div class="glass lvb">${ME && ME.pending ? `<span onclick="openJoins()" style="margin-left:auto;background:#c8553d;color:#fff;border-radius:10px;padding:2px 8px;font-size:12px">📮 신청 ${ME.pending}</span>` : ''}<span onclick="openMenu()" style="margin-left:${ME && ME.pending ? '8px' : 'auto'};font-size:22px;line-height:1;padding:2px 6px;cursor:pointer">☰</span></div>
     ${waitHtml}
-    <div class="glass qk" id="qkBox"><div class="sec">⚡ 급히 적기</div>
-      <div class="qin" id="qbub"><input id="qIn" placeholder="바로 적기" enterkeyhint="done" onkeydown="if(event.key==='Enter')qAdd()"><b onclick="qAdd()">＋</b></div>
-      <div id="qList">${quickRows()}</div></div>
-    <div class="glass evs"><div class="sec">다음 일정</div>${evHtml}</div>
+    <div class="glass evs"><div class="sec">다음 일정${ME && ME.pending ? `<span onclick="openJoins()" style="background:#c8553d;color:#fff;border-radius:10px;padding:2px 8px;font-size:12px">📮 신청 ${ME.pending}</span>` : '<span></span>'}<b class="menu" onclick="openMenu()" aria-label="설정">☰</b></div>${evHtml}</div>
     ${has('업무') ? `<div class="glass evs">${todayPeek(h)}</div>` : ''}
+    <div class="glass qk" id="qkBox"><div class="sec">⚡ 급히 적기</div>
+      <div id="qList">${quickRows()}</div>
+      <div class="qin" id="qbub"><input id="qIn" placeholder="바로 적기" enterkeyhint="done" onkeydown="if(event.key==='Enter')qAdd()"><b onclick="qAdd()">＋</b></div></div>
   </div>
   <div class="dock">${dock}</div>`;
   requestAnimationFrame(fitBubbles);
