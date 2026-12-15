@@ -116,7 +116,8 @@ select{width:100%;font:inherit;padding:11px;border:1px solid var(--line);border-
 .evl .tt{color:var(--brand);font-size:12px;font-weight:700;white-space:nowrap;min-width:84px}
 .evl .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .evl.now .tt{color:#d62d1c}
-.evl.pk{font-weight:400}.evl.pk .tt{min-width:44px;font-weight:600}.evl.pk .o{color:#b5b2aa}
+/* 오늘 할 일 시간 칸: 가장 긴 「🔔 13:30」에 맞춘 고정 너비라 「하루」여도 원 위치가 같다(2026-12-15 룡) */
+.evl.pk{font-weight:400}.evl.pk .tt{width:58px;min-width:58px;flex:none;overflow:hidden;font-weight:600}.evl.pk .o{color:#b5b2aa}
 /* 일정 줄 🎙 = 녹음 알림 걸기(2026-11-19 룡 「일정에서 미리, 본인이 직접」). 건 것은 진하게 */
 .mic{font-size:15px;padding:3px 7px;border-radius:12px;opacity:.6;filter:grayscale(1);flex:none;cursor:pointer}.mic.on{opacity:1;filter:none;background:#fde7e3;color:#c8553d;font-weight:800}
 .mlen{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}.mlen b{flex:1 0 28%;text-align:center;padding:10px 0;border:1px solid var(--line);border-radius:10px;font-weight:700;cursor:pointer}.mlen b.on{background:var(--ink,#1f1f1d);color:#fff;border-color:transparent}
