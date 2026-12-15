@@ -133,7 +133,7 @@ select{width:100%;font:inherit;padding:11px;border:1px solid var(--line);border-
 .home2 .ck,.evck .ck{width:22px;height:22px;border-radius:50%;border:2px solid var(--brand);background:#fff;padding:0;flex:none}
 .evck .ck.on{background:var(--ok);border-color:var(--ok)}
 .evx{flex:none;align-self:flex-start;padding:2px 6px;color:#9a978f;font-size:14px;cursor:pointer;white-space:nowrap}.evx.sure{color:#d62d1c;font-weight:700}
-.qrow .tx{cursor:pointer}
+.qrow .tx{cursor:pointer}.qx{flex:none;padding:2px 10px;color:#d62d1c;font-size:17px;font-weight:700;cursor:pointer}
 .qgo{padding:2px 10px;color:var(--brand);font-size:18px;cursor:pointer}
 .evl .evc{font-size:11px;font-weight:600;color:var(--brand);background:var(--brand2);border-radius:10px;padding:1px 8px;white-space:nowrap}.evl .evc:empty{display:none}.evl .evc.all{color:var(--ok);background:#e3f1ea}
 .evl.late .tt{color:#d62d1c}.evl.late .nm{color:#d62d1c;font-weight:600}
@@ -351,7 +351,7 @@ async function load(){
 
   try {
     const [data, home, gd, me] = await Promise.all([rpc('rpg_days', {p_token: token()}), rpc('rpg_home', {p_token: token()}),
-      rpc('rpg_gender', {p_token: token()}).catch(() => ({failed: true})),
+      Promise.resolve(null),   // 성별(rpg_gender)은 더 묻지 않는다(2026-12-15)
       rpc('rpg_me', {p_token: token()}).catch(() => null)]);
     const before = RES ? RES.totalXp : null;
     if (me && !me.error) ME = me;   // 계산 전에: 연 기록만 계산에 넣는다
@@ -368,6 +368,12 @@ async function load(){
     // 기존 사용자: 동의 창을 먼저(쓸 기록 고르기 + 동의, 2026-11-16 법무사 「이미 쓰는 사람도 같은 동의」)
     if (ME && ME.need_consent && !ME.owner && !document.querySelector('.sheet')) { consentView(); return; }
     // 캐릭터(성별) 묻기는 뺐다(2026-12-15 룡 「RPG 요소 모두 빼기」)
+    // 성별을 더 받지 않는다는 것을 한 번 알린다(2026-12-15 법무팀: 처리방침 9절 「바뀌면 앱에서 먼저 알림」)
+    if (ME && ME.gender && !ls.get('rpg_notice_gender', false) && !document.querySelector('.sheet')) { ls.set('rpg_notice_gender', true);
+      sheet(`<h3>알려 드려요</h3><div>2026년 12월 15일부터 성별을 더 받지 않아요. 캐릭터가 없어져서 쓸 곳이 없어졌어요.</div>
+        <div style="margin-top:6px">이미 받은 성별은 12월 20일까지 지워요. 따로 하실 일은 없어요.</div>
+        <div class="small" style="margin-top:8px"><a href="#" onclick="openPrivacy();return false">개인정보 처리방침 보기 ›</a></div>
+        <button style="margin-top:14px" onclick="closeSheet()">확인</button>`); return; }
     // 첫 로그인 뒤 한 번: 켜야 할 것(알림·캘린더·배터리·위젯)
     if (!ls.get('rpg_setup_seen', false) && !document.querySelector('.sheet')) setupView();
     else if (!document.querySelector('.sheet')) permDrop();
@@ -496,8 +502,8 @@ window.openDoc = (id, after) => {
 };
 window.closeDoc = () => { const o = document.getElementById('docView'); if (o) o.remove(); };
 const ul = a => '<ul>' + a.filter(Boolean).map(x => `<li>${x}</li>`).join('') + '</ul>';
-const BASE_DOC = last => ({t: '[필수] 계정과 캐릭터 만들기', h: `<h4>저장하는 것</h4>${ul(['닉네임, 비밀번호, 성별'])}
-  <h4>쓰는 곳</h4>${ul(['로그인', '캐릭터 모양(남자·여자)'])}
+const BASE_DOC = last => ({t: '[필수] 계정 만들기', h: `<h4>저장하는 것</h4>${ul(['닉네임, 비밀번호'])}
+  <h4>쓰는 곳</h4>${ul(['로그인'])}
   <h4>보관 기간</h4>${ul(['<b>탈퇴하면 30일 뒤 지워요</b>'])}
   <h4>지키는 방법</h4>${ul(['비밀번호는 알아볼 수 없게 바꿔 저장해요'])}
   <h4>맡기는 곳</h4>${ul(['서버 회사 Supabase(서울에 저장)'])}
@@ -562,15 +568,13 @@ window.signupView = () => {
   SG = null;
   document.getElementById('app').innerHTML = `<div class="card">
     <h2 style="color:var(--ink);font-size:18px">가입 신청</h2>
-    <div class="small">반가워요! 라이프 RPG는 하루를 기록하면 캐릭터가 함께 자라는 앱이에요.<br>기록을 서버에 저장해 두려고, 시작 전에 몇 가지만 여쭤볼게요.</div>
+    <div class="small">반가워요! 라이프 RPG는 하루를 기록하는 앱이에요.<br>기록을 서버에 저장해 두려고, 시작 전에 몇 가지만 여쭤볼게요.</div>
     <div class="small" style="margin:6px 0 12px"><a href="#" onclick="openPrivacy();return false">개인정보 처리방침 보기 ›</a></div>
     <input id="sg_nick" placeholder="닉네임 = 로그인 아이디 (2~12자)" maxlength="12">
     <input id="sg_pw" type="password" autocomplete="new-password" placeholder="비밀번호 (6자 이상, 영어+숫자)">
     <input id="sg_pw2" type="password" autocomplete="new-password" placeholder="비밀번호 한 번 더">
-    <div style="margin:8px 0 4px;font-weight:700">캐릭터</div>
-    <div class="row" style="gap:8px"><button class="ghost" id="sg_m" style="flex:1" onclick="sgGender('남')">🧍‍♂️ 남자</button><button class="ghost" id="sg_f" style="flex:1" onclick="sgGender('여')">🧍‍♀️ 여자</button></div>
     <div style="margin-top:14px;font-weight:700">동의</div>
-    ${crow('sg_base', '필수', '계정과 캐릭터를 만들어요', '<b>닉네임·비밀번호·성별 저장 · 탈퇴하면 30일 뒤 지워요</b>', BASE_DOC('동의하지 않을 수 있어요. 그러면 가입할 수 없어요'))}
+    ${crow('sg_base', '필수', '계정을 만들어요', '<b>닉네임·비밀번호 저장 · 탈퇴하면 30일 뒤 지워요</b>', BASE_DOC('동의하지 않을 수 있어요. 그러면 가입할 수 없어요'))}
     ${crow('sg_age', '필수', '만 14세 이상이에요')}
     <div style="margin-top:12px;font-weight:700">쓸 기록 고르기 <span class="small mute">(만든 사람이 열어 줘요)</span></div>
     ${pickHtml('sg_')}${PACKS.map(p => packBlock(p, 'sg_')).join('')}
@@ -582,14 +586,13 @@ window.signupView = () => {
   card.oninput = card.onchange = () => {
     if (!document.getElementById('sg_go')) return;
     SGPW = [document.getElementById('sg_pw').value, document.getElementById('sg_pw2').value];
-    ls.set(SGD, {nick: document.getElementById('sg_nick').value, g: SG, on: [...card.querySelectorAll('input[type=checkbox]')].filter(e => e.checked).map(e => e.id)});
+    ls.set(SGD, {nick: document.getElementById('sg_nick').value, on: [...card.querySelectorAll('input[type=checkbox]')].filter(e => e.checked).map(e => e.id)});
   };
   if (SGPW) { document.getElementById('sg_pw').value = SGPW[0]; document.getElementById('sg_pw2').value = SGPW[1]; }
   if (d) {
     document.getElementById('sg_nick').value = d.nick || '';
     for (const id of d.on || []) { if (DOCS[id]) continue;   // 전문이 있는 동의는 되살리지 않음(다시 읽고 체크, 2026-11-20 법무사)
       const e = document.getElementById(id); if (e) { e.checked = true; if (e.onchange) e.onchange(); } }
-    if (d.g) sgGender(d.g);
   }
   card.onchange();
   document.getElementById('sg_go').onclick = async () => {
@@ -597,8 +600,7 @@ window.signupView = () => {
     err.textContent = '';
     const packs = pickedPacks('sg_');
     if (v('sg_pw') !== v('sg_pw2')) { err.textContent = '비밀번호 두 칸이 달라요'; return; }
-    if (!SG) { err.textContent = '캐릭터(남자·여자)를 골라 주세요'; return; }
-    try { const r = await rpc('rpg_join_request', {p_nick: v('sg_nick'), p_pw: v('sg_pw'), p_gender: SG, p_packs: packs, p_consents: readConsents('sg_', packs)});
+    try { const r = await rpc('rpg_join_request', {p_nick: v('sg_nick'), p_pw: v('sg_pw'), p_gender: null, p_packs: packs, p_consents: readConsents('sg_', packs)});
       if (r.error) { err.textContent = r.error; return; }
       setWait(v('sg_nick').trim());
       ls.set(SGD, null); SGPW = null;   // 신청했으니 적던 것은 지운다
@@ -608,14 +610,12 @@ window.signupView = () => {
     } catch(e) { err.textContent = errMsg(e); }
   };
 };
-window.sgGender = g => { SG = g; document.getElementById('sg_m').className = g === '남' ? '' : 'ghost'; document.getElementById('sg_f').className = g === '여' ? '' : 'ghost';
-  const a = document.getElementById('app'); if (a.onchange) a.onchange(); };   // 고른 캐릭터도 적던 것에 남긴다
 
 // 2) 기존 사용자 동의 창(이미 쓰던 사람: 쓸 기록 고르기 + 동의 → 만든 사람 승인 뒤 건물이 뜸)
 window.consentView = () => {
   const s = sheet(`<h3>시작 전에 여쭤볼게요</h3>
     <div class="small">기록을 서버에 저장해 두려고, 몇 가지만 여쭤볼게요. <a href="#" onclick="openPrivacy();return false">개인정보 처리방침 ›</a></div>
-    <div style="margin-top:12px">${crow('cv_base', '필수', '계정과 캐릭터를 만들어요', '<b>닉네임·비밀번호·성별 저장 · 탈퇴하면 30일 뒤 지워요</b>', BASE_DOC('동의하지 않을 수 있어요. 그러면 라이프 RPG를 쓸 수 없어요'))}
+    <div style="margin-top:12px">${crow('cv_base', '필수', '계정을 만들어요', '<b>닉네임·비밀번호 저장 · 탈퇴하면 30일 뒤 지워요</b>', BASE_DOC('동의하지 않을 수 있어요. 그러면 라이프 RPG를 쓸 수 없어요'))}
     ${crow('cv_age', '필수', '만 14세 이상이에요')}</div>
     <div style="margin-top:12px;font-weight:700">쓸 기록 고르기 <span class="small mute">(만든 사람이 열어 줘요)</span></div>
     ${pickHtml('cv_')}${PACKS.map(p => packBlock(p, 'cv_')).join('')}
@@ -797,7 +797,7 @@ window.openJoins = async () => {
   if (r.error) { s.querySelector('.in').innerHTML = '<h3>📮 신청</h3>'+esc(r.error); return; }
   const rep = c => ['보고서_읽기','보고서_AI','보고서_민감'].filter(x => c.includes(x)).map(x => x.replace('보고서_','')).join('·') || '안 함';
   const joins = r.joins.map(j => `<div class="card" style="margin:8px 0;padding:12px">
-      <div><b>${esc(j.nick)}</b> ${j.gender === '여' ? '🧍‍♀️' : '🧍‍♂️'} <span class="small mute">${esc(String(j.at).slice(5,16).replace('T',' '))}</span></div>
+      <div><b>${esc(j.nick)}</b> <span class="small mute">${esc(String(j.at).slice(5,16).replace('T',' '))}</span></div>
       <div class="small">만 14세 이상 ✓ · 보고서: ${rep(j.consents)}</div>
       <div class="row" style="flex-wrap:wrap;gap:6px;margin:6px 0">${j.packs.map(k => `<label class="chip"><input type="checkbox" class="jp_${j.id}" value="${k}" checked> ${k}</label>`).join('')}</div>
       <div class="row" style="gap:8px"><button style="flex:1" onclick="joinDecide('${j.id}', true)">승인</button><button class="ghost" style="flex:1" onclick="joinDecide('${j.id}', false)">거절</button></div>
@@ -974,11 +974,12 @@ window.qDel = id => {
     qPush(x, '열림'); drawQuick(); t.classList.remove('on'); };
   t.appendChild(u); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 5000);
 };
-// 글자를 누르면 「눌러서 지우기」가 뜨고, 한 번 더 누르면 지운다(3초 뒤 원래대로). 주머니·잠금화면 앞 실수 막기
+// 글자를 누르면 그 줄 끝에 ✕가 나오고, ✕를 누르면 지운다(2026-12-15 룡 「누르면 그냥 직관적으로 x 나오게」). 4초 뒤 들어간다
 window.qTap = (id, el) => {
-  if (el.dataset.sure) return qDel(id);
-  el.dataset.sure = '1'; const t = el.textContent; el.innerHTML = `<span style="color:#d62d1c;font-weight:700">한 번 더 누르면 지워요</span> <span class="mute">${esc(t)}</span>`;
-  setTimeout(() => { if (el.isConnected && el.dataset.sure) { delete el.dataset.sure; el.textContent = t; } }, 3000);
+  document.querySelectorAll('#qList .qx').forEach(x => x.remove());
+  const b = document.createElement('b'); b.className = 'qx'; b.textContent = '✕'; b.setAttribute('aria-label', '지우기');
+  b.onclick = e => { e.stopPropagation(); qDel(id); };
+  el.after(b); reHole(); setTimeout(() => { b.remove(); reHole(); }, 4000);   // 줄 높이가 바뀌면 잠금 구멍을 다시 잰다
 };
 window.qToTask = id => {
   const x = quickList().find(q => q.id === id); if (!x) return;
@@ -1373,13 +1374,13 @@ function bibleNext(set = BREAD){
 // 통독은 맨 위 한 줄(몇 독째·시작일·읽은 장)과 「체크」 버튼. 누르면 체크표가 다음에 읽을 책 자리로 열린다
 window.openFather = async () => {
   if (gate('영성', openFather)) return;
-  const s = sheet(`<h3>⛪ 아빠 집</h3><div class="mute small">불러오는 중…</div>`);
-  try { await Promise.all([spiritDay(), bibleLoad()]); } catch(e) { s.querySelector('.in').innerHTML = '<h3>⛪ 아빠 집</h3><div>'+esc(errMsg(e))+'</div>'; return; }
+  const s = sheet(`<h3>⛪ 영성</h3><div class="mute small">불러오는 중…</div>`);
+  try { await Promise.all([spiritDay(), bibleLoad()]); } catch(e) { s.querySelector('.in').innerHTML = '<h3>⛪ 영성</h3><div>'+esc(errMsg(e))+'</div>'; return; }
   const n = k => spOf(k).length;
   const btn = (k, ic, nm, sub) => `<div class="tile sm" data-k="${k}"><div class="ic">${ic}</div><div class="nm">${nm}</div><div class="st">${sub}</div></div>`;
   const pct = Math.round(BREAD.size / BIBLE_ALL * 1000) / 10, nx = bibleNext();
   const apct = Math.round(BAPP.size / BIBLE_ALL * 1000) / 10, anx = bibleNext(BAPP);
-  s.querySelector('.in').innerHTML = `<h3>⛪ 아빠 집</h3>
+  s.querySelector('.in').innerHTML = `<h3>⛪ 영성</h3>
     <div class="row" style="justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px">
       <div style="flex:1"><div><b>📖 종이책</b> <span class="small">${BROUNDS ? '완료 '+BROUNDS+'독' : ''}${BSTART ? (BROUNDS ? ' · ' : '')+md(BSTART)+' 시작' : ''}</span></div>
         <div class="small mute">${BREAD.size} / ${BIBLE_ALL}장 · ${pct}%${nx ? ' · 다음 '+esc(nx.book)+' '+nx.ch+'장' : ''}${n('통독') ? ' · 오늘 '+n('통독')+'장' : ''}</div></div>
@@ -1390,7 +1391,7 @@ window.openFather = async () => {
       <button data-k="앱성경" style="width:auto;padding:8px 16px">읽기</button></div>
     <div class="town3" style="grid-template-columns:repeat(2,1fr)">
     ${btn('묵상','📖','묵상', n('묵상') ? '오늘 했어요' : '아직')}${btn('일기','📝','일기', n('일기') ? '이어 쓰기' : '쓰기')}</div>
-    <div class="small mute">오늘 기록(감사·순종·깨달음…)은 마을의 아빠 집 옆 ＋ 로 바로 적어요</div>`;
+    <div class="small mute">오늘 기록(감사·순종·깨달음…)은 첫 화면 영성 버튼 위 ＋ 로 바로 적어요</div>`;
   s.querySelectorAll('[data-k]').forEach(t => t.onclick = () => {
     const k = t.dataset.k;
     if (k === '묵상') return openMeditation();
