@@ -142,11 +142,11 @@ select{width:100%;font:inherit;padding:11px;border:1px solid var(--line);border-
 .memoed textarea{width:100%;box-sizing:border-box;margin-top:6px;font:inherit;font-size:15px;padding:8px;border:1px solid var(--line);border-radius:8px}
 .evfoot{display:flex;justify-content:space-between;align-items:center;margin-top:16px;font-size:14px;color:var(--brand)}.evfoot span{cursor:pointer}
 .dock{position:fixed;left:0;right:0;bottom:52px;z-index:2;display:flex;justify-content:center;gap:4px;padding:0 8px 6px;max-width:520px;margin:0 auto}
-.dk{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center}
-.dkb{display:flex;gap:4px;min-height:36px;align-items:flex-end;margin-bottom:4px}
-.dkb b{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:17px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2);font-size:19px;font-weight:800;color:var(--brand);cursor:pointer}
+.dk{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;background:rgba(255,255,255,.97);border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.15);padding:4px 2px 0}
+.dkb{display:flex;gap:4px;align-items:center}.dkb:empty{display:none}
+.dkb b{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:15px;background:#eef1f7;font-size:18px;font-weight:800;color:var(--brand);cursor:pointer}
 .dkb b.out{color:#1F6F54}.dkb b.in{color:#1B62B5}
-.dki{width:100%;text-align:center;background:rgba(255,255,255,.97);border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.15);padding:5px 2px 6px;font-size:12px;font-weight:700;cursor:pointer}
+.dki{width:100%;text-align:center;padding:3px 2px 6px;font-size:12px;font-weight:700;cursor:pointer}
 .dki .ic{display:block;font-size:20px;line-height:1.2}.dki small{display:block;font-weight:500;font-size:10px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dki .warn{color:#c8553d;font-weight:700}
 </style>
 </head>
@@ -323,7 +323,7 @@ function render(res, data){
     <div class="card"><h2>누적 배지 (기록한 날)</h2>${badges}</div>
     <div class="foot">마을에서 적은 것도 각 기록 앱에 똑같이 쌓여요<br>
       <span onclick="openSettings()" style="text-decoration:underline">⚙ 설정</span> · <span onclick="logout()" style="text-decoration:underline">로그아웃</span>${window.Native ? ' · 버전 '+Native.version() : ''}</div>`;
-  levelUps(res, cl);
+  // levelUps(res, cl);   // 2026-12-15 룡 「RPG 요소 의미 없다, 레벨 빼자」: 레벨 업 창·영역 Lv 알림을 띄우지 않는다
   ls.set('rpg_last', {date: res.today, xp: res.totalXp});
   const wOk = p => !(ME && ME.need_consent && !ME.owner) && has(p);   // 동의 전이면 위젯 버튼도 모두 숨김(2026-11-18)
   if (window.Native && Native.setSummary) Native.setSummary(JSON.stringify({
@@ -364,7 +364,7 @@ async function load(){
     tab(CUR);
     if (before !== null && res.totalXp > before) reward('✓ 기록됨'); // 2026-11-16 룡: 경험치 숫자는 화면에 띄우지 않는다
     // 2026-12-07 룡 「응」: 저장 실패를 말없이 넘기지 않는다. 앱을 켠 동안 한 번만, 앞 알림이 사라진 뒤에
-    const peakFail = () => { if (window._peakFailShown) return; window._peakFailShown = true; setTimeout(() => toast('레벨 저장을 못 했어요. 앱을 다시 열면 다시 해요'), 2600); };
+    const peakFail = () => { if (window._peakFailShown) return; window._peakFailShown = true; };   // 레벨을 화면에서 뺐으므로(2026-12-15) 저장 실패 알림도 띄우지 않는다
     rpc('rpg_save_peaks', {p_token: token(), p_peaks: peaks}).then(r => { if (r && r.error) peakFail(); }).catch(peakFail);
     // 성별이 비었으면 앱을 켠 뒤 한 번만, 열린 창이 없을 때 묻는다(쓰던 창을 덮지 않게)
     // 기존 사용자: 동의 창을 먼저(쓸 기록 고르기 + 동의, 2026-11-16 법무사 「이미 쓰는 사람도 같은 동의」)
@@ -909,7 +909,7 @@ function meetBub(N){
   let st = ''; try { st = N.meetStage ? N.meetStage() : ''; } catch(e) {}
   return `<b onclick="Native.openMeet()">${st === 'rec' ? '⏹' : st === 'write' ? '📝' : '🎙'}</b>`;
 }
-// 첫 화면(2026-12-15 룡 「추천대로」): 마을 그림을 빼고 쓰는 것을 위로. 위에서부터 Lv · ⚡ 급히 적기 · 다음 일정(누르면 체크리스트) · 오늘 할 일(지난 할 일은 접힘) · 아래 건물 버튼 한 줄(말풍선은 버튼 위)
+// 첫 화면(2026-12-15 룡 「추천대로」): 마을 그림을 빼고 쓰는 것을 위로. 위에서부터 메뉴 줄(Lv은 뺌, 2026-12-15 룡) · ⚡ 급히 적기 · 다음 일정(누르면 체크리스트) · 오늘 할 일(지난 할 일은 접힘) · 아래 건물 버튼 한 줄(말풍선은 버튼 위)
 // 잠금화면 앞 마을: 급히 적기 칸(qbub)·아빠 집 ＋(fbub) 자리만 잠금 판을 뚫는다. 화면이 움직이면(스크롤·돌리기) 다시 잰다
 let HOLE_RAF = 0;
 const reHole = () => { if (!HOLE_RAF) HOLE_RAF = requestAnimationFrame(() => { HOLE_RAF = 0; fitBubbles(); }); };
@@ -1064,7 +1064,7 @@ window.evDel = async (n, b) => {
 window.evCheck = async n => {
   const it = EVITEMS[n]; if (!it) return;
   try { const r = await rpc('rpg_event_check', {p_token: token(), p_id: it.id, p_done: !it.done});
-    if (r && r.error) toast(r.error); else { CHANGED = true; if (!it.done) toast('퀘스트 완료'); await drawEvList(); }
+    if (r && r.error) toast(r.error); else { CHANGED = true; if (!it.done) toast('완료'); await drawEvList(); }
   } catch (x) { toast('저장하지 못했어요. ' + errMsg(x)); }
 };
 window.evMemo = n => {
@@ -1136,7 +1136,7 @@ function town(res, h){
     has('업무') && N.openTodo ? '' : dockBtn('📋', '오늘', '일정', 'openToday()')
   ].join('');
   document.getElementById('town').innerHTML = `<div class="home2">
-    <div class="glass lvb"><span class="meic">${meEmoji()}</span><b>Lv ${cl}</b><div class="bar"><i style="width:${Math.round(cp*100)}%"></i></div>${ME && ME.pending ? `<span onclick="openJoins()" style="margin-left:auto;background:#c8553d;color:#fff;border-radius:10px;padding:2px 8px;font-size:12px">📮 신청 ${ME.pending}</span>` : ''}<span onclick="openMenu()" style="margin-left:${ME && ME.pending ? '8px' : 'auto'};font-size:22px;line-height:1;padding:2px 6px;cursor:pointer">☰</span></div>
+    <div class="glass lvb">${ME && ME.pending ? `<span onclick="openJoins()" style="margin-left:auto;background:#c8553d;color:#fff;border-radius:10px;padding:2px 8px;font-size:12px">📮 신청 ${ME.pending}</span>` : ''}<span onclick="openMenu()" style="margin-left:${ME && ME.pending ? '8px' : 'auto'};font-size:22px;line-height:1;padding:2px 6px;cursor:pointer">☰</span></div>
     ${waitHtml}
     <div class="glass qk" id="qkBox"><div class="sec">⚡ 급히 적기</div>
       <div class="qin" id="qbub"><input id="qIn" placeholder="바로 적기" enterkeyhint="done" onkeydown="if(event.key==='Enter')qAdd()"><b onclick="qAdd()">＋</b></div>
@@ -1229,7 +1229,7 @@ window.doneTask = (id, mine) => {
   const fromToday = !!document.getElementById('todaySheet');
   const s = sheet(`<h3>완료할까요?</h3><div>${esc(t ? t.title : '')}</div><div style="display:flex;gap:8px;margin-top:14px"><button class="ghost" id="no">아니요</button><button id="yes">완료</button></div>`);
   s.querySelector('#no').onclick = () => { closeSheet(); back(); };
-  s.querySelector('#yes').onclick = async () => { await save('rpg_task_done', {p_id: id}, '퀘스트 완료'); back(); };
+  s.querySelector('#yes').onclick = async () => { await save('rpg_task_done', {p_id: id}, '완료'); back(); };
 };
 
 function sheet(html){
@@ -1332,7 +1332,7 @@ window.openQuest = () => {
       <div class="tt">${x.important ? '⭐ ' : ''}${esc(x.title)}<div class="small mute">${x.company ? esc(x.company)+' · ' : ''}${x.due ? md(x.due)+'까지' : ''}</div></div></div>`).join('')
       : '<div class="mute">오늘까지인 내 할 일이 없어요</div>'}
     <div class="small mute" style="margin-top:8px">새 할 일 적기·요청받은 일은 업무 기록 앱에서</div>`);
-  s.querySelectorAll('.ck').forEach(b => b.onclick = () => { b.style.background = 'var(--brand)'; save('rpg_task_done', {p_id: b.dataset.id}, '퀘스트 완료'); });
+  s.querySelectorAll('.ck').forEach(b => b.onclick = () => { b.style.background = 'var(--brand)'; save('rpg_task_done', {p_id: b.dataset.id}, '완료'); });
 };
 
 // ⛪ 아빠 집 = 영성 기록 앱을 연다(묵상·가정예배·일기는 그 앱에서. 대신 쓰지 않는다)

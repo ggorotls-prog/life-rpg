@@ -58,8 +58,8 @@ public class Widget extends AppWidgetProvider {
             } else {
                 try {
                     JSONObject o = new JSONObject(s);
-                    v.setTextViewText(R.id.lv, "Lv " + o.optInt("lv"));
-                    v.setProgressBar(R.id.bar, 100, o.optInt("pct"), false);
+                    v.setTextViewText(R.id.lv, "오늘");   // 2026-12-15 룡 「레벨 빼자」: Lv·막대 대신
+                    v.setViewVisibility(R.id.bar, View.GONE);
                     JSONArray on = o.optJSONArray("on");
                     int n = 0, act = 0;
                     for (int i = 0; on != null && i < on.length(); i++) {
