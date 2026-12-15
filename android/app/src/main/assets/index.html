@@ -427,7 +427,7 @@ function wipeMe(){
   READ.clear();   // 읽은 약관 기억도 사람마다 새로(2026-11-20 프로그래머)
   setToken('');
   ME = null; HOME = null; RES = null; GENDER = null; ASKED = false; PENDING = null; CHANGED = false; LOOSE_OPEN = false; CUR = 'town';
-  SP = null; BREAD = null; BOPEN = null; BROUNDS = 0; BSTART = null; BDONE = []; clearInterval(PTIMER);
+  SP = null; BREAD = null; BOPEN = null; BROUNDS = 0; BSTART = null; BDONE = []; BAPP = new Set(); BAPPTODAY = 0; clearInterval(PTIMER);
   for (const k of ['rpg_last','rpg_seen','rpg_tab','rpg_bopen','rpg_pray_start','rpg_fw_kind']) { try { localStorage.removeItem(k); } catch(e) {} }
   document.querySelectorAll('.sheet,.ov,.doc').forEach(x => x.remove());
   try { window.Native && Native.wipe && Native.wipe(); } catch(e) {}
@@ -1250,13 +1250,15 @@ window.fwAdd = () => {
   if (N && N.spiritAdd) N.spiritAdd(); else openFwNow();
 };
 // 통독 읽은 것·번 수 받아 두기
-async function bibleLoad(){ const r = await rpc('rpg_bible', {p_token: token()}); BREAD = new Set(r.read); BROUNDS = +r.rounds || 0; BSTART = r.started || null; BDONE = r.done || []; }
+async function bibleLoad(){ const r = await rpc('rpg_bible', {p_token: token()}); BREAD = new Set(r.read); BROUNDS = +r.rounds || 0; BSTART = r.started || null; BDONE = r.done || []; BAPP = new Set(r.app?.read || []); BAPPTODAY = +r.app?.today || 0; }
+// 앱 성경(2026-12-15 룡): 영성 기록 앱에서 본문을 읽고 「다 읽음」으로 쌓는 진도. 종이책(통독)과 따로, 완료 독수는 같이
+let BAPP = new Set(), BAPPTODAY = 0;
 // 다음에 체크할 자리: 성경 순서로 마지막에 읽은 장의 다음 장(아직 하나도 없으면 맨 처음). {book, ch}
-function bibleNext(){
+function bibleNext(set = BREAD){
   const all = BIBLE.flatMap(([, bs]) => bs.flatMap(([b, n]) => Array.from({length: n}, (_, i) => [b, i + 1])));
-  let last = -1; all.forEach(([b, c], i) => { if (BREAD.has(b + ' ' + c)) last = i; });
-  let i = last + 1; while (i < all.length && BREAD.has(all[i][0] + ' ' + all[i][1])) i++;
-  if (i >= all.length) i = all.findIndex(([b, c]) => !BREAD.has(b + ' ' + c));
+  let last = -1; all.forEach(([b, c], i) => { if (set.has(b + ' ' + c)) last = i; });
+  let i = last + 1; while (i < all.length && set.has(all[i][0] + ' ' + all[i][1])) i++;
+  if (i >= all.length) i = all.findIndex(([b, c]) => !set.has(b + ' ' + c));
   return i < 0 ? null : {book: all[i][0], ch: all[i][1]};
 }
 // ⛪ 아빠 집(2026-11-18 룡): 시간 내서 각 잡고 하는 것만 — 📖 묵상 · 📝 일기 · 📚 통독. 「오늘 기록」은 마을의 ＋ 말풍선으로 뺐다.
@@ -1268,11 +1270,16 @@ window.openFather = async () => {
   const n = k => spOf(k).length;
   const btn = (k, ic, nm, sub) => `<div class="tile sm" data-k="${k}"><div class="ic">${ic}</div><div class="nm">${nm}</div><div class="st">${sub}</div></div>`;
   const pct = Math.round(BREAD.size / BIBLE_ALL * 1000) / 10, nx = bibleNext();
+  const apct = Math.round(BAPP.size / BIBLE_ALL * 1000) / 10, anx = bibleNext(BAPP);
   s.querySelector('.in').innerHTML = `<h3>⛪ 아빠 집</h3>
     <div class="row" style="justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px">
-      <div style="flex:1"><div><b>📚 통독</b> <span class="small">${BROUNDS ? (BROUNDS+1)+'독째' : '1독째'}${BSTART ? ' · '+md(BSTART)+' 시작' : ''}</span></div>
+      <div style="flex:1"><div><b>📖 종이책</b> <span class="small">${BROUNDS ? '완료 '+BROUNDS+'독' : ''}${BSTART ? (BROUNDS ? ' · ' : '')+md(BSTART)+' 시작' : ''}</span></div>
         <div class="small mute">${BREAD.size} / ${BIBLE_ALL}장 · ${pct}%${nx ? ' · 다음 '+esc(nx.book)+' '+nx.ch+'장' : ''}${n('통독') ? ' · 오늘 '+n('통독')+'장' : ''}</div></div>
       <button data-k="통독" style="width:auto;padding:8px 16px">체크</button></div>
+    <div class="row" style="justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px">
+      <div style="flex:1"><div><b>📱 앱 성경</b> <span class="small mute">완료 독수는 종이책과 같이 셈</span></div>
+        <div class="small mute">${BAPP.size} / ${BIBLE_ALL}장 · ${apct}%${anx ? ' · 다음 '+esc(anx.book)+' '+anx.ch+'장' : ''}${BAPPTODAY ? ' · 오늘 '+BAPPTODAY+'장' : ''}</div></div>
+      <button data-k="앱성경" style="width:auto;padding:8px 16px">읽기</button></div>
     <div class="town3" style="grid-template-columns:repeat(2,1fr)">
     ${btn('묵상','📖','묵상', n('묵상') ? '오늘 했어요' : '아직')}${btn('일기','📝','일기', n('일기') ? '이어 쓰기' : '쓰기')}</div>
     <div class="small mute">오늘 기록(감사·순종·깨달음…)은 마을의 아빠 집 옆 ＋ 로 바로 적어요</div>`;
@@ -1281,6 +1288,7 @@ window.openFather = async () => {
     if (k === '묵상') return openMeditation();
     if (k === '일기') return openDiary();
     if (k === '통독') return openBible(true);
+    if (k === '앱성경') return openSpiritApp('성경'); // 영성 기록 앱 화면에서 다음 장 본문이 열린다
   });
 };
 
@@ -1299,7 +1307,7 @@ async function openBible(jump){
   try { await bibleLoad(); } catch(e) { s.querySelector('.in').innerHTML = '<h3>📚 통독</h3><div>'+esc(errMsg(e))+'</div>'; return; }
   const draw = () => {
     const pct = Math.round(BREAD.size / BIBLE_ALL * 1000) / 10;
-    let h = `<h3>📚 통독${BROUNDS ? ` <span class="small">${BROUNDS}독</span>` : ''} <span class="small mute" style="float:right">${BROUNDS ? (BROUNDS+1)+'독째 · ' : ''}${BSTART ? md(BSTART)+' 시작 · ' : ''}${BREAD.size} / ${BIBLE_ALL}장 · ${pct}%</span></h3>
+    let h = `<h3>📖 종이책 통독${BROUNDS ? ` <span class="small">${BROUNDS}독</span>` : ''} <span class="small mute" style="float:right">${BSTART ? md(BSTART)+' 시작 · ' : ''}${BREAD.size} / ${BIBLE_ALL}장 · ${pct}%</span></h3>
       <div class="bar" style="margin-bottom:10px"><i style="width:${pct}%"></i></div><div class="small mute" style="margin-bottom:6px">시편·잠언은 빼고 · 장을 누르면 체크</div>`;
     for (const [part, books] of BIBLE) {
       h += `<h2 style="margin:12px 0 4px">${part}</h2>`;
@@ -1310,7 +1318,7 @@ async function openBible(jump){
       }
     }
     // 끝낸 바퀴(다 채우면 저절로 남고 새 바퀴는 창세기 1장부터, 2026-11-16 룡)
-    if (BDONE.length) h += `<h2 style="margin:16px 0 4px">지난 통독</h2>` + BDONE.map(d => `<div class="small">${d.round}독 · ${d.started ? md(d.started)+' ~ ' : ''}${md(d.finished)}</div>`).join('');
+    if (BDONE.length) h += `<h2 style="margin:16px 0 4px">지난 통독</h2>` + BDONE.map(d => `<div class="small">${d.track === '앱' ? '📱' : '📖'} ${d.round}독 · ${d.started ? md(d.started)+' ~ ' : ''}${md(d.finished)}</div>`).join('');
     const top = s.querySelector('.in').scrollTop;
     s.querySelector('.in').innerHTML = h;
     s.querySelector('.in').scrollTop = top;
