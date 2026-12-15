@@ -127,7 +127,7 @@ public class Daily extends BroadcastReceiver {
                         if (opened.length() > 0) opened.append(" · ");
                         opened.append(k);
                     }
-                    if (opened.length() > 0) notice(ctx, 2141, opened + " 기록이 열렸어요", "눌러서 마을에서 보세요");
+                    if (opened.length() > 0) notice(ctx, 2141, opened + " 기록이 열렸어요", "눌러서 첫 화면에서 보세요");
                     st.setSeenPacks(packs == null ? "{}" : packs.toString());
                 }
                 return;

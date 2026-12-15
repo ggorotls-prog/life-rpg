@@ -116,12 +116,12 @@ public class LockFront extends Service {
     public void onCreate() {
         super.onCreate();
         NotificationManager nm = getSystemService(NotificationManager.class);
-        NotificationChannel ch = new NotificationChannel(CH, "잠금화면 앞에 마을", NotificationManager.IMPORTANCE_MIN);
+        NotificationChannel ch = new NotificationChannel(CH, "잠금화면 앞에 첫 화면", NotificationManager.IMPORTANCE_MIN);
         ch.setShowBadge(false);
         nm.createNotificationChannel(ch);
         Notification n = new Notification.Builder(this, CH)
                 .setSmallIcon(R.drawable.ic_notify)
-                .setContentTitle("잠금화면 앞에 마을 켜짐")
+                .setContentTitle("잠금화면 앞에 첫 화면 켜짐")
                 .setContentText("끄려면 라이프 RPG ⚙ 설정 → 켜야 할 것")
                 .setOngoing(true)
                 .build();

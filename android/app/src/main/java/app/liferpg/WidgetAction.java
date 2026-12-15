@@ -43,7 +43,7 @@ public class WidgetAction extends Activity {
             new AlertDialog.Builder(this)
                     .setTitle("완료할까요?")
                     .setMessage(i.getStringExtra(EXTRA_TITLE))
-                    .setPositiveButton("완료 +EXP", (d, w) -> done(id))
+                    .setPositiveButton("완료", (d, w) -> done(id))
                     .setNegativeButton("아니요", (d, w) -> finish())
                     .setOnCancelListener(d -> finish())
                     .show();
@@ -60,7 +60,7 @@ public class WidgetAction extends Activity {
             try {
                 Net.Result r = Net.rpc("rpg_task_done", new JSONObject().put("p_token", Store.get(app).token()).put("p_id", id).toString());
                 JSONObject o = r.status == 200 ? new JSONObject(r.body) : null;
-                msg = o != null && o.optBoolean("ok") ? "퀘스트 완료 · 일 +EXP" : o != null ? o.optString("error", "완료하지 못했어요") : "완료하지 못했어요";
+                msg = o != null && o.optBoolean("ok") ? "완료했어요" : o != null ? o.optString("error", "완료하지 못했어요") : "완료하지 못했어요";
             } catch (Exception e) {
                 msg = "인터넷을 확인해 주세요";
             }

@@ -51,7 +51,7 @@ button:disabled{opacity:.4}
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:9;padding:24px}
 .ov .card{width:100%;max-width:360px;text-align:center}
 .big{font-size:44px;font-weight:800;color:var(--brand);margin:6px 0}
-.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#1f1f1d;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:10;opacity:0;transition:opacity .3s;pointer-events:none}.toast.on{pointer-events:auto}
+.toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#1f1f1d;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:10;opacity:0;transition:opacity .3s;pointer-events:none}.toast.on{pointer-events:auto}
 .toast.on{opacity:1}
 svg text{font-family:inherit}
 .foot{text-align:center;font-size:12px;color:var(--gray);margin-top:14px}
@@ -122,7 +122,7 @@ select{width:100%;font:inherit;padding:11px;border:1px solid var(--line);border-
 .mlen{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}.mlen b{flex:1 0 28%;text-align:center;padding:10px 0;border:1px solid var(--line);border-radius:10px;font-weight:700;cursor:pointer}.mlen b.on{background:var(--ink,#1f1f1d);color:#fff;border-color:transparent}
 .mtime{display:flex;gap:10px;margin:10px 0}.mtime label{flex:1;font-size:13px;color:var(--mute)}.mtime input{width:100%;font:inherit;font-size:18px;padding:8px;border:1px solid var(--line);border-radius:10px;margin-top:4px}
 /* 첫 화면(2026-12-15): 마을 그림 대신 칸을 위에서 아래로. 아래 건물 버튼 줄 + 말풍선 */
-.home2{max-width:520px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 12px 170px}
+.home2{max-width:520px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 12px 130px}
 .home2 .sec{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--mute);padding:4px 0 2px}.home2 .sec>span{margin-left:auto;font-weight:600;color:var(--brand)}
 .home2 .sec .ask{background:#fde7e3;color:#c8553d;border-radius:10px;padding:1px 8px;font-size:11px}
 .meic{font-size:22px;line-height:1}
@@ -141,7 +141,7 @@ select{width:100%;font:inherit;padding:11px;border:1px solid var(--line);border-
 .memo{margin-top:5px;font-size:13px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 8px;white-space:pre-wrap;text-decoration:none}.memo.add{background:transparent;border-style:dashed;color:var(--mute)}
 .memoed textarea{width:100%;box-sizing:border-box;margin-top:6px;font:inherit;font-size:15px;padding:8px;border:1px solid var(--line);border-radius:8px}
 .evfoot{display:flex;justify-content:space-between;align-items:center;margin-top:16px;font-size:14px;color:var(--brand)}.evfoot span{cursor:pointer}
-.dock{position:fixed;left:0;right:0;bottom:52px;z-index:2;display:flex;justify-content:center;gap:4px;padding:0 8px 6px;max-width:520px;margin:0 auto}
+.dock{position:fixed;left:0;right:0;bottom:calc(6px + env(safe-area-inset-bottom));z-index:2;display:flex;justify-content:center;gap:4px;padding:0 8px 6px;max-width:520px;margin:0 auto}
 .dk{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;background:rgba(255,255,255,.97);border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.15);padding:4px 2px 0}
 .dkb{display:flex;gap:4px;align-items:center}.dkb:empty{display:none}
 .dkb b{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:15px;background:#eef1f7;font-size:18px;font-weight:800;color:var(--brand);cursor:pointer}
@@ -321,7 +321,7 @@ function render(res, data){
     <div class="card"><h2>시즌 ${res.season} · ${res.weekIdx}/13주 <span class="small" style="float:right">${md(res.seasonStart)}~${md(res.seasonEnd)}</span></h2>
       <div class="small">고른 주(모든 칸 한 번 이상): <b>${res.balWeeks}주</b>${res.balNow ? ' · 이번 주 ✓' : ''} <span class="mute">· 배지 1·4·8·12주</span></div></div>
     <div class="card"><h2>누적 배지 (기록한 날)</h2>${badges}</div>
-    <div class="foot">마을에서 적은 것도 각 기록 앱에 똑같이 쌓여요<br>
+    <div class="foot">첫 화면에서 적은 것도 각 기록 앱에 똑같이 쌓여요<br>
       <span onclick="openSettings()" style="text-decoration:underline">⚙ 설정</span> · <span onclick="logout()" style="text-decoration:underline">로그아웃</span>${window.Native ? ' · 버전 '+Native.version() : ''}</div>`;
   // levelUps(res, cl);   // 2026-12-15 룡 「RPG 요소 의미 없다, 레벨 빼자」: 레벨 업 창·영역 Lv 알림을 띄우지 않는다
   ls.set('rpg_last', {date: res.today, xp: res.totalXp});
@@ -359,17 +359,15 @@ async function load(){
     HOME = home; if (gd && !gd.failed) GENDER = gd.gender || null;
     render(res, data);
     town(res, home);
-    document.getElementById('nav').style.display = 'flex';
-    document.body.classList.add('tabs');
-    tab(CUR);
-    if (before !== null && res.totalXp > before) reward('✓ 기록됨'); // 2026-11-16 룡: 경험치 숫자는 화면에 띄우지 않는다
+    tab('town');   // 2026-12-15 룡 「RPG 요소 모두 빼기」: 📊 상태창 탭(영역 Lv·EXP)과 아래 탭 줄을 뺐다. 첫 화면 하나만
+    // 「✓ 기록됨」 튀어오르는 글은 뺐다(2026-12-15 룡 「RPG 요소 모두 빼기」)
     // 2026-12-07 룡 「응」: 저장 실패를 말없이 넘기지 않는다. 앱을 켠 동안 한 번만, 앞 알림이 사라진 뒤에
     const peakFail = () => { if (window._peakFailShown) return; window._peakFailShown = true; };   // 레벨을 화면에서 뺐으므로(2026-12-15) 저장 실패 알림도 띄우지 않는다
     rpc('rpg_save_peaks', {p_token: token(), p_peaks: peaks}).then(r => { if (r && r.error) peakFail(); }).catch(peakFail);
     // 성별이 비었으면 앱을 켠 뒤 한 번만, 열린 창이 없을 때 묻는다(쓰던 창을 덮지 않게)
     // 기존 사용자: 동의 창을 먼저(쓸 기록 고르기 + 동의, 2026-11-16 법무사 「이미 쓰는 사람도 같은 동의」)
     if (ME && ME.need_consent && !ME.owner && !document.querySelector('.sheet')) { consentView(); return; }
-    if (gd && !gd.failed && !GENDER && !ASKED && !document.querySelector('.sheet')) { ASKED = true; askGender(); return; }
+    // 캐릭터(성별) 묻기는 뺐다(2026-12-15 룡 「RPG 요소 모두 빼기」)
     // 첫 로그인 뒤 한 번: 켜야 할 것(알림·캘린더·배터리·위젯)
     if (!ls.get('rpg_setup_seen', false) && !document.querySelector('.sheet')) setupView();
     else if (!document.querySelector('.sheet')) permDrop();
@@ -464,15 +462,15 @@ const has = p => !ME || ME.owner || (ME.packs && ME.packs[p] === 'open');   // M
 const PRIVACY = 'https://ggorotls-prog.github.io/life-rpg/privacy.html';
 window.openPrivacy = () => { const N = window.Native; if (N && N.openApp) N.openApp('none.privacy', PRIVACY); else window.open(PRIVACY, '_blank'); };
 const PACKS = [
-  {k:'건강', icon:'🏠', b:'집', main:'잠·식사·운동 기록을 저장해서 내 캐릭터를 키워요.',
+  {k:'건강', icon:'🏠', b:'건강', main:'잠·식사·운동 기록을 저장해요.',
    sens:'컨디션·식사·운동 메모처럼 <b>몸 상태(건강)에 관한 기록</b>을 저장하는 데 따로 동의해요.',
    what:'일어난·잔 시각, 컨디션, 식사·운동 사진과 메모, 잠금 해제 이유'},
-  {k:'재정', icon:'👛', b:'금고', main:'쓴 돈·들어온 돈을 저장해서 내 캐릭터를 키워요.',
+  {k:'재정', icon:'👛', b:'재정', main:'쓴 돈·들어온 돈을 저장해요.',
    what:'날짜, 금액, 어디에 썼는지 짧은 이름, 메모', more:'계좌·카드 번호·잔액은 저장하지 않아요'},
-  {k:'영성', icon:'⛪', b:'아빠 집', main:'묵상·감사·기도·일기를 저장해서 내 캐릭터를 키워요.',
+  {k:'영성', icon:'⛪', b:'영성', main:'묵상·감사·기도·일기를 저장해요.',
    sens:'묵상·기도·일기처럼 <b>신앙에 관한 기록</b>을 저장하는 데 따로 동의해요.',
    what:'묵상·감사·칭찬·기도·일기에 적은 글, 통독한 장'},
-  {k:'업무', icon:'🏢', b:'사무실', main:'할 일을 저장해서 내 캐릭터를 키워요.', what:'할 일 제목·메모·날짜',
+  {k:'업무', icon:'🏢', b:'업무', main:'할 일을 저장해요.', what:'할 일 제목·메모·날짜',
    keep:'다른 사람과 주고받은 할 일과 대화는 상대방 기록이기도 해서, 내 이름을 「탈퇴한 사람」으로 바꿔 남겨요', keepS:'남과 주고받은 할 일·대화는 이름만 바꿔 남겨요'},
 ];
 const eul = s => { const c = s.charCodeAt(s.length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '을' : '를'; };   // 받침 따라 을·를(날짜를·장을)
@@ -505,17 +503,17 @@ const BASE_DOC = last => ({t: '[필수] 계정과 캐릭터 만들기', h: `<h4>
   <h4>맡기는 곳</h4>${ul(['서버 회사 Supabase(서울에 저장)'])}
   <h4>관리하는 사람</h4>${ul(['김귀룡 · ryong.office@gmail.com'])}
   <h4>동의하지 않으면</h4>${ul([last])}`});
-const PACK_DOC = p => ({t: `[${p.b} 열려면 필요] ${p.icon} ${p.b} (${p.k} 기록)`, h: `<h4>저장하는 것</h4>${ul([p.what, p.more])}
+const PACK_DOC = p => ({t: `[${p.b} 열려면 필요] ${p.icon} ${p.k} 기록`, h: `<h4>저장하는 것</h4>${ul([p.what, p.more])}
   <h4>쓰는 곳</h4>${ul(['내 기록을 저장하고 다시 보여 주기', '레벨 계산'])}
   <h4>보관 기간</h4>${ul([`<b>${p.b}${eul(p.b)} 닫거나 탈퇴하면 30일 뒤 지워요</b>`, p.keep])}
   <h4>맡기는 곳</h4>${ul(['서버 회사 Supabase(서울에 저장)'])}
-  <h4>동의하지 않으면</h4>${ul([`동의하지 않을 수 있어요. 그러면 ${p.b}(${p.k} 기록)만 쓸 수 없고, 나머지는 그대로 써요`])}`});
+  <h4>동의하지 않으면</h4>${ul([`동의하지 않을 수 있어요. 그러면 ${p.k} 기록만 쓸 수 없고, 나머지는 그대로 써요`])}`});
 const SENS_DOC = p => ({t: `[${p.b} 열려면 필요] ${p.k === '건강' ? '건강' : '신앙'}에 관한 기록`, h: `<p>${p.sens}</p>
   <p>${p.k === '건강' ? '몸 상태(건강)' : '신앙'}에 관한 정보는 법에서 따로 보호하는 정보라서, 위 동의와 <b>따로</b> 여쭤봐요.</p>
   <h4>저장하는 것</h4>${ul([p.what])}
   <h4>쓰는 곳</h4>${ul(['내 기록을 저장하고 다시 보여 주기', '레벨 계산'])}
   <h4>보관 기간</h4>${ul([`<b>${p.b}${eul(p.b)} 닫거나 탈퇴하면 30일 뒤 지워요</b>`])}
-  <h4>동의하지 않으면</h4>${ul([`동의하지 않을 수 있어요. 그러면 ${p.b}(${p.k} 기록)만 쓸 수 없고, 나머지는 그대로 써요`])}`});
+  <h4>동의하지 않으면</h4>${ul([`동의하지 않을 수 있어요. 그러면 ${p.k} 기록만 쓸 수 없고, 나머지는 그대로 써요`])}`});
 const REP_DOC = {
   read: {t: '[선택] 성장 보고서 — 만든 사람이 읽기', h: `<h4>읽는 사람</h4>${ul(['만든 사람 김귀룡 · ryong.office@gmail.com'])}
     <h4>읽는 것</h4>${ul(['내가 연 확장팩의 기록', '건강·신앙 기록은 「건강·신앙 기록도 넣어요」에 동의했을 때만'])}
@@ -529,13 +527,13 @@ const REP_DOC = {
     <h4>보관 기간</h4>${ul(['<b>Anthropic이 30일 안에 지워요</b>', '<b>다만 Anthropic 이용 규칙을 어긴 것으로 걸린 내용은 최대 2년 보관될 수 있어요</b>'])}
     <h4>안 하면</h4>${ul(['AI로 보내지 않아요', '⚙ 설정에서 언제든 끌 수 있어요'])}`},
   sens: {t: '[선택] 성장 보고서 — 건강·신앙 기록 넣기', h: `<p><b>건강·신앙 기록</b>은 법에서 따로 보호하는 정보라서 따로 여쭤봐요.</p>
-    <h4>넣는 것</h4>${ul(['내가 연 집(건강)·아빠 집(신앙)의 기록'])}
+    <h4>넣는 것</h4>${ul(['내가 연 건강·영성(신앙) 기록'])}
     <h4>쓰는 기간</h4>${ul(['<b>이 동의를 끄거나 탈퇴할 때까지</b>'])}
     <h4>안 하면</h4>${ul(['보고서에 건강·신앙 기록을 넣지 않아요', '⚙ 설정에서 언제든 끌 수 있어요'])}`},
 };
 function packBlock(p, pre){
   return `<div class="pk" id="${pre}box_${p.k}" style="display:none;margin:4px 0 12px;padding:4px 10px;border:1px solid var(--line);border-radius:12px">
-    <div style="font-weight:700;margin:6px 0 0">${p.icon} ${p.b} (${p.k})</div>
+    <div style="font-weight:700;margin:6px 0 0">${p.icon} ${p.b === p.k ? p.k : p.b + ' (' + p.k + ')'}</div>
     ${crow(pre+'c_'+p.k, `${p.b} 열려면 필요`, p.main, `<b>${p.what}${eul(p.what)} 저장 · 닫거나 탈퇴하면 30일 뒤 지워요${p.keepS ? ' · '+p.keepS : ''}</b>`, PACK_DOC(p))}
     ${p.sens ? crow(pre+'c_'+p.k+'_민감', `${p.b} 열려면 필요`, p.sens, `<b>${p.what}${eul(p.what)} 저장 · 닫거나 탈퇴하면 30일 뒤 지워요</b>`, SENS_DOC(p)) : ''}
   </div>`;
@@ -637,7 +635,7 @@ window.consentView = () => {
       let r = await rpc('rpg_consent_set', {p_token: token(), p_items: base, p_agreed: true}); if (r.error) { err.textContent = r.error; return; }
       for (const k of packs) { r = await rpc('rpg_pack_request', {p_token: token(), p_pack: k}); if (r.error) { err.textContent = r.error; return; } }
       document.querySelectorAll('.sheet').forEach(x => x.remove());
-      toast(packs.length ? '신청했어요. 만든 사람이 열어 주면 마을에 건물이 생겨요' : '고마워요');
+      toast(packs.length ? '신청했어요. 만든 사람이 열어 주면 첫 화면에 버튼이 생겨요' : '고마워요');
       load();
     } catch(e) { err.textContent = errMsg(e); }
   };
@@ -647,14 +645,13 @@ window.consentView = () => {
 const ST = {open:'열림', requested:'승인 기다림', closed:'닫힘(30일 뒤 지움)', purged:'닫힘'};
 window.openSettings = () => {
   const m = ME || {packs:{}, consents:{}};
-  const rows = [...PACKS, ...(m.owner ? [{k:'관계', icon:'👥', b:'이웃'}] : [])].map(p => {
+  const rows = [...PACKS, ...(m.owner ? [{k:'관계', icon:'👥', b:'관계'}] : [])].map(p => {
     const st = m.owner && !m.packs[p.k] ? 'open' : (m.packs[p.k] || '');
     const act = st === 'open' ? (m.owner ? '' : `<button class="ghost" style="width:auto;padding:4px 10px" onclick="packClose('${p.k}')">닫기</button>`)
       : st === 'requested' ? '' : `<button style="width:auto;padding:4px 10px" onclick="packAdd('${p.k}')">더하기</button>`;
     return `<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span>${p.icon} ${p.b} <span class="small mute">${ST[st]||'안 씀'}</span></span>${act}</div>`; }).join('');
   const rc = (k, label) => `<label class="cons"><input type="checkbox" id="st_${k}" ${m.consents[k] ? 'checked' : ''} onclick="return repTap(this,'${k}')"><span>${label}</span></label>`;   // 켤 때는 전문을 먼저 읽게(2026-11-20)
   sheet(`<h3>⚙ 설정</h3>
-    <div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span>캐릭터 ${meEmoji()}</span><button class="ghost" style="width:auto;padding:4px 10px" onclick="askGender()">바꾸기</button></div>
     <div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span>🔑 비밀번호</span><button class="ghost" style="width:auto;padding:4px 10px" onclick="pwView()">바꾸기</button></div>
     <div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span>📱 켜야 할 것</span><button class="ghost" style="width:auto;padding:4px 10px" onclick="setupView()">보기</button></div>
     ${window.Native && Native.sendDiag ? `<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span>🩺 진단 보내기 <span class="small mute">앱이 이상할 때</span></span><button class="ghost" style="width:auto;padding:4px 10px" onclick="Native.sendDiag()">보내기</button></div>` : ''}
@@ -664,8 +661,9 @@ window.openSettings = () => {
       ${rc('보고서_읽기', '만든 사람이 읽고 성장 보고서를 만들어 드려요')}
       ${rc('보고서_AI', '보고서를 만들 때 미국의 AI 회사 Anthropic으로 보내요')}
       ${rc('보고서_민감', '건강·신앙 기록도 보고서에 넣어요')}`}
-    <div class="small" style="margin-top:14px"><a href="#" onclick="openPrivacy();return false">개인정보 처리방침</a> · 문의 ryong.office@gmail.com</div>
-    ${m.owner ? '' : `<button class="ghost" style="margin-top:16px;color:#b33" onclick="leaveAsk()">탈퇴하기</button>`}
+    <div class="small" style="margin-top:14px"><a href="#" onclick="openPrivacy();return false">개인정보 처리방침</a> · 문의 ryong.office@gmail.com${window.Native ? ' · 버전 '+Native.version() : ''}</div>
+    <button class="ghost" style="margin-top:16px" onclick="document.querySelectorAll('.sheet').forEach(x => x.remove());logout()">로그아웃</button>
+    ${m.owner ? '' : `<button class="ghost" style="margin-top:8px;color:#b33" onclick="leaveAsk()">탈퇴하기</button>`}
     <button class="ghost" style="margin-top:8px" onclick="closeSheet()">닫기</button>`);
 };
 // 🔑 비밀번호 바꾸기(2026-11-17): 바꾸면 모든 기기에서 나가지고, 새 비밀번호로 다시 들어온다
@@ -722,7 +720,7 @@ window.setupView = (pack, go) => {
   let lock = '';
   // 🏘 잠금화면 앞에 마을(2026-11-18 룡): 화면을 켜면 잠금 풀기 전에 마을이 먼저. 고르는 것이라 「한 번에 켜기」에는 안 넣는다
   if (!pack && N.lockFront) { const lf = N.lockFront(), ov = N.overlayOn();
-    lock = row('🏘 잠금화면 앞에 마을 <span class="small mute">고르는 것</span>', lf && !ov ? '「다른 앱 위에 표시」를 허용해야 떠요' : '화면을 켜면 잠금 풀기 전에 마을이 먼저 보여요. 누르면 잠금을 풀어요',
+    lock = row('🏘 잠금화면 앞에 첫 화면 <span class="small mute">고르는 것</span>', lf && !ov ? '「다른 앱 위에 표시」를 허용해야 떠요' : '화면을 켜면 잠금 풀기 전에 첫 화면이 먼저 보여요. 누르면 잠금을 풀어요',
       (lf && !ov ? btn('Native.openOverlay()', '허용') + ' ' : '') + (lf && N.lockNote ? btn('Native.lockNote()', '알림 숨기기') + ' ' : '') + btn(`Native.setLockFront(${!lf});closeSheet();setupView()`, lf ? '끄기' : '켜기')); }
   const head = !N.perms ? '알림·캘린더·배터리 같은 것은 앱에서만 켤 수 있어요'
     : pack ? (miss.length ? `${PERM_PACK[pack]} 기록이 제대로 돌려면 아래를 켜 주세요. 모두 선택이에요. 안 켜도 기록은 쓸 수 있고, 적힌 기능만 안 돼요.` : `${PERM_PACK[pack]} 기록에 필요한 것이 다 켜져 있어요.`)
@@ -756,7 +754,7 @@ window.setReport = async (k, on) => {
     ME.consents[k] = on; toast(on ? '켰어요' : '껐어요. 보고서에 쓰지 않아요'); } catch(e) { toast(errMsg(e)); }
 };
 window.packAdd = k => {
-  const p = PACKS.find(x => x.k === k) || {k, icon:'👥', b:'이웃', main:'통화·메모를 저장해요.', what:'통화 기록·사람 메모'};
+  const p = PACKS.find(x => x.k === k) || {k, icon:'👥', b:'관계', main:'통화·메모를 저장해요.', what:'통화 기록·사람 메모'};
   const s = sheet(`<h3>${p.icon} ${p.b} 더하기</h3>${packBlock(p, 'pa_')}<div class="err" id="pa_err"></div>
     <button id="pa_go">${ME && ME.owner ? '열기' : '동의하고 신청하기'}</button><button class="ghost" style="margin-top:8px" onclick="openSettings()">← 설정</button>`);
   s.querySelector('#pa_box_'+k).style.display = '';
@@ -770,7 +768,7 @@ window.packAdd = k => {
 };
 window.packClose = k => {
   const p = PACKS.find(x => x.k === k);
-  const s = sheet(`<h3>${p.icon} ${p.b} 닫기</h3><div>${ME && ME.rpg_only ? `닫으면 마을에서 ${p.b}이 사라지고, <b>30일 뒤 ${p.k} 기록을 모두 지워요.</b> 30일 안에 다시 열면 그대로 남아 있어요.` : `닫으면 마을에서 ${p.b}이 사라져요. 원래 쓰던 기록 앱의 기록은 그대로 있어요.`}</div>
+  const s = sheet(`<h3>${p.icon} ${p.b} 닫기</h3><div>${ME && ME.rpg_only ? `닫으면 첫 화면에서 ${p.b} 버튼이 사라지고, <b>30일 뒤 ${p.k} 기록을 모두 지워요.</b> 30일 안에 다시 열면 그대로 남아 있어요.` : `닫으면 첫 화면에서 ${p.b} 버튼이 사라져요. 원래 쓰던 기록 앱의 기록은 그대로 있어요.`}</div>
     <button style="margin-top:14px;background:#b33" id="pc_go">닫기</button><button class="ghost" style="margin-top:8px" onclick="openSettings()">← 설정</button>`);
   document.getElementById('pc_go').onclick = async () => {
     try { const r = await rpc('rpg_pack_close', {p_token: token(), p_pack: k}); if (r.error) return toast(r.error);
@@ -1127,12 +1125,12 @@ function town(res, h){
   const sp = h.spirit_today || [];
   const dockBtn = (icon, name, st, onc, bub) => `<div class="dk"><div class="dkb">${bub || ''}</div><div class="dki" onclick="${onc}"><span class="ic">${icon}</span>${name}<small>${st}</small></div></div>`;
   const dock = [
-    has('영성') ? dockBtn('⛪', '아빠 집', sp.length ? sp.join('·') : '아직', 'openFather()', `<b id="fbub" onclick="fwAdd()" aria-label="나눌거리 말로 적기">＋</b>`) : '',
-    has('건강') ? dockBtn('🏠', '집', homeSt, 'openHome()') : '',
-    has('재정') ? dockBtn('👛', '금고', finPend ? `<span class="warn" onclick="event.stopPropagation();openWalletKind('지출')">안 적은 것 ${finPend}</span>` : h.fin_today ? '오늘 '+h.fin_today+'건' : '돈 썼을 때', 'openLedger()',
+    has('영성') ? dockBtn('⛪', '영성', sp.length ? sp.join('·') : '아직', 'openFather()', `<b id="fbub" onclick="fwAdd()" aria-label="나눌거리 말로 적기">＋</b>`) : '',
+    has('건강') ? dockBtn('🏠', '건강', homeSt, 'openHome()') : '',
+    has('재정') ? dockBtn('👛', '재정', finPend ? `<span class="warn" onclick="event.stopPropagation();openWalletKind('지출')">안 적은 것 ${finPend}</span>` : h.fin_today ? '오늘 '+h.fin_today+'건' : '돈 썼을 때', 'openLedger()',
       `<b class="in" onclick="openWalletKind('수입')">＋</b><b class="out" onclick="openWalletKind('지출')">−</b>`) : '',
-    has('업무') && N.openTodo ? dockBtn('💼', '사무실', '할 일', 'Native.openTodo()', N.openMeet ? meetBub(N) : '') : '',
-    has('관계') ? dockBtn('👥', '이웃', '통화·메모', 'openRel()') : '',
+    has('업무') && N.openTodo ? dockBtn('💼', '업무', '할 일', 'Native.openTodo()', N.openMeet ? meetBub(N) : '') : '',
+    has('관계') ? dockBtn('👥', '관계', '통화·메모', 'openRel()') : '',
     has('업무') && N.openTodo ? '' : dockBtn('📋', '오늘', '일정', 'openToday()')
   ].join('');
   document.getElementById('town').innerHTML = `<div class="home2">
