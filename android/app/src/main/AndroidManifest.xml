@@ -249,6 +249,17 @@
             android:foregroundServiceType="microphone" />
         <service android:name=".WorkApp$RecordUpload" android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+        <!-- 통화 녹음 → 노트(2026-12-17 룡): 통화가 끝나면(번호는 안 읽음) 새 통화 녹음을 찾아 「올림 / 안 올림」 한 번 묻기 -->
+        <receiver android:name=".WorkApp$CallEnd" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.PHONE_STATE" />
+            </intent-filter>
+        </receiver>
+        <receiver android:name=".WorkApp$CallAsk" android:exported="false" />
+        <service android:name=".WorkApp$CallScan" android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <service android:name=".WorkApp$CallCopy" android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
         <service android:name=".WorkApp$Push" android:exported="false">
             <intent-filter>
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />

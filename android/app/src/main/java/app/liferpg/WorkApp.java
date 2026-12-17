@@ -96,6 +96,11 @@ public final class WorkApp {
     public static class Record extends app.recordkit.work.RecordService {}
     public static class RecordAlert extends app.recordkit.work.RecordReceiver {}
     public static class RecordUpload extends app.recordkit.work.RecordUploadJob {}
+    /** 통화가 끝나면 「노트로 올릴까요? 올림 / 안 올림」 한 번 묻기(2026-12-17 룡) */
+    public static class CallEnd extends app.recordkit.work.CallWatch.End {}
+    public static class CallAsk extends app.recordkit.work.CallWatch.Ask {}
+    public static class CallScan extends app.recordkit.work.CallWatch.Scan {}
+    public static class CallCopy extends app.recordkit.work.CallWatch.Copy {}
     // 녹음할 미팅 알림(2026-11-18 룡)
     public static class MeetAlert extends app.recordkit.work.MeetReceiver {}
     public static class Meet extends app.recordkit.work.MeetActivity {}
