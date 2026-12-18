@@ -390,6 +390,10 @@ jobs:
     needs: [build, smoke]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    # 두 판이 동시에 올리지 않게 한 줄로 세운다(2026-12-18)
+    concurrency:
+      group: publish
+      cancel-in-progress: false
     permissions:
       contents: write
     steps:
@@ -400,6 +404,10 @@ jobs:
           path: dist
       - name: 사이트에 올리기
         run: |
+          # 더 새 판이 이미 올라가 있으면 덮어쓰지 않는다
+          git fetch -q origin main
+          OLDV=$(git show FETCH_HEAD:app/version.json 2>/dev/null | grep -o '"versionCode":[0-9]*' | cut -d: -f2)
+          if [ -n "$OLDV" ] && [ "$OLDV" -gt "$GITHUB_RUN_NUMBER" ]; then echo "더 새 판($OLDV)이 이미 올라가 있어 안 올림"; exit 0; fi
           mkdir -p app
           cp dist/app-release.apk app/life-rpg.apk
           SHA=$(sha256sum app/life-rpg.apk | cut -d' ' -f1)
@@ -410,5 +418,6 @@ jobs:
           git config user.email "life-rpg-bot@users.noreply.github.com"
           git add -f app
           git commit -m "앱 새 버전 올림 (${GITHUB_RUN_NUMBER})"
-          git pull --rebase -q origin main
+          # 그 사이 다른 판이 app/을 바꿨으면 이 판(더 새 판)의 파일을 쓴다(2026-12-18 209판 부딪힘)
+          git pull --rebase -X theirs -q origin main
           git push origin HEAD:main
