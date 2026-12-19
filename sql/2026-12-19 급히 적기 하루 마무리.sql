@@ -55,3 +55,5 @@ begin
 end $$;
 revoke all on function public.rpg_quick_sync(text, json) from public;
 grant execute on function public.rpg_quick_sync(text, json) to anon;
+
+-- ④ 급히 적기 → 는 날짜 없는 할 일로(2026-12-19 룡 「적어뒀다가 그냥 할일로 넣어야 하는 경우… 날짜 없이」): rpg_task_add에 p_no_due 칸(기본 false = 예전처럼 오늘). migration rpg_task_add_no_due.

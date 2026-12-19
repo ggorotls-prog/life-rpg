@@ -1000,7 +1000,7 @@ window.qTap = (id, el) => {
 };
 window.qToTask = id => {
   const x = quickList().find(q => q.id === id); if (!x) return;
-  const s = sheet(`<h3>오늘 할 일로 옮길까요?</h3><div>${esc(x.t)}</div><div class="small mute" style="margin-top:6px">업무 기록에 오늘 마감 할 일로 들어가요. 급히 적기에서는 지워요.</div>
+  const s = sheet(`<h3>할 일로 옮길까요?</h3><div>${esc(x.t)}</div><div class="small mute" style="margin-top:6px">업무 기록에 날짜 없는 할 일로 들어가요(날짜는 하루 마무리에서). 급히 적기에서는 지워요.</div>
     <div style="display:flex;gap:8px;margin-top:14px"><button class="ghost" id="no">아니요</button><button id="yes">옮기기</button></div>`);
   s.querySelector('#no').onclick = closeSheet;
   const y = s.querySelector('#yes');
@@ -1008,10 +1008,10 @@ window.qToTask = id => {
     y.disabled = true;   // 두 번 눌러 두 개 생기지 않게
     await qPull(true);   // 하루 마무리가 이미 옮겼으면 또 만들지 않는다(점검 🟡)
     if (!quickList().some(q => q.id === id)) { closeSheet(); toast('하루 마무리에서 이미 정리했어요'); return; }
-    try { const r = await rpc('rpg_task_add', {p_token: token(), p_title: x.t, p_due: HOME.today});
+    try { const r = await rpc('rpg_task_add', {p_token: token(), p_title: x.t, p_no_due: true})   /* 2026-12-19 룡 「적어뒀다가 그냥 할일로 넣어야 하는 경우… 날짜 없이」 */;
       if (r && r.error) { toast(r.error); y.disabled = false; return; }
       qPush(x, '할 일로 옮김', r && r.id); ls.set(QK, quickList().filter(q => q.id !== id));   // 들어간 뒤 바로 지운다(다시 불러오기가 실패해도 두 번 안 옮기게)
-      CHANGED = true; closeSheet(); toast('오늘 할 일로 옮겼어요');
+      CHANGED = true; closeSheet(); toast('할 일로 옮겼어요 · 날짜 없음');
     } catch (e) { toast('저장하지 못했어요. ' + errMsg(e)); y.disabled = false; }
   };
 };
