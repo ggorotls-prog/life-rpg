@@ -360,7 +360,7 @@ async function load(){
       Promise.resolve(null),   // 성별(rpg_gender)은 더 묻지 않는다(2026-12-15)
       rpc('rpg_me', {p_token: token()}).catch(() => null)]);
     const before = RES ? RES.totalXp : null;
-    if (me && !me.error) ME = me;   // 계산 전에: 연 기록만 계산에 넣는다
+    if (me && !me.error) { ME = me; qFill(me.name); }   // 계산 전에: 연 기록만 계산에 넣는다
     const res = compute(data), peaks = applyPeaks(res, data.peaks);
     HOME = home; if (gd && !gd.failed) GENDER = gd.gender || null;
     render(res, data);
@@ -439,7 +439,7 @@ function wipeMe(){
   setToken('');
   ME = null; HOME = null; RES = null; GENDER = null; ASKED = false; PENDING = null; CHANGED = false; LOOSE_OPEN = false; CUR = 'town';
   SP = null; BREAD = null; BOPEN = null; BROUNDS = 0; BSTART = null; BDONE = []; BAPP = new Set(); BAPPTODAY = 0; clearInterval(PTIMER);
-  for (const k of ['rpg_last','rpg_seen','rpg_tab','rpg_bopen','rpg_pray_start','rpg_fw_kind','rpg_quick']) { try { localStorage.removeItem(k); } catch(e) {} }
+  for (const k of ['rpg_last','rpg_seen','rpg_tab','rpg_bopen','rpg_pray_start','rpg_fw_kind','rpg_quick','rpg_quick_q','rpg_quick_old','rpg_quick_mig']) { try { localStorage.removeItem(k); } catch(e) {} }
   document.querySelectorAll('.sheet,.ov,.doc').forEach(x => x.remove());
   try { window.Native && Native.wipe && Native.wipe(); } catch(e) {}
 }
@@ -957,6 +957,16 @@ async function qFlush(){
   } catch (e) { QFAIL++; } finally { QSYNC = 0; }
   if (QFAIL === 3) toast('급히 적기를 서버에 남기지 못했어요. 폰에는 남아 있고, 인터넷이 되면 다시 올려요');
 }
+// 11-18 전에 로그인한 폰은 rpg_user가 비어 급히 적기를 못 올렸다(2026-12-19). 켤 때 서버 이름으로 채우고, 이름 없이 모인 것은 이 계정 것으로 본다
+function qFill(name){ if (!name || qUser()) return; ls.set('rpg_user', name);
+  const q = ls.get(QQ, []); if (q.some(x => !x.u)) ls.set(QQ, q.map(x => x.u ? x : Object.assign({}, x, {u: name}))); }
+// 하루 마무리(Claude)가 서버에서 할 일로 옮기거나 지운 줄은 폰 목록에서도 지운다(2026-12-19 룡 「하루마무리할때 급히할일에서 오늘 할일로」)
+let QPULL = 0;
+async function qPull(now){ if (!qUser() || !token() || (!now && Date.now() - QPULL < 60000)) return; QPULL = Date.now();
+  try { const ids = await rpc('rpg_quick_closed', {p_token: token()}); if (!Array.isArray(ids) || !ids.length) return;
+    const wait = new Set(ls.get(QQ, []).map(x => x.id));   // 아직 못 올린 바뀜(되돌리기 등)이 있는 줄은 지우지 않는다(점검 🟡)
+    const gone = new Set(ids.filter(i => !wait.has(i))), a = quickList(); if (!a.some(x => gone.has(x.id))) return;
+    ls.set(QK, a.filter(x => !gone.has(x.id))); drawQuick(); } catch (e) {} }
 const qPush = (x, s, task) => { const q = ls.get(QQ, []).filter(y => y.id !== x.id);
   q.push({id: x.id, t: x.t, w: qWhen(x.id), s, c: s === '열림' ? null : Date.now(), task: task || null, u: qUser()}); ls.set(QQ, q); qFlush(); };
 // 처음 한 번(로그인한 뒤): 이 판 전에 적어 둔 것(목록·지난 것)도 올린다
@@ -995,6 +1005,8 @@ window.qToTask = id => {
   const y = s.querySelector('#yes');
   y.onclick = async () => {
     y.disabled = true;   // 두 번 눌러 두 개 생기지 않게
+    await qPull(true);   // 하루 마무리가 이미 옮겼으면 또 만들지 않는다(점검 🟡)
+    if (!quickList().some(q => q.id === id)) { closeSheet(); toast('하루 마무리에서 이미 정리했어요'); return; }
     try { const r = await rpc('rpg_task_add', {p_token: token(), p_title: x.t, p_due: HOME.today});
       if (r && r.error) { toast(r.error); y.disabled = false; return; }
       qPush(x, '할 일로 옮김', r && r.id); ls.set(QK, quickList().filter(q => q.id !== id));   // 들어간 뒤 바로 지운다(다시 불러오기가 실패해도 두 번 안 옮기게)
@@ -1167,6 +1179,7 @@ function town(res, h){
   requestAnimationFrame(fitBubbles);
   fillEvCounts();
   qFlush();   // 못 올린 급히 적기가 있으면 올린다
+  qPull();    // 서버에서 닫힌 급히 적기는 폰에서도 지운다
   const ts = document.getElementById('todaySheet');
   if (ts) { ts.querySelector('.in').innerHTML = todayCard(h, res) + TAIL; fillEvCounts(); }
   if (PENDING) { const p = PENDING; PENDING = null; openFrom(p); }
