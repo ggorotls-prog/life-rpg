@@ -141,7 +141,7 @@ select{width:100%;font:inherit;padding:11px;border:1px solid var(--line);border-
 .evx{flex:none;align-self:flex-start;padding:2px 6px;color:#9a978f;font-size:14px;cursor:pointer;white-space:nowrap}.evx.sure{color:#d62d1c;font-weight:700}
 .qrow .tx,.today2 .tx[onclick]{cursor:pointer}.qx{flex:none;padding:2px 10px;color:#d62d1c;font-size:17px;font-weight:700;cursor:pointer}
 .qgo{padding:2px 10px;color:var(--brand);font-size:18px;cursor:pointer}
-.evl .evc{font-size:11px;font-weight:600;color:var(--brand);background:var(--brand2);border-radius:10px;padding:1px 8px;white-space:nowrap}.evl .evc:empty{display:none}.evl .evc.all{color:var(--ok);background:#e3f1ea}
+.evc{font-size:11px;font-weight:600;color:var(--brand);background:var(--brand2);border-radius:10px;padding:1px 8px;white-space:nowrap}.evc:empty{display:none}.evc.all{color:var(--ok);background:#e3f1ea}
 .evl.late .tt{color:#d62d1c}.evl.late .nm{color:#d62d1c;font-weight:600}
 .evck .trow{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line)}.evck .tx{flex:1;min-width:0;font-size:15px}.evck .tx .dn{color:var(--mute);text-decoration:line-through}
 .memo{margin-top:5px;font-size:13px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 8px;white-space:pre-wrap;text-decoration:none}.memo.add{background:transparent;border-style:dashed;color:var(--mute)}
@@ -904,7 +904,7 @@ window.meetSave = (key, begin) => {
   if (RES && HOME) town(RES, HOME);
 };
 window.meetOff = key => { Native.unplanMeet(key); loadPlans(); closeSheet(); toast('녹음 알림을 껐어요'); if (RES && HOME) town(RES, HOME); };
-window.openToday = () => { if (has('업무') && gate('업무', openToday)) return; const s = sheet(todayCard(HOME, RES) + TAIL); s.id = 'todaySheet'; };
+window.openToday = () => { if (has('업무') && gate('업무', openToday)) return; const s = sheet(todayCard(HOME, RES) + TAIL); s.id = 'todaySheet'; fillEvCounts(); };
 // 👥 이웃 = 관계 기록 그 자체(2026-11-16, 원본 한 벌 relkit): 통화 기록·사람·메모. 앱이 아니면(브라우저) 안내만
 window.openRel = () => { if (gate('관계', openRel)) return; const N = window.Native || {}; if (N.openRel) N.openRel(); else toast('관계 기록은 앱에서 열려요'); };
 // 말풍선이 화면 밖으로 나가면 안으로 당긴다(오른쪽 끝 금고 등). 꼬리는 건물 쪽에 그대로 둔다
@@ -1018,12 +1018,18 @@ function evLine(e){
   const now = Date.now(), t = e.allDay ? '하루 종일' : hm(e.begin) + '–' + hm(e.end);
   return `<div class="evl${!e.allDay && e.begin <= now ? ' now' : ''}" onclick="openEv('${evReg(e)}')"><span class="tt">${t}</span><span class="nm">${esc(e.title || '(제목 없음)')}</span><span class="evc" data-k="${esc(evKey(e))}"></span></div>`;
 }
+let EVC_N = 0;
 async function fillEvCounts(){
-  const sp = [...document.querySelectorAll('#town .evc')]; if (!sp.length || !has('업무')) return;
+  const sp = [...document.querySelectorAll('.evc')]; if (!sp.length || !has('업무')) return;
+  const n = ++EVC_N;   // 늦게 온 옛 답이 새 숫자를 덮지 않게
   try { const c = await rpc('rpg_event_counts', {p_token: token(), p_keys: sp.map(s => s.dataset.k)}) || {};
+    if (n !== EVC_N) return;
     sp.forEach(s => { const v = c[s.dataset.k]; s.textContent = v ? '할 일 ' + v[0] + '/' + v[1] : ''; s.classList.toggle('all', !!v && v[0] === v[1]); });
-  } catch (e) {}
+  } catch (e) { if (n === EVC_N) sp.forEach(s => { if (!s.textContent) s.textContent = '할 일 ?'; }); }   // 못 불러와도 「여기 할 일 있음」은 보이게
 }
+// 일정에 붙은 할 일(t.ev = 일정 열쇠)은 그 일정 줄이 화면에 있을 때만 오늘 할 일에서 뺀다(2026-12-19 룡).
+// 끝난 일정·화면에 없는 일정의 못 한 일은 오늘 할 일·지난 할 일에 그대로 나온다. 옛 서버(참/거짓)면 전처럼 뺀다
+const evHide = (t, keys) => t.ev === true || (typeof t.ev === 'string' && keys.has(t.ev));
 window.openEv = k => {
   const e = EVREG[k]; if (!e) return;
   if (has('업무') && gate('업무', () => openEv(k))) return;
@@ -1044,7 +1050,7 @@ async function drawEvList(){
   catch (x) { box.innerHTML = `<div class="small red">불러오지 못했어요. ${esc(errMsg(x))}</div>`; return; }
   if (evCur() !== e) return;
   box.innerHTML = EVITEMS.length ? EVITEMS.map((it, i) => `<div class="trow"><button class="ck${it.done ? ' on' : ''}" onclick="evCheck(${i})" aria-label="체크"></button>
-    <div class="tx"><span class="${it.done ? 'dn' : ''}">${esc(it.title)}</span><div class="memo${it.memo ? '' : ' add'}" onclick="evMemo(${i})">${it.memo ? esc(it.memo) : '＋ 메모'}</div></div><b class="evx" onclick="evDel(${i}, this)" aria-label="지우기">✕</b></div>`).join('')
+    <div class="tx"><span class="${it.done ? 'dn' : ''}">${esc(it.title)}</span><div class="memo${it.memo ? '' : ' add'}" onclick="evMemo(${i})">${it.memo ? esc(it.memo) : '＋ 메모'}</div></div><b class="evx" onclick="evUnlink(${i})" aria-label="일정에서 떼기" style="font-size:12px">떼기</b><b class="evx" onclick="evDel(${i}, this)" aria-label="지우기">✕</b></div>`).join('')
     : `<div class="small mute">아직 할 일이 없어요. 까먹으면 안 되는 것을 아래에 적어 두세요.</div>`;
 }
 window.evAdd = async () => {
@@ -1065,6 +1071,13 @@ window.evDel = async (n, b) => {
   try { const r = await rpc('rpg_event_del', {p_token: token(), p_id: it.id});
     if (r && r.error) { toast(r.error); await drawEvList(); } else { CHANGED = true; toast('지웠어요 · ' + it.title); await drawEvList(); }
   } catch (x) { toast('지우지 못했어요. ' + errMsg(x)); await drawEvList(); }
+};
+// 일정에서 떼기(2026-12-19): 할 일은 그대로, 오늘 할 일 쪽으로 돌아간다
+window.evUnlink = async n => {
+  const it = EVITEMS[n]; if (!it) return;
+  try { const r = await rpc('rpg_event_link', {p_token: token(), p_id: it.id, p_key: ''});
+    if (r && r.error) toast(r.error); else { CHANGED = true; toast('일정에서 뗐어요 · ' + it.title); await drawEvList(); }
+  } catch (x) { toast('저장하지 못했어요. ' + errMsg(x)); }
 };
 window.evCheck = async n => {
   const it = EVITEMS[n]; if (!it) return;
@@ -1091,9 +1104,10 @@ window.lateToggle = () => { LATE_OPEN = !LATE_OPEN; town(RES, HOME); };
 function todayPeek(h){
   if (!has('업무')) return '';
   const t0 = h.today, me = h.name, rows = [], late = [];
+  const evKeys = new Set((nextEvents(h, 2) || []).map(evKey));
   let asked = 0;
   for (const t of (h.tasks || [])) {
-    if (t.ev) continue;   // 일정 안의 할 일은 그 일정 체크리스트에서만(2026-12-15 룡)
+    if (evHide(t, evKeys)) continue;   // 일정 안의 할 일은 그 일정 줄(완료/전체)에서(2026-12-15·12-19 룡)
     if (t.requester !== me) { asked++; continue; }
     const due = t.due || '', remind = t.remind || '', rday = remind.slice(0,10);
     if (!due && !rday) continue;
@@ -1154,7 +1168,7 @@ function town(res, h){
   fillEvCounts();
   qFlush();   // 못 올린 급히 적기가 있으면 올린다
   const ts = document.getElementById('todaySheet');
-  if (ts) ts.querySelector('.in').innerHTML = todayCard(h, res) + TAIL;
+  if (ts) { ts.querySelector('.in').innerHTML = todayCard(h, res) + TAIL; fillEvCounts(); }
   if (PENDING) { const p = PENDING; PENDING = null; openFrom(p); }
 }
 // 위젯 버튼(🏠 👛 ⛪)·알림으로 열렸을 때: 불러온 뒤 그 창을 연다.
@@ -1179,13 +1193,14 @@ function tagOf(name){ for (const t of ['룡','월','영']) if ((name||'').includ
 function others(title, tag){ if (!tag) return false; const c = title.indexOf(' - '); if (c <= 0 || c > 12) return false; const w = title.slice(0,c); return !w.includes(tag) && !w.includes('가족') && !w.includes('모두'); }
 function todayCard(h, res){
   const t0 = h.today, me = h.name, rows = [], asked = [], loose = [];
-  let calNote = '';
+  let calNote = ''; const evKeys = new Set();
   if (window.Native && Native.calendar) {
     const raw = Native.calendar(t0);
     if (raw === null || raw === undefined) calNote = `<div class="trow perm" onclick="Native.askCalendar()">📅 눌러서 캘린더 보기를 허용해 주세요<div class="small mute">허용하면 오늘 일정이 여기에 같이 보여요</div></div>`;
     else { const from = D(t0) - 9*3600e3, tag = tagOf(me);
       for (const e of JSON.parse(raw)) {
-        const r = {kind:'event', title: e.title || '(제목 없음)', id: e.id, begin: e.begin, end: e.end, faded: others(e.title||'', tag), k: evReg(e)};   // 누르면 그 일정 체크리스트(2026-12-15)
+        const r = {kind:'event', title: e.title || '(제목 없음)', id: e.id, begin: e.begin, end: e.end, faded: others(e.title||'', tag), k: evReg(e), key: evKey(e)};
+        if (e.end > Date.now()) evKeys.add(r.key);   // 끝난 일정의 못 한 일은 할 일 줄로 다시(첫 화면과 같게)   // 누르면 그 일정 체크리스트(2026-12-15)
         if (e.allDay) { r.time = '하루'; r.sort = -1; }
         else { r.time = e.begin < from ? '이어짐' : hm(e.begin); r.sort = e.begin < from ? -1 : Math.round((e.begin - from)/60000);
                if (e.end <= from + 864e5) r.sub = '~' + hm(e.end); }
@@ -1193,7 +1208,7 @@ function todayCard(h, res){
       } }
   }
   for (const t of (has('업무') ? h.tasks : [])) {
-    if (t.ev) continue;   // 일정 안의 할 일은 그 일정 체크리스트에서만(2026-12-15 룡)
+    if (evHide(t, evKeys)) continue;   // 일정 안의 할 일은 그 일정 줄(완료/전체)에서(2026-12-15·12-19 룡)
     const due = t.due || '', remind = t.remind || '', rday = remind.slice(0,10);
     const r = {kind:'task', id: t.id, title: (t.important ? '★ ' : '') + t.title, mine: t.requester === me, company: t.company};
     if (!r.mine) { const w = due || rday; r.sub = (t.requester ? t.requester+' 요청' : '') + (w ? ' · '+md(w)+'까지' : ''); r.late = w && w < t0; asked.push(r); continue; }
@@ -1208,7 +1223,7 @@ function todayCard(h, res){
   rows.sort((a,b) => a.sort - b.sort);
   const nowMin = (() => { const d = new Date(Date.now() + 9*3600e3); return d.getUTCHours()*60 + d.getUTCMinutes(); })();
   const line = r => r.kind === 'event'
-    ? `<div class="trow ev${r.faded?' faded':''}" onclick="openEv('${r.k}')"><span class="tm">${r.time}</span><span class="evbar"></span><div class="tx">${esc(r.title)}${r.sub?`<div class="small mute">${r.sub}</div>`:''}</div>${r.faded || r.time === '하루' ? '' : micBtn(r.id, r.begin, r.end, r.title)}</div>`
+    ? `<div class="trow ev${r.faded?' faded':''}" onclick="openEv('${r.k}')"><span class="tm">${r.time}</span><span class="evbar"></span><div class="tx">${esc(r.title)} <span class="evc" data-k="${esc(r.key)}"></span>${r.sub?`<div class="small mute">${r.sub}</div>`:''}</div>${r.faded || r.time === '하루' ? '' : micBtn(r.id, r.begin, r.end, r.title)}</div>`
     : `<div class="trow"><span class="tm${r.late?' red':''}">${r.time||''}</span><button class="ck" onclick="doneTask('${r.id}', ${r.mine})" aria-label="완료"></button><div class="tx"${r.mine ? ` onclick="tTap('${r.id}', this)"` : ''}>${esc(r.title)}${r.sub||r.company?`<div class="small ${r.late?'red':'mute'}">${[r.sub, r.company].filter(Boolean).map(esc).join(' · ')}</div>`:''}</div></div>`;
   let body = '', placed = false; const timed = rows.some(r => r.sort >= 0);
   for (const r of rows) { if (timed && !placed && r.sort > nowMin) { body += '<div class="nowline"><span>지금</span></div>'; placed = true; } body += line(r); }
@@ -1231,7 +1246,40 @@ window.tTap = (id, el) => {
   document.querySelectorAll('.tdx').forEach(x => x.remove());
   const b = document.createElement('b'); b.className = 'qx tdx'; b.textContent = '✕'; b.setAttribute('aria-label', '지우기');
   b.onclick = e => { e.stopPropagation(); tDel(id); };
-  el.after(b); reHole(); setTimeout(() => { b.remove(); reHole(); }, 4000);
+  el.after(b);
+  if (window.Native && Native.calendar) {   // 📅 = 이 할 일을 일정에 붙이기(2026-12-19 룡)
+    const c = document.createElement('b'); c.className = 'qx tdx'; c.textContent = '📅'; c.setAttribute('aria-label', '일정에 붙이기');
+    c.onclick = e => { e.stopPropagation(); tLink(id); };
+    el.after(c);
+  }
+  reHole(); const mine = [...el.parentNode.querySelectorAll('.tdx')];
+  setTimeout(() => { mine.forEach(x => x.remove()); reHole(); }, 4000);
+};
+// 할 일 → 일정 고르기: 오늘과 마감 날짜의 일정(남의 이름표 일정은 뺌). 고르면 그 일정 줄 완료/전체에 들어간다
+window.tLink = id => {
+  const t = (HOME.tasks || []).find(x => x.id === id); if (!t) return;
+  const days = [...new Set([HOME.today, t.due && t.due > HOME.today ? t.due : null].filter(Boolean))], tag = tagOf(HOME.name), evs = [];
+  for (const d of days) { let raw = null; try { raw = Native.calendar(d); } catch (e) {}
+    if (raw) for (const e of JSON.parse(raw)) if (!others(e.title || '', tag) && !evs.some(x => evKey(x) === evKey(e))) evs.push(e); }
+  evs.sort((a,b) => a.begin - b.begin);
+  const fromToday = !!document.getElementById('todaySheet');
+  const s = sheet(`<h3>어느 일정의 할 일인가요?</h3><div class="small mute" style="margin:-6px 0 10px">${esc(t.title)}</div>
+    ${evs.length ? evs.map((e, i) => `<div class="evl" data-i="${i}"><span class="tt">${kday(e.begin) === HOME.today ? '' : md(kday(e.begin)) + ' '}${e.allDay ? '하루' : hm(e.begin)}</span><span class="nm">${esc(e.title || '(제목 없음)')}</span></div>`).join('')
+      : '<div class="small mute">오늘·마감 날짜에 일정이 없어요</div>'}
+    ${typeof t.ev === 'string' ? '<button class="ghost" id="unlink" style="width:100%;margin-top:10px">일정에서 떼기</button>' : ''}
+    <button class="ghost" id="no" style="width:100%;margin-top:8px">닫기</button>`);
+  const back = () => { if (fromToday) openToday(); };
+  let busy = false;
+  const go = async (key, msg) => {
+    if (busy) return; busy = true;
+    try { const r = await rpc('rpg_event_link', {p_token: token(), p_id: id, p_key: key});
+      if (r && r.error) { toast(r.error); busy = false; return; }
+    } catch (e) { toast('저장하지 못했어요. ' + errMsg(e)); busy = false; return; }
+    closeSheet(); await load(); back(); toast(msg);
+  };
+  s.querySelectorAll('.evl[data-i]').forEach(x => x.onclick = () => { const e = evs[+x.dataset.i]; go(evKey(e), '일정에 붙였어요 · ' + (e.title || '')); });
+  const u = s.querySelector('#unlink'); if (u) u.onclick = () => go('', '일정에서 뗐어요');
+  s.querySelector('#no').onclick = () => { closeSheet(); back(); };
 };
 window.tDel = async id => {
   const t = (HOME.tasks || []).find(x => x.id === id), name = t ? t.title : '';
