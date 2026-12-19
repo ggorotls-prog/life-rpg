@@ -82,17 +82,10 @@ public class TodayService extends RemoteViewsService {
 
             if (!Widget.packOpen(ctx, "work")) tasks = null; // 업무 기록을 안 열었으면 할 일은 안 보임(2026-11-17)
             if (me != null && tasks != null) {
-                // 일정에 붙은 할 일(ev = 「일정 제목|날짜」)은 그 일정이 오늘 목록에 있고 아직 안 끝났을 때만 뺀다(2026-12-19 룡). 옛 서버(참)면 전처럼 뺀다
-                java.util.HashSet<String> evKeys = new java.util.HashSet<>();
-                java.text.SimpleDateFormat kd = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US);
-                kd.setTimeZone(java.util.TimeZone.getTimeZone("Asia/Seoul"));
-                long nowMs = System.currentTimeMillis();
-                for (Row e : day) if (e.kind == EVENT && e.end > nowMs) evKeys.add(e.title + "|" + kd.format(new java.util.Date(e.begin)));
+                // 일정에 붙은 할 일도 그대로 보인다(2026-12-19 룡 「오늘 할 일에 빠져나와 있어야 까먹지 않는다」)
                 for (int i = 0; i < tasks.length(); i++) {
                     JSONObject t = tasks.optJSONObject(i);
                     if (t == null) continue;
-                    Object ev = t.opt("ev");
-                    if (Boolean.TRUE.equals(ev) || (ev instanceof String && evKeys.contains((String) ev))) continue;
                     String due = t.optString("due", ""), remind = t.optString("remind", "");
                     if ("null".equals(due)) due = "";
                     if ("null".equals(remind)) remind = "";

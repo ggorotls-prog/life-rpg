@@ -115,6 +115,7 @@ select{width:100%;font:inherit;padding:11px;border:1px solid var(--line);border-
 .evl+.evl{border-top:1px solid #eeece6}
 .evl .tt{color:var(--brand);font-size:12px;font-weight:700;white-space:nowrap;min-width:84px}
 .evl .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.evtg{font-size:11px;font-weight:600;color:var(--brand);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:1px}
 .evl.now .tt{color:#d62d1c}
 /* 오늘 할 일 시간 칸: 가장 긴 「🔔 13:30」에 맞춘 고정 너비라 「하루」여도 원 위치가 같다(2026-12-15 룡) */
 .evl.pk{font-weight:400}.evl.pk .tt{width:58px;min-width:58px;flex:none;overflow:hidden;font-weight:600}.evl.pk .o{color:#b5b2aa}
@@ -1039,9 +1040,9 @@ async function fillEvCounts(){
     sp.forEach(s => { const v = c[s.dataset.k]; s.textContent = v ? '할 일 ' + v[0] + '/' + v[1] : ''; s.classList.toggle('all', !!v && v[0] === v[1]); });
   } catch (e) { if (n === EVC_N) sp.forEach(s => { if (!s.textContent) s.textContent = '할 일 ?'; }); }   // 못 불러와도 「여기 할 일 있음」은 보이게
 }
-// 일정에 붙은 할 일(t.ev = 일정 열쇠)은 그 일정 줄이 화면에 있을 때만 오늘 할 일에서 뺀다(2026-12-19 룡).
-// 끝난 일정·화면에 없는 일정의 못 한 일은 오늘 할 일·지난 할 일에 그대로 나온다. 옛 서버(참/거짓)면 전처럼 뺀다
-const evHide = (t, keys) => t.ev === true || (typeof t.ev === 'string' && keys.has(t.ev));
+// 일정에 붙은 할 일(t.ev = 「일정 제목|날짜」)은 일정 줄(완료/전체)에도, 오늘 할 일에도 나온다. 오늘 할 일 줄 아래에 어느 일정인지 「📅 일정 이름」
+// (2026-12-19 룡 「오늘 할 일에서 빠져 있어야 까먹지 않고, 어떤 일정이랑 연결돼 있는지도 알면 더 좋고」. 이름표 「룡 - 」는 뗀다)
+const evName = t => { if (typeof t.ev !== 'string') return ''; let n = t.ev.slice(0, t.ev.lastIndexOf('|')); const c = n.indexOf(' - '); if (c > 0 && c <= 12) n = n.slice(c + 3); return n; };
 window.openEv = k => {
   const e = EVREG[k]; if (!e) return;
   if (has('업무') && gate('업무', () => openEv(k))) return;
@@ -1116,23 +1117,21 @@ window.lateToggle = () => { LATE_OPEN = !LATE_OPEN; town(RES, HOME); };
 function todayPeek(h){
   if (!has('업무')) return '';
   const t0 = h.today, me = h.name, rows = [], late = [];
-  const evKeys = new Set((nextEvents(h, 2) || []).map(evKey));
   let asked = 0;
   for (const t of (h.tasks || [])) {
-    if (evHide(t, evKeys)) continue;   // 일정 안의 할 일은 그 일정 줄(완료/전체)에서(2026-12-15·12-19 룡)
     if (t.requester !== me) { asked++; continue; }
     const due = t.due || '', remind = t.remind || '', rday = remind.slice(0,10);
     if (!due && !rday) continue;
     const isLate = due && due < t0, hit = isLate || due === t0 || rday === t0 || (!due && rday < t0);
     if (!hit) continue;
-    const r = {id: t.id, title: (t.important ? '★ ' : '') + t.title};
+    const r = {id: t.id, title: (t.important ? '★ ' : '') + t.title, ev: evName(t)};
     if (rday === t0 && remind.length >= 16) { r.time = '🔔 ' + remind.slice(11,16); r.sort = +remind.slice(11,13)*60 + +remind.slice(14,16); }
     else if (isLate) { r.time = md(due); r.sort = due; late.push(r); continue; }
     else { r.time = '하루'; r.sort = -1; }
     rows.push(r);
   }
   rows.sort((a,b) => a.sort - b.sort); late.sort((a,b) => a.sort < b.sort ? -1 : 1);
-  const line = (r, red) => `<div class="evl pk"><span class="tt"${red ? ' style="color:#d62d1c"' : ''}>${r.time}</span><button class="ck" onclick="doneTask('${r.id}', true)" aria-label="완료"></button><span class="nm" onclick="openToday()">${esc(r.title)}</span></div>`;
+  const line = (r, red) => `<div class="evl pk"><span class="tt"${red ? ' style="color:#d62d1c"' : ''}>${r.time}</span><button class="ck" onclick="doneTask('${r.id}', true)" aria-label="완료"></button><span class="nm" onclick="openToday()">${esc(r.title)}${r.ev ? `<div class="evtg">📅 ${esc(r.ev)}</div>` : ''}</span></div>`;
   return `<div class="sec">오늘 할 일${asked ? ` <b class="ask" onclick="${window.Native && Native.openTodo ? 'Native.openTodo()' : 'openToday()'}">요청 ${asked}</b>` : ''}<span onclick="openToday()">전체 ›</span></div>`
     + (rows.length ? rows.map(r => line(r)).join('') : `<div class="evl"><span class="nm mute">오늘 할 일 없음</span></div>`)
     + (late.length ? `<div class="evl late" onclick="lateToggle()"><span class="tt">지남 ${late.length}</span><span class="nm">지난 할 일 ${LATE_OPEN ? '▲' : '▼'}</span></div>` + (LATE_OPEN ? late.map(r => line(r, true)).join('') : '') : '');
@@ -1206,14 +1205,13 @@ function tagOf(name){ for (const t of ['룡','월','영']) if ((name||'').includ
 function others(title, tag){ if (!tag) return false; const c = title.indexOf(' - '); if (c <= 0 || c > 12) return false; const w = title.slice(0,c); return !w.includes(tag) && !w.includes('가족') && !w.includes('모두'); }
 function todayCard(h, res){
   const t0 = h.today, me = h.name, rows = [], asked = [], loose = [];
-  let calNote = ''; const evKeys = new Set();
+  let calNote = '';
   if (window.Native && Native.calendar) {
     const raw = Native.calendar(t0);
     if (raw === null || raw === undefined) calNote = `<div class="trow perm" onclick="Native.askCalendar()">📅 눌러서 캘린더 보기를 허용해 주세요<div class="small mute">허용하면 오늘 일정이 여기에 같이 보여요</div></div>`;
     else { const from = D(t0) - 9*3600e3, tag = tagOf(me);
       for (const e of JSON.parse(raw)) {
-        const r = {kind:'event', title: e.title || '(제목 없음)', id: e.id, begin: e.begin, end: e.end, faded: others(e.title||'', tag), k: evReg(e), key: evKey(e)};
-        if (e.end > Date.now()) evKeys.add(r.key);   // 끝난 일정의 못 한 일은 할 일 줄로 다시(첫 화면과 같게)   // 누르면 그 일정 체크리스트(2026-12-15)
+        const r = {kind:'event', title: e.title || '(제목 없음)', id: e.id, begin: e.begin, end: e.end, faded: others(e.title||'', tag), k: evReg(e), key: evKey(e)};   // 누르면 그 일정 체크리스트(2026-12-15)
         if (e.allDay) { r.time = '하루'; r.sort = -1; }
         else { r.time = e.begin < from ? '이어짐' : hm(e.begin); r.sort = e.begin < from ? -1 : Math.round((e.begin - from)/60000);
                if (e.end <= from + 864e5) r.sub = '~' + hm(e.end); }
@@ -1221,9 +1219,8 @@ function todayCard(h, res){
       } }
   }
   for (const t of (has('업무') ? h.tasks : [])) {
-    if (evHide(t, evKeys)) continue;   // 일정 안의 할 일은 그 일정 줄(완료/전체)에서(2026-12-15·12-19 룡)
     const due = t.due || '', remind = t.remind || '', rday = remind.slice(0,10);
-    const r = {kind:'task', id: t.id, title: (t.important ? '★ ' : '') + t.title, mine: t.requester === me, company: t.company};
+    const r = {kind:'task', id: t.id, title: (t.important ? '★ ' : '') + t.title, mine: t.requester === me, company: t.company, ev: evName(t)};
     if (!r.mine) { const w = due || rday; r.sub = (t.requester ? t.requester+' 요청' : '') + (w ? ' · '+md(w)+'까지' : ''); r.late = w && w < t0; asked.push(r); continue; }
     if (!due && !rday) { loose.push(r); continue; }
     const late = due && due < t0, hit = late || due === t0 || rday === t0 || (!due && rday < t0);
@@ -1237,7 +1234,7 @@ function todayCard(h, res){
   const nowMin = (() => { const d = new Date(Date.now() + 9*3600e3); return d.getUTCHours()*60 + d.getUTCMinutes(); })();
   const line = r => r.kind === 'event'
     ? `<div class="trow ev${r.faded?' faded':''}" onclick="openEv('${r.k}')"><span class="tm">${r.time}</span><span class="evbar"></span><div class="tx">${esc(r.title)} <span class="evc" data-k="${esc(r.key)}"></span>${r.sub?`<div class="small mute">${r.sub}</div>`:''}</div>${r.faded || r.time === '하루' ? '' : micBtn(r.id, r.begin, r.end, r.title)}</div>`
-    : `<div class="trow"><span class="tm${r.late?' red':''}">${r.time||''}</span><button class="ck" onclick="doneTask('${r.id}', ${r.mine})" aria-label="완료"></button><div class="tx"${r.mine ? ` onclick="tTap('${r.id}', this)"` : ''}>${esc(r.title)}${r.sub||r.company?`<div class="small ${r.late?'red':'mute'}">${[r.sub, r.company].filter(Boolean).map(esc).join(' · ')}</div>`:''}</div></div>`;
+    : `<div class="trow"><span class="tm${r.late?' red':''}">${r.time||''}</span><button class="ck" onclick="doneTask('${r.id}', ${r.mine})" aria-label="완료"></button><div class="tx"${r.mine ? ` onclick="tTap('${r.id}', this)"` : ''}>${esc(r.title)}${r.sub||r.company?`<div class="small ${r.late?'red':'mute'}">${[r.sub, r.company].filter(Boolean).map(esc).join(' · ')}</div>`:''}${r.ev ? `<div class="evtg">📅 ${esc(r.ev)}</div>` : ''}</div></div>`;
   let body = '', placed = false; const timed = rows.some(r => r.sort >= 0);
   for (const r of rows) { if (timed && !placed && r.sort > nowMin) { body += '<div class="nowline"><span>지금</span></div>'; placed = true; } body += line(r); }
   if (timed && !placed) body += '<div class="nowline"><span>지금</span></div>';
