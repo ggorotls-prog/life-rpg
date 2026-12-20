@@ -149,7 +149,8 @@ select{width:100%;font:inherit;padding:11px;border:1px solid var(--line);border-
 .memoed textarea{width:100%;box-sizing:border-box;margin-top:6px;font:inherit;font-size:15px;padding:8px;border:1px solid var(--line);border-radius:8px}
 .evfoot{display:flex;justify-content:space-between;align-items:center;margin-top:16px;font-size:14px;color:var(--brand)}.evfoot span{cursor:pointer}
 .dock{position:fixed;left:0;right:0;bottom:calc(6px + env(safe-area-inset-bottom));z-index:2;display:flex;justify-content:center;gap:4px;padding:0 8px 6px;max-width:520px;margin:0 auto}
-body.kb .dock{display:none}   /* 자판이 올라오면 아래 버튼 줄을 숨긴다(2026-12-20 룡 「급히 적기 때 아래 버튼이 올라와 겹침」) */
+body.kb .dock{display:none}
+body.kb .home2{padding-bottom:10px;justify-content:flex-end}   /* 자판 때 빈 곳 없이 급히 적기 칸을 자판 바로 위로(높이는 kbFit이 지금 화면에 맞춤, 2026-12-20 룡 「ㄱ으로」) */   /* 자판이 올라오면 아래 버튼 줄을 숨긴다(2026-12-20 룡 「급히 적기 때 아래 버튼이 올라와 겹침」) */
 .dk{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;background:rgba(255,255,255,.97);border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.15);padding:4px 2px 0}
 .dkb{display:flex;gap:4px;align-items:center}.dkb:empty{display:none}
 .dkb b{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:15px;background:#eef1f7;font-size:18px;font-weight:800;color:var(--brand);cursor:pointer}
@@ -923,7 +924,14 @@ const reHole = () => { if (!HOLE_RAF) HOLE_RAF = requestAnimationFrame(() => { H
 let KB_H = 0;
 const kbChk = () => { const h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
   if (h > KB_H) KB_H = h; const on = KB_H - h > 150;
-  if (document.body.classList.contains('kb') !== on) { document.body.classList.toggle('kb', on); reHole(); } };
+  if (document.body.classList.contains('kb') !== on) { document.body.classList.toggle('kb', on); reHole(); }
+  kbFit(on, h); };
+// 자판이 뜨면 첫 화면 높이를 줄어든 화면에 맞추고 맨 아래(급히 적기 칸)로 내린다 → 칸 위에 일정·할 일, 아래 빈 곳 없음
+const kbFit = (on, h) => { const hm = document.querySelector('#town .home2'); if (!hm) return;
+  hm.style.minHeight = on ? h + 'px' : '';
+  const ae = document.activeElement;
+  if (on && ae && ae.closest && ae.closest('#qkBox')) setTimeout(() => { window.scrollTo(0, document.documentElement.scrollHeight); reHole(); }, 60); };
+document.addEventListener('focusin', e => { if (document.body.classList.contains('kb') && e.target.closest && e.target.closest('#qkBox')) kbFit(true, window.visualViewport ? window.visualViewport.height : window.innerHeight); });
 window.addEventListener('resize', kbChk);
 if (window.visualViewport) window.visualViewport.addEventListener('resize', kbChk);
 window.addEventListener('orientationchange', () => { KB_H = 0; setTimeout(kbChk, 300); });
