@@ -141,7 +141,8 @@ select{width:100%;font:inherit;padding:11px;border:1px solid var(--line);border-
 .evck .ck.on{background:var(--ok);border-color:var(--ok)}
 .evx{flex:none;align-self:flex-start;padding:2px 6px;color:#9a978f;font-size:14px;cursor:pointer;white-space:nowrap}.evx.sure{color:#d62d1c;font-weight:700}
 .qrow .tx,.today2 .tx[onclick]{cursor:pointer}.qx{flex:none;padding:2px 10px;color:#d62d1c;font-size:17px;font-weight:700;cursor:pointer}
-.qgo{padding:2px 10px;color:var(--brand);font-size:18px;cursor:pointer}.qgo.qtm{padding:2px 6px;font-size:17px}
+.qgo{padding:2px 10px;color:var(--brand);font-size:18px;cursor:pointer}
+.qmenu{display:flex;gap:8px;padding:2px 0 8px 36px;border-bottom:1px solid #eeece6}.qmenu b{flex:1;text-align:center;padding:8px 4px;border-radius:10px;background:var(--brand2);color:var(--brand);font-size:14px;cursor:pointer}.qmenu b.del{background:#fbe9e6;color:#d62d1c}
 .evc{font-size:11px;font-weight:600;color:var(--brand);background:var(--brand2);border-radius:10px;padding:1px 8px;white-space:nowrap}.evc:empty{display:none}.evc.all{color:var(--ok);background:#e3f1ea}
 .evl.late .tt{color:#d62d1c}.evl.late .nm{color:#d62d1c;font-weight:600}
 .evck .trow{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line)}.evck .tx{flex:1;min-width:0;font-size:15px}.evck .tx .dn{color:var(--mute);text-decoration:line-through}
@@ -1000,24 +1001,33 @@ window.qAdd = () => {
   const x = {id: Date.now().toString(36), t}, a = quickList(); a.unshift(x); ls.set(QK, a); qPush(x, '열림');
   i.value = ''; drawQuick(); i.focus();
 };
-window.qDel = id => {
+// ○ = 했음(완료), 메뉴의 삭제 = 지움. 둘 다 5초 되돌리기(2026-12-20 룡 「기본창에선 할일체크만, 누르면 삭제·시간·할일보내기」)
+window.qDone = id => qDel(id, '완료');
+window.qDel = (id, st) => {
+  st = st === '완료' ? '완료' : '지움';
   const a = quickList(), i = a.findIndex(q => q.id === id), x = a[i]; if (!x) return;
-  ls.set(QK, a.filter(q => q.id !== id)); qPush(x, '지움'); drawQuick();
-  toast('지웠어요 · ' + x.t);
+  ls.set(QK, a.filter(q => q.id !== id)); qPush(x, st); drawQuick();
+  toast((st === '완료' ? '했어요 · ' : '지웠어요 · ') + x.t);
   const t = document.getElementById('toast'), u = document.createElement('b');
   u.textContent = ' 되돌리기'; u.style.cssText = 'margin-left:10px;text-decoration:underline;cursor:pointer';
   u.onclick = () => { const b = quickList(); if (!b.some(q => q.id === id)) { b.splice(Math.min(i, b.length), 0, x); ls.set(QK, b); }
     qPush(x, '열림'); drawQuick(); t.classList.remove('on'); };
   t.appendChild(u); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 5000);
 };
-// 글자를 누르면 그 줄 끝에 ✕가 나오고, ✕를 누르면 지운다(2026-12-15 룡 「누르면 그냥 직관적으로 x 나오게」). 4초 뒤 들어간다
+// 글자를 누르면 그 줄 아래에 「삭제 · 🕒 시간 · → 할 일로」가 나온다(2026-12-20 룡). 6초 뒤 들어가고, 다시 누르면 닫힌다
 window.qTap = (id, el) => {
-  document.querySelectorAll('#qList .qx').forEach(x => x.remove());
-  const b = document.createElement('b'); b.className = 'qx'; b.textContent = '✕'; b.setAttribute('aria-label', '지우기');
-  b.onclick = e => { e.stopPropagation(); qDel(id); };
-  el.after(b); reHole(); setTimeout(() => { b.remove(); reHole(); }, 4000);   // 줄 높이가 바뀌면 잠금 구멍을 다시 잰다
+  const row = el.closest('.qrow'), open = row.nextElementSibling && row.nextElementSibling.classList.contains('qmenu');
+  document.querySelectorAll('#qList .qmenu').forEach(x => x.remove());
+  if (open) { reHole(); return; }
+  const m = document.createElement('div'); m.className = 'qmenu';
+  m.innerHTML = `<b class="del">삭제</b>${has('업무') ? `<b onclick="qToTime('${id}')">🕒 시간</b><b onclick="qToTask('${id}')">→ 할 일로</b>` : ''}`;
+  m.querySelector('.del').onclick = e => { e.stopPropagation(); qDel(id); };
+  row.after(m); reHole(); setTimeout(() => { m.remove(); reHole(); }, 6000);   // 줄 높이가 바뀌면 잠금 구멍을 다시 잰다
 };
+// 잠금 위에서는 시간·할 일로를 막는다(잠금을 안 풀고 업무 기록에 넣지 않게. 삭제·체크는 됨)
+const qLocked = () => { if (typeof LOCKED !== 'undefined' && LOCKED) { toast('잠금을 풀고 눌러 주세요'); return true; } return false; };
 window.qToTask = id => {
+  if (qLocked()) return;
   const x = quickList().find(q => q.id === id); if (!x) return;
   const s = sheet(`<h3>할 일로 옮길까요?</h3><div>${esc(x.t)}</div><div class="small mute" style="margin-top:6px">업무 기록에 날짜 없는 할 일로 들어가요(날짜는 하루 마무리에서). 급히 적기에서는 지워요.</div>
     <div style="display:flex;gap:8px;margin-top:14px"><button class="ghost" id="no">아니요</button><button id="yes">옮기기</button></div>`);
@@ -1036,6 +1046,7 @@ window.qToTask = id => {
 };
 // 🕒: 날짜·시간을 골라 그 시간의 할 일로 넣는다(2026-12-20 룡 「급히적고 시간아이콘 누르면 시간추가가능하도록」). 그날 오늘 할 일에 🔔 시간으로 뜬다
 window.qToTime = id => {
+  if (qLocked()) return;
   const x = quickList().find(q => q.id === id); if (!x) return;
   const late = new Date(Date.now() + 9 * 3600e3).getUTCHours() >= 23;   // 23시대면 기본값을 내일 09:00으로(점검 🟡: 오늘 23:00은 이미 지남)
   const d = new Date(Date.now() + 9 * 3600e3 + (late ? 864e5 : 0)), day = d.toISOString().slice(0, 10), hr = late ? 9 : d.getUTCHours() + 1;
@@ -1062,8 +1073,8 @@ window.qToTime = id => {
 function quickRows(){
   const a = quickList();
   if (!a.length) return `<div class="small mute" style="padding:4px 0 2px">현장에서 받은 부탁을 바로 적어요</div>`;
-  // 🕒도 .qgo라 잠금 구멍에서 빠진다(맨 앞 .qgo 왼쪽부터 자름 → 잠금을 안 풀고 할 일로 넣지 않게)
-  return a.map(q => `<div class="qrow"><span class="ckw" onclick="qDel('${q.id}')"><button class="ck" aria-label="지우기"></button></span><div class="tx" onclick="qTap('${q.id}', this)">${esc(q.t)}</div>${has('업무') ? `<b class="qgo qtm" onclick="qToTime('${q.id}')" aria-label="시간 정해 할 일로">🕒</b><b class="qgo" onclick="qToTask('${q.id}')" aria-label="할 일로 옮기기">→</b>` : ''}</div>`).join('');
+  // 기본 줄은 ○ 체크(했음)와 글자만. 삭제·시간·할 일로는 글자를 누르면 나오는 메뉴에(2026-12-20 룡)
+  return a.map(q => `<div class="qrow"><span class="ckw" onclick="qDone('${q.id}')"><button class="ck" aria-label="했음"></button></span><div class="tx" onclick="qTap('${q.id}', this)">${esc(q.t)}</div></div>`).join('');
 }
 function drawQuick(){ const b = document.getElementById('qList'); if (b) b.innerHTML = quickRows(); reHole(); }
 
