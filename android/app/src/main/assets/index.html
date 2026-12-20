@@ -149,6 +149,7 @@ select{width:100%;font:inherit;padding:11px;border:1px solid var(--line);border-
 .memoed textarea{width:100%;box-sizing:border-box;margin-top:6px;font:inherit;font-size:15px;padding:8px;border:1px solid var(--line);border-radius:8px}
 .evfoot{display:flex;justify-content:space-between;align-items:center;margin-top:16px;font-size:14px;color:var(--brand)}.evfoot span{cursor:pointer}
 .dock{position:fixed;left:0;right:0;bottom:calc(6px + env(safe-area-inset-bottom));z-index:2;display:flex;justify-content:center;gap:4px;padding:0 8px 6px;max-width:520px;margin:0 auto}
+body.kb .dock{display:none}   /* 자판이 올라오면 아래 버튼 줄을 숨긴다(2026-12-20 룡 「급히 적기 때 아래 버튼이 올라와 겹침」) */
 .dk{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;background:rgba(255,255,255,.97);border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.15);padding:4px 2px 0}
 .dkb{display:flex;gap:4px;align-items:center}.dkb:empty{display:none}
 .dkb b{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:15px;background:#eef1f7;font-size:18px;font-weight:800;color:var(--brand);cursor:pointer}
@@ -918,13 +919,22 @@ function meetBub(N){
 // 잠금화면 앞 마을: 급히 적기 칸(qbub)·아빠 집 ＋(fbub) 자리만 잠금 판을 뚫는다. 화면이 움직이면(스크롤·돌리기) 다시 잰다
 let HOLE_RAF = 0;
 const reHole = () => { if (!HOLE_RAF) HOLE_RAF = requestAnimationFrame(() => { HOLE_RAF = 0; fitBubbles(); }); };
+// 자판 알아채기: 화면 높이가 가장 컸을 때보다 150px 넘게 줄면 자판이 올라온 것 → body.kb(아래 버튼 줄 숨김). 돌리면 다시 잰다(2026-12-20)
+let KB_H = 0;
+const kbChk = () => { const h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  if (h > KB_H) KB_H = h; const on = KB_H - h > 150;
+  if (document.body.classList.contains('kb') !== on) { document.body.classList.toggle('kb', on); reHole(); } };
+window.addEventListener('resize', kbChk);
+if (window.visualViewport) window.visualViewport.addEventListener('resize', kbChk);
+window.addEventListener('orientationchange', () => { KB_H = 0; setTimeout(kbChk, 300); });
+kbChk();   // 켤 때 높이를 잡아 둔다(첫 자판부터 숨게)
 window.addEventListener('resize', reHole);
 window.addEventListener('scroll', reHole, {passive: true});
 function fitBubbles(){
   const N = window.Native; if (!N) return;
   const shown = document.getElementById('town').style.display !== 'none';
   // 구멍은 급히 적기 입력 줄만, 화면 안·아래 건물 버튼 줄(.dock) 위까지만(2026-12-15 점검: 겹치면 잠금을 안 풀고 버튼이 눌림)
-  const dk = document.querySelector('#town .dock'), lim = Math.min(window.innerHeight, dk ? dk.getBoundingClientRect().top : window.innerHeight);
+  const dk = document.querySelector('#town .dock'), lim = Math.min(window.innerHeight, dk && dk.offsetParent ? dk.getBoundingClientRect().top : window.innerHeight);   // 자판 때 숨긴 줄은 0으로 재지 않게
   const hole = (id, fn) => { if (!N[fn]) return; try { const q = shown && document.getElementById(id), r = q && q.getBoundingClientRect();
     if (r && r.top >= 0 && r.top < lim) N[fn](r.left, r.top, r.right, Math.min(r.bottom, lim), window.innerWidth); else N[fn](0, 0, 0, 0, 0); } catch (e) {} };
   hole('qkBox', 'lockHole');
