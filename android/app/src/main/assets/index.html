@@ -150,7 +150,8 @@ select{width:100%;font:inherit;padding:11px;border:1px solid var(--line);border-
 .evfoot{display:flex;justify-content:space-between;align-items:center;margin-top:16px;font-size:14px;color:var(--brand)}.evfoot span{cursor:pointer}
 .dock{position:fixed;left:0;right:0;bottom:calc(6px + env(safe-area-inset-bottom));z-index:2;display:flex;justify-content:center;gap:4px;padding:0 8px 6px;max-width:520px;margin:0 auto}
 body.kb .dock{display:none}
-body.kb .home2{padding-bottom:10px;justify-content:flex-end}   /* 자판 때 빈 곳 없이 급히 적기 칸을 자판 바로 위로(높이는 kbFit이 지금 화면에 맞춤, 2026-12-20 룡 「ㄱ으로」) */   /* 자판이 올라오면 아래 버튼 줄을 숨긴다(2026-12-20 룡 「급히 적기 때 아래 버튼이 올라와 겹침」) */
+body.kb .home2{padding-bottom:0;justify-content:flex-end}
+body.kb .home2 .qk{margin:auto -12px 0;border-radius:14px 14px 0 0}   /* 자판에 딱 붙임: 아래 틈 0, 양옆 끝까지, 아래 모서리 각지게(2026-12-20 룡 「키보드 위로 밀착」) */   /* 자판 때 빈 곳 없이 급히 적기 칸을 자판 바로 위로(높이는 kbFit이 지금 화면에 맞춤, 2026-12-20 룡 「ㄱ으로」) */   /* 자판이 올라오면 아래 버튼 줄을 숨긴다(2026-12-20 룡 「급히 적기 때 아래 버튼이 올라와 겹침」) */
 .dk{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;background:rgba(255,255,255,.97);border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.15);padding:4px 2px 0}
 .dkb{display:flex;gap:4px;align-items:center}.dkb:empty{display:none}
 .dkb b{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:15px;background:#eef1f7;font-size:18px;font-weight:800;color:var(--brand);cursor:pointer}
