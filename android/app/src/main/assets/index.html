@@ -936,11 +936,11 @@ function fitBubbles(){
   // 구멍은 급히 적기 입력 줄만, 화면 안·아래 건물 버튼 줄(.dock) 위까지만(2026-12-15 점검: 겹치면 잠금을 안 풀고 버튼이 눌림)
   const dk = document.querySelector('#town .dock'), lim = Math.min(window.innerHeight, dk && dk.offsetParent ? dk.getBoundingClientRect().top : window.innerHeight);   // 자판 때 숨긴 줄은 0으로 재지 않게
   const hole = (id, fn) => { if (!N[fn]) return; try { const q = shown && document.getElementById(id), r = q && q.getBoundingClientRect();
-    if (r && r.top >= 0 && r.top < lim) N[fn](r.left, r.top, r.right, Math.min(r.bottom, lim), window.innerWidth); else N[fn](0, 0, 0, 0, 0); } catch (e) {} };
+    if (r && r.bottom > 0 && r.top < lim) N[fn](r.left, Math.max(r.top, 0), r.right, Math.min(r.bottom, lim), window.innerWidth); else N[fn](0, 0, 0, 0, 0); } catch (e) {} };
   hole('qkBox', 'lockHole');
   { const g = shown && document.querySelector('#qkBox .qgo'), bx = shown && document.getElementById('qkBox');   // → 칸은 구멍에서 뺀다(잠금을 안 풀고 할 일로 옮기지 않게)
     if (g && bx && N.lockHole) { const r = bx.getBoundingClientRect(), gl = g.getBoundingClientRect().left;
-      if (r.top >= 0 && r.top < lim) try { N.lockHole(r.left, r.top, Math.min(r.right, gl), Math.min(r.bottom, lim), window.innerWidth); } catch (e) {} } }   // 2026-12-15 룡 「삭제가 안 되네」: 입력 줄만 뚫으면 ○가 잠금 판에 막힘 → 급히 적기 칸 전체
+      if (r.bottom > 0 && r.top < lim) try { N.lockHole(r.left, Math.max(r.top, 0), Math.min(r.right, gl), Math.min(r.bottom, lim), window.innerWidth); } catch (e) {} } }   // 2026-12-15 룡 「삭제가 안 되네」: 입력 줄만 뚫으면 ○가 잠금 판에 막힘 → 급히 적기 칸 전체
   if (N.spiritAdd && N.lockHole2) { try { const q = shown && document.getElementById('fbub'), r = q && q.getBoundingClientRect();   // 아빠 집 ＋는 버튼 줄 안이라 자르지 않는다
     if (r) N.lockHole2(r.left, r.top, r.right, r.bottom, window.innerWidth); else N.lockHole2(0, 0, 0, 0, 0); } catch (e) {} }   // 아빠 집 ＋: 말로 적는 창이 있는 새 앱만
 }
@@ -1733,9 +1733,13 @@ function openDiary(){
     } catch(e) { err.textContent = errMsg(e); }
   };
 }
+// 잠금 위(2026-12-20 룡 「급히 적기는 잠금 안 풀어도」): 자판 입력은 급히 적기 칸 안에서만. 칸 밖(→ 포함)으로 옮겨 간 포커스는 바로 푼다(Tab 키로 다른 단추에 닿지 않게)
+let LOCKED = false;
+document.addEventListener('focusin', e => { const t = e.target; if (LOCKED && t && t.blur && (!t.closest('#qkBox') || t.closest('.qgo'))) t.blur(); });
 window.onNative = ev => {
+  if (ev === 'unlock') { LOCKED = false; return; }
   // 잠금화면 위에 뜰 때: 열려 있던 창을 다 닫고 마을로(잠금을 안 푼 사람에게 적던 글·보고서가 보이지 않게)
-  if (ev === 'lock') { document.querySelectorAll('.sheet,.ov,.doc').forEach(x => x.remove()); try { if (CUR !== 'town' && document.getElementById('nav').style.display !== 'none') tab('town'); } catch (e) {} requestAnimationFrame(fitBubbles); return; }
+  if (ev === 'lock') { LOCKED = true; document.querySelectorAll('.sheet,.ov,.doc').forEach(x => x.remove()); try { if (CUR !== 'town' && document.getElementById('nav').style.display !== 'none') tab('town'); } catch (e) {} requestAnimationFrame(fitBubbles); return; }
   if (ev === 'resume') { load(); const ss = document.getElementById('setupSheet'); if (ss) setupView(ss.dataset.pack, window._gateGo); return; }
   // 한 번에 켜기가 끝남: 다시 그리고, 다 켜졌으면 알린다
   if (ev === 'perms') { const ss = document.getElementById('setupSheet'); const pk = ss ? ss.dataset.pack : '', go = window._gateGo;

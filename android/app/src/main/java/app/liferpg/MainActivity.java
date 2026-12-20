@@ -131,7 +131,7 @@ public class MainActivity extends Activity {
         setShowWhenLocked(true);
         if (dialog != null) { try { dialog.dismiss(); } catch (Exception ignored) {} dialog = null; }   // 「새 버전」 창은 판이 못 덮는다
         if (loaded) js("window.onNative && onNative('lock')");   // 열려 있던 창을 닫고 마을로(적던 글·보고서가 잠금 위에 보이지 않게)
-        if (lockMode) return;
+        if (lockMode) { lockTypeOff(); return; }   // 다시 잠기면 열어 둔 자판 입력도 막는다
         lockMode = true;
         if (web != null) {   // 키보드·화면 읽어 주기로도 아래 화면에 닿지 않게
             web.setFocusable(false);
@@ -141,7 +141,14 @@ public class MainActivity extends Activity {
         android.widget.FrameLayout cover = new android.widget.FrameLayout(this) {
             @Override
             public boolean dispatchTouchEvent(android.view.MotionEvent e) {
-                if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN && inHole(e.getX() + getLeft(), e.getY() + getTop())) return false;
+                if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
+                    if (inHole(e.getX() + getLeft(), e.getY() + getTop())) {
+                        // 2026-12-20 룡 「급히 적기는 잠금 안 풀어도 되도록」: 구멍(급히 적기 칸)을 누를 때만 자판 입력을 연다
+                        if (web != null && !web.isFocusable()) { web.setFocusable(true); web.setFocusableInTouchMode(true); }
+                        return false;
+                    }
+                    lockTypeOff();   // 구멍 밖을 누르면 다시 막는다(자판도 내림)
+                }
                 return super.dispatchTouchEvent(e);
             }
         };
@@ -171,6 +178,14 @@ public class MainActivity extends Activity {
         try { registerReceiver(unlocked, new android.content.IntentFilter(Intent.ACTION_USER_PRESENT)); } catch (Exception ignored) {}
     }
 
+    // 잠금 위에서 급히 적기로 열었던 자판 입력을 다시 막는다(다른 칸에 글이 들어가지 않게)
+    private void lockTypeOff() {
+        if (web == null || !web.isFocusable()) return;
+        try { ((android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(web.getWindowToken(), 0); } catch (Exception ignored) {}
+        web.clearFocus();
+        web.setFocusable(false);
+    }
+
     private volatile double[] lockHole;   // ＋ 수집 말풍선 자리 {왼, 위, 오른, 아래, 웹 화면 폭} (CSS 좌표)
     private volatile double[] lockHole2;  // 아빠 집 ＋ 말풍선 자리(2026-11-26, 같은 꼴)
 
@@ -190,6 +205,7 @@ public class MainActivity extends Activity {
             if (!lockMode) return;
             lockMode = false;
             if (lockCover != null) { root.removeView(lockCover); lockCover = null; }
+            if (loaded) js("window.onNative && onNative('unlock')");   // 웹의 잠금 표시(LOCKED)를 끈다
             if (web != null) {
                 web.setFocusable(true);
                 web.setFocusableInTouchMode(true);
