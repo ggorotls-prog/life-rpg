@@ -142,7 +142,7 @@ select{width:100%;font:inherit;padding:11px;border:1px solid var(--line);border-
 .evx{flex:none;align-self:flex-start;padding:2px 6px;color:#9a978f;font-size:14px;cursor:pointer;white-space:nowrap}.evx.sure{color:#d62d1c;font-weight:700}
 .qrow .tx,.today2 .tx[onclick]{cursor:pointer}.qx{flex:none;padding:2px 10px;color:#d62d1c;font-size:17px;font-weight:700;cursor:pointer}
 .qgo{padding:2px 10px;color:var(--brand);font-size:18px;cursor:pointer}
-.qmenu{display:flex;gap:8px;padding:2px 0 8px 36px;border-bottom:1px solid #eeece6}.qmenu b{flex:1;text-align:center;padding:8px 4px;border-radius:10px;background:var(--brand2);color:var(--brand);font-size:14px;cursor:pointer}.qmenu b.del{background:#fbe9e6;color:#d62d1c}
+.qx.qtm{color:var(--brand);font-weight:400;padding:2px 8px}
 .evc{font-size:11px;font-weight:600;color:var(--brand);background:var(--brand2);border-radius:10px;padding:1px 8px;white-space:nowrap}.evc:empty{display:none}.evc.all{color:var(--ok);background:#e3f1ea}
 .evl.late .tt{color:#d62d1c}.evl.late .nm{color:#d62d1c;font-weight:600}
 .evck .trow{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line)}.evck .tx{flex:1;min-width:0;font-size:15px}.evck .tx .dn{color:var(--mute);text-decoration:line-through}
@@ -1014,16 +1014,17 @@ window.qDel = (id, st) => {
     qPush(x, '열림'); drawQuick(); t.classList.remove('on'); };
   t.appendChild(u); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 5000);
 };
-// 글자를 누르면 그 줄 아래에 「삭제 · 🕒 시간」이 나온다(2026-12-20 룡). 6초 뒤 들어가고, 다시 누르면 닫힌다
+// 글자를 누르면 줄 끝에 🕒 ✕가 나온다. 6초 뒤 들어가고, 다시 누르면 닫힌다
 window.qTap = (id, el) => {
-  const row = el.closest('.qrow'), open = row.nextElementSibling && row.nextElementSibling.classList.contains('qmenu');
-  document.querySelectorAll('#qList .qmenu').forEach(x => x.remove());
+  // 단추 대신 줄 끝에 🕒·✕ 아이콘만(2026-12-21 룡 「삭제 시간 버튼 만들지 말고 그냥 x랑 시간 표시」). 「→ 할 일로」는 뺌(하루 마무리가 ⚡로 정리)
+  const row = el.closest('.qrow'), open = !!row.querySelector('.qx');
+  document.querySelectorAll('#qList .qx').forEach(x => x.remove());
   if (open) { reHole(); return; }
-  const m = document.createElement('div'); m.className = 'qmenu';
-  // 「→ 할 일로」는 뺌: 날짜 없는 일은 하루 마무리가 ⚡로 정리한다(2026-12-21 룡 「추천대로」). qToTask는 남겨 둠
-  m.innerHTML = `<b class="del">삭제</b>${has('업무') ? `<b onclick="qToTime('${id}')">🕒 시간</b>` : ''}`;
-  m.querySelector('.del').onclick = e => { e.stopPropagation(); qDel(id); };
-  row.after(m); reHole(); setTimeout(() => { m.remove(); reHole(); }, 6000);   // 줄 높이가 바뀌면 잠금 구멍을 다시 잰다
+  const mk = (cls, txt, lab, fn) => { const b = document.createElement('b'); b.className = cls; b.textContent = txt; b.setAttribute('aria-label', lab); b.onclick = e => { e.stopPropagation(); fn(); }; return b; };
+  const bs = [];
+  if (has('업무')) bs.push(mk('qx qtm', '🕒', '시간 정해 할 일로', () => qToTime(id)));
+  bs.push(mk('qx', '✕', '지우기', () => qDel(id)));
+  el.after(...bs); reHole(); setTimeout(() => { bs.forEach(b => b.remove()); reHole(); }, 6000);   // 줄 높이가 바뀌면 잠금 구멍을 다시 잰다
 };
 // 잠금 위에서는 시간·할 일로를 막는다(잠금을 안 풀고 업무 기록에 넣지 않게. 삭제·체크는 됨)
 const qLocked = () => { if (typeof LOCKED !== 'undefined' && LOCKED) { toast('잠금을 풀고 눌러 주세요'); return true; } return false; };
