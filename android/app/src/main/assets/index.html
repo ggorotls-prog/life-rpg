@@ -1014,13 +1014,14 @@ window.qDel = (id, st) => {
     qPush(x, '열림'); drawQuick(); t.classList.remove('on'); };
   t.appendChild(u); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 5000);
 };
-// 글자를 누르면 그 줄 아래에 「삭제 · 🕒 시간 · → 할 일로」가 나온다(2026-12-20 룡). 6초 뒤 들어가고, 다시 누르면 닫힌다
+// 글자를 누르면 그 줄 아래에 「삭제 · 🕒 시간」이 나온다(2026-12-20 룡). 6초 뒤 들어가고, 다시 누르면 닫힌다
 window.qTap = (id, el) => {
   const row = el.closest('.qrow'), open = row.nextElementSibling && row.nextElementSibling.classList.contains('qmenu');
   document.querySelectorAll('#qList .qmenu').forEach(x => x.remove());
   if (open) { reHole(); return; }
   const m = document.createElement('div'); m.className = 'qmenu';
-  m.innerHTML = `<b class="del">삭제</b>${has('업무') ? `<b onclick="qToTime('${id}')">🕒 시간</b><b onclick="qToTask('${id}')">→ 할 일로</b>` : ''}`;
+  // 「→ 할 일로」는 뺌: 날짜 없는 일은 하루 마무리가 ⚡로 정리한다(2026-12-21 룡 「추천대로」). qToTask는 남겨 둠
+  m.innerHTML = `<b class="del">삭제</b>${has('업무') ? `<b onclick="qToTime('${id}')">🕒 시간</b>` : ''}`;
   m.querySelector('.del').onclick = e => { e.stopPropagation(); qDel(id); };
   row.after(m); reHole(); setTimeout(() => { m.remove(); reHole(); }, 6000);   // 줄 높이가 바뀌면 잠금 구멍을 다시 잰다
 };
