@@ -208,7 +208,10 @@ const setToken = t => window.Native ? Native.setToken(t) : localStorage.setItem(
 const ls = { get(k,d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
              set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} } };
 
-function toast(m){ const t = document.getElementById('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2400); }
+// 첫 화면에서는 급히 적기 입력 줄 바로 위에 띄운다(2026-12-23 룡: 입력 줄을 덮지 않게). 칸 안이라 잠금 위에서도 「되돌리기」가 눌린다
+function toast(m){ const t = document.getElementById('toast'), q = document.getElementById('qbub'), r = q && q.getBoundingClientRect();
+  t.style.bottom = r && r.height && !document.querySelector('.sheet,.ov,.doc') ? Math.max(window.innerHeight - r.top + 6, document.body.classList.contains('kb') ? 0 : 110) + 'px' : '';
+  t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2400); }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 // 오류 글(2026-11-17): 무엇을 하면 되는지까지 말한다. 서버 영어 오류는 그대로 보여 주지 않는다
 const AGAIN = ' 다시 눌러 주세요. 계속 안 되면 관리자에게 말해 주세요.';
