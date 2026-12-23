@@ -124,7 +124,12 @@ select{width:100%;font:inherit;padding:11px;border:1px solid var(--line);border-
 .mlen{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}.mlen b{flex:1 0 28%;text-align:center;padding:10px 0;border:1px solid var(--line);border-radius:10px;font-weight:700;cursor:pointer}.mlen b.on{background:var(--ink,#1f1f1d);color:#fff;border-color:transparent}
 .mtime{display:flex;gap:10px;margin:10px 0}.mtime label{flex:1;font-size:13px;color:var(--mute)}.mtime input{width:100%;font:inherit;font-size:18px;padding:8px;border:1px solid var(--line);border-radius:10px;margin-top:4px}
 /* 첫 화면(2026-12-15): 마을 그림 대신 칸을 위에서 아래로. 아래 건물 버튼 줄 + 말풍선 */
-.home2{max-width:520px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 12px 130px;box-sizing:border-box;min-height:100vh;display:flex;flex-direction:column}
+/* 2026-12-23 룡 「급히 적기는 항상 위치 고정, 넘치는 오늘 할 일은 그 칸에 스크롤」: 첫 화면은 화면 높이에 고정하고, 오늘 할 일 목록(.tdl)과 급히 적기 목록(#qList, 화면 30%까지)만 칸 안에서 스크롤 */
+.home2{position:fixed;top:0;bottom:0;left:0;right:0;overflow-y:auto;max-width:520px;margin:0 auto;padding:calc(24px + env(safe-area-inset-top)) 26px calc(108px + env(safe-area-inset-bottom));box-sizing:border-box;display:flex;flex-direction:column}
+.home2>.glass{flex:none}
+.home2>.glass.td{flex:0 1 auto;min-height:0;display:flex;flex-direction:column}.td>.sec{flex:none}
+.td:has(.evl:nth-child(3)){min-height:100px}   /* 낮은 화면(가로·화면 나눔)에서도 두 줄은 보이고, 모자라면 .home2가 스크롤 */
+.tdl,#qList{overflow-y:auto;overscroll-behavior:contain}.tdl{min-height:0}#qList{max-height:30vh}
 /* 2026-12-15 룡 「다음 일정·오늘 할 일을 위로, 급히 적기는 아래 버튼 위로」: 급히 적기를 맨 아래로 민다. ☰은 다음 일정 머리줄 오른쪽 */
 .home2 .qk{margin-top:auto}
 /* 설정 ☰: 동그라미 안에 넣어 화면 오른쪽 위 구석에 붙임(2026-12-15 룡). 첫 칸 머리줄은 그 자리만큼 비운다 */
@@ -151,7 +156,7 @@ select{width:100%;font:inherit;padding:11px;border:1px solid var(--line);border-
 .evfoot{display:flex;justify-content:space-between;align-items:center;margin-top:16px;font-size:14px;color:var(--brand)}.evfoot span{cursor:pointer}
 .dock{position:fixed;left:0;right:0;bottom:calc(6px + env(safe-area-inset-bottom));z-index:2;display:flex;justify-content:center;gap:4px;padding:0 8px 6px;max-width:520px;margin:0 auto}
 body.kb .dock{display:none}
-body.kb .home2{padding-bottom:0;justify-content:flex-end}
+body.kb .home2{padding-bottom:0}
 body.kb .home2 .qk{margin:auto -12px 0;border-radius:14px 14px 0 0}   /* 자판에 딱 붙임: 아래 틈 0, 양옆 끝까지, 아래 모서리 각지게(2026-12-20 룡 「키보드 위로 밀착」) */   /* 자판 때 빈 곳 없이 급히 적기 칸을 자판 바로 위로(높이는 kbFit이 지금 화면에 맞춤, 2026-12-20 룡 「ㄱ으로」) */   /* 자판이 올라오면 아래 버튼 줄을 숨긴다(2026-12-20 룡 「급히 적기 때 아래 버튼이 올라와 겹침」) */
 .dk{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;background:rgba(255,255,255,.97);border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.15);padding:4px 2px 0}
 .dkb{display:flex;gap:4px;align-items:center}.dkb:empty{display:none}
@@ -930,21 +935,21 @@ const kbChk = () => { const h = window.visualViewport ? window.visualViewport.he
   kbFit(on, h); };
 // 자판이 뜨면 첫 화면 높이를 줄어든 화면에 맞추고 맨 아래(급히 적기 칸)로 내린다 → 칸 위에 일정·할 일, 아래 빈 곳 없음
 const kbFit = (on, h) => { const hm = document.querySelector('#town .home2'); if (!hm) return;
-  hm.style.minHeight = on ? h + 'px' : '';
+  hm.style.height = on ? h + 'px' : '';
   const ae = document.activeElement;
-  if (on && ae && ae.closest && ae.closest('#qkBox')) setTimeout(() => { window.scrollTo(0, document.documentElement.scrollHeight); reHole(); }, 60); };
+  if (on && ae && ae.closest && ae.closest('#qkBox')) setTimeout(() => { hm.scrollTop = hm.scrollHeight; reHole(); }, 60); };
 document.addEventListener('focusin', e => { if (document.body.classList.contains('kb') && e.target.closest && e.target.closest('#qkBox')) kbFit(true, window.visualViewport ? window.visualViewport.height : window.innerHeight); });
 window.addEventListener('resize', kbChk);
 if (window.visualViewport) window.visualViewport.addEventListener('resize', kbChk);
 window.addEventListener('orientationchange', () => { KB_H = 0; setTimeout(kbChk, 300); });
 kbChk();   // 켤 때 높이를 잡아 둔다(첫 자판부터 숨게)
 window.addEventListener('resize', reHole);
-window.addEventListener('scroll', reHole, {passive: true});
+window.addEventListener('scroll', reHole, {passive: true, capture: true});   // capture: .home2 안 스크롤도 듣는다
 function fitBubbles(){
   const N = window.Native; if (!N) return;
   const shown = document.getElementById('town').style.display !== 'none';
   // 구멍은 급히 적기 입력 줄만, 화면 안·아래 건물 버튼 줄(.dock) 위까지만(2026-12-15 점검: 겹치면 잠금을 안 풀고 버튼이 눌림)
-  const dk = document.querySelector('#town .dock'), lim = Math.min(window.innerHeight, dk && dk.offsetParent ? dk.getBoundingClientRect().top : window.innerHeight);   // 자판 때 숨긴 줄은 0으로 재지 않게
+  const dk = document.querySelector('#town .dock'), lim = Math.min(window.innerHeight, dk && dk.getBoundingClientRect().height ? dk.getBoundingClientRect().top : window.innerHeight);   // 자판 때 숨긴 줄은 0으로 재지 않게
   const hole = (id, fn) => { if (!N[fn]) return; try { const q = shown && document.getElementById(id), r = q && q.getBoundingClientRect();
     if (r && r.bottom > 0 && r.top < lim) N[fn](r.left, Math.max(r.top, 0), r.right, Math.min(r.bottom, lim), window.innerWidth); else N[fn](0, 0, 0, 0, 0); } catch (e) {} };
   hole('qkBox', 'lockHole');
@@ -999,7 +1004,7 @@ window.qAdd = () => {
   const i = document.getElementById('qIn'), t = (i.value || '').trim();
   if (!t) { i.focus(); return; }
   const x = {id: Date.now().toString(36), t}, a = quickList(); a.unshift(x); ls.set(QK, a); qPush(x, '열림');
-  i.value = ''; drawQuick(); i.focus();
+  i.value = ''; drawQuick(); document.getElementById('qList').scrollTop = 0; i.focus();
 };
 // ○ = 했음(완료), 메뉴의 삭제 = 지움. 둘 다 5초 되돌리기(2026-12-20 룡 「기본창에선 할일체크만, 누르면 삭제·시간·할일보내기」)
 window.qDone = id => qDel(id, '완료');
@@ -1171,7 +1176,8 @@ window.evMemoSave = async n => {
 
 // ── 오늘 할 일(룡 답 5번 ①): 오늘 것(하루 → 알림 시각) 먼저, 지난 할 일은 맨 아래 「지난 할 일 n」으로 접는다. 고르는 기준은 「오늘」 창과 같다 ──
 let LATE_OPEN = false;
-window.lateToggle = () => { LATE_OPEN = !LATE_OPEN; town(RES, HOME); };
+window.lateToggle = () => { LATE_OPEN = !LATE_OPEN; town(RES, HOME);
+  const l = LATE_OPEN && document.querySelector('.tdl .late'); if (l) l.parentNode.scrollTop = l.offsetTop - l.parentNode.offsetTop; };   // 펼친 줄이 바로 보이게
 function todayPeek(h){
   if (!has('업무')) return '';
   const t0 = h.today, me = h.name, rows = [], late = [];
@@ -1190,9 +1196,9 @@ function todayPeek(h){
   }
   rows.sort((a,b) => a.sort - b.sort); late.sort((a,b) => a.sort < b.sort ? -1 : 1);
   const line = (r, red) => `<div class="evl pk"><span class="tt"${red ? ' style="color:#d62d1c"' : ''}>${r.time}</span><button class="ck" onclick="doneTask('${r.id}', true)" aria-label="완료"></button><span class="nm" onclick="openToday()">${esc(r.title)}${r.ev ? `<div class="evtg">📅 ${esc(r.ev)}</div>` : ''}</span></div>`;
-  return `<div class="sec">오늘 할 일${asked ? ` <b class="ask" onclick="${window.Native && Native.openTodo ? 'Native.openTodo()' : 'openToday()'}">요청 ${asked}</b>` : ''}<span onclick="openToday()">전체 ›</span></div>`
+  return `<div class="sec">오늘 할 일${asked ? ` <b class="ask" onclick="${window.Native && Native.openTodo ? 'Native.openTodo()' : 'openToday()'}">요청 ${asked}</b>` : ''}<span onclick="openToday()">전체 ›</span></div><div class="tdl">`
     + (rows.length ? rows.map(r => line(r)).join('') : `<div class="evl"><span class="nm mute">오늘 할 일 없음</span></div>`)
-    + (late.length ? `<div class="evl late" onclick="lateToggle()"><span class="tt">지남 ${late.length}</span><span class="nm">지난 할 일 ${LATE_OPEN ? '▲' : '▼'}</span></div>` + (LATE_OPEN ? late.map(r => line(r, true)).join('') : '') : '');
+    + (late.length ? `<div class="evl late" onclick="lateToggle()"><span class="tt">지남 ${late.length}</span><span class="nm">지난 할 일 ${LATE_OPEN ? '▲' : '▼'}</span></div>` + (LATE_OPEN ? late.map(r => line(r, true)).join('') : '') : '') + '</div>';
 }
 function town(res, h){
   loadPlans();
@@ -1223,16 +1229,18 @@ function town(res, h){
     has('관계') ? dockBtn('👥', '관계', '통화·메모', 'openRel()') : '',
     has('업무') && N.openTodo ? '' : dockBtn('📋', '오늘', '일정', 'openToday()')
   ].join('');
+  const keep = ['.tdl', '#qList'].map(q => [q, (document.querySelector(q) || {}).scrollTop || 0]);   // 다시 그려도 보던 줄 그대로(체크할 때 맨 위로 튀지 않게)
   document.getElementById('town').innerHTML = `<div class="home2">
     ${waitHtml}
     <b class="menu2" onclick="openMenu()" aria-label="설정">☰</b>
     <div class="glass evs"><div class="sec top">다음 일정${ME && ME.pending ? `<span onclick="openJoins()" style="background:#c8553d;color:#fff;border-radius:10px;padding:2px 8px;font-size:12px">📮 신청 ${ME.pending}</span>` : '<span></span>'}</div>${evHtml}</div>
-    ${has('업무') ? `<div class="glass evs">${todayPeek(h)}</div>` : ''}
+    ${has('업무') ? `<div class="glass evs td">${todayPeek(h)}</div>` : ''}
     <div class="glass qk" id="qkBox"><div class="sec">⚡ 급히 적기</div>
       <div id="qList">${quickRows()}</div>
       <div class="qin" id="qbub"><input id="qIn" placeholder="바로 적기" enterkeyhint="done" onkeydown="if(event.key==='Enter')qAdd()"><b onclick="qAdd()">＋</b></div></div>
   </div>
   <div class="dock">${dock}</div>`;
+  for (const [q, y] of keep) { const b = document.querySelector(q); if (b) b.scrollTop = y; }
   requestAnimationFrame(fitBubbles);
   fillEvCounts();
   qFlush();   // 못 올린 급히 적기가 있으면 올린다
@@ -1794,7 +1802,8 @@ window.onNative = ev => {
     if (pk && go && !perms([pk]).some(p => !p.on && p.pack === pk)) { closeSheet(); window._gateGo = null; go(); return; }   // 그 기록 것이 다 켜졌으면 바로 연다
     if (ss) setupView(pk, go); if (!perms(pk ? [pk] : null).some(p => !p.on)) toast('다 켰어요'); } };
 let y0 = null; // 아래로 당기면 새로고침
-addEventListener('touchstart', e => { y0 = scrollY === 0 ? e.touches[0].clientY : null; }, {passive:true});
+addEventListener('touchstart', e => { y0 = scrollY === 0 && !document.body.classList.contains('kb') ? e.touches[0].clientY : null;   // 자판 중에는 새로고침 안 함(적던 글이 지워짐)
+  for (let n = e.target; n && n !== document.body; n = n.parentElement) if (n.scrollTop > 0) y0 = null; }, {passive:true});   // 칸 안 목록을 되올리는 손짓은 새로고침이 아니다(2026-12-23)
 addEventListener('touchend', e => { if (y0 !== null && e.changedTouches[0].clientY - y0 > 90) { toast('새로 불러와요'); load(); } y0 = null; });
 load();
 </script>
