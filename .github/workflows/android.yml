@@ -201,8 +201,8 @@ jobs:
             adb logcat -d -b crash > crashG.txt || true
             if grep -q "Process: $P," crashG.txt; then cat crashG.txt; echo '우리 앱 오류'; exit 1; fi
             if [ $R = 0 ]; then adb logcat -c; echo '구글 로그인 길 OK'; exit 0; fi
-            # 가상 폰의 구글 서비스가 죽으며 우리 앱까지 닫은 것이 기록에 있을 때만 다시 한다(우리 오류 아님)
-            adb logcat -d | grep -E "Killing [0-9]+:$P/.*in dying proc com.google.android" || { adb logcat -d | grep -E "ActivityManager: |ActivityTaskManager: " | tail -50 | cut -c1-240; exit 1; }
+            # 가상 폰의 구글 서비스가 죽으며 우리 앱이나 크롬까지 닫은 것이 기록에 있을 때만 다시 한다(우리 오류 아님)
+            adb logcat -d | grep -E "Killing [0-9]+:($P|com.android.chrome)/.*in dying proc com.google.android" || { adb logcat -d | grep -E "ActivityManager: |ActivityTaskManager: " | grep -v "	at " | tail -80 | cut -c1-240; exit 1; }
             sleep 20
           done
           echo '세 번 다 구글 서비스가 죽었어요'; exit 1
