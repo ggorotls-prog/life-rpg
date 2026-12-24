@@ -53,7 +53,7 @@ public class MainActivity extends Activity {
         s.setTextZoom(100);
         web.addJavascriptInterface(new Bridge(), "Native");
         web.setWebViewClient(new WebViewClient() {
-            @Override public void onPageFinished(WebView v, String url) { loaded = true; openFromIntent(); }
+            @Override public void onPageFinished(WebView v, String url) { loaded = true; openFromIntent(); flushGoogle(); }
             @Override public boolean shouldOverrideUrlLoading(WebView v, String url) { return true; }
             @Override public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) {
                 try {
@@ -107,7 +107,33 @@ public class MainActivity extends Activity {
     static final String EXTRA_OPEN = "open";
     private String openWhat;
 
+    // ── 구글 로그인(2026-12-24, relkit GoogleAuth) ── 결과는 화면의 onGoogle(답)으로. 화면이 아직 안 열렸으면 열린 뒤에
+    private String googleMsg;
+
+    private void googleBack(String code) {
+        if (!app.recordkit.rel.GoogleAuth.pending(this)) return;   // 같은 답이 두 번 온 것
+        tellGoogle("{\"wait\":true}");
+        Context c = getApplicationContext();
+        new Thread(() -> {
+            JSONObject r = app.recordkit.rel.GoogleAuth.finish(c, code, "rpg_google_login");
+            if (r != null) runOnUiThread(() -> tellGoogle(r.toString()));
+        }).start();
+    }
+
+    private void tellGoogle(String json) {
+        googleMsg = json;
+        if (loaded) flushGoogle();
+    }
+
+    private void flushGoogle() {
+        if (googleMsg == null) return;
+        js("window.onGoogle && onGoogle(" + googleMsg + ")");
+        googleMsg = null;
+    }
+
     private void take(Intent i) {
+        String code = app.recordkit.rel.GoogleAuth.code(this, i);
+        if (code != null) { googleBack(code); return; }
         if (i != null && i.getBooleanExtra(LockFront.EXTRA, false)) { syncLock(); return; }
         if (i == null || i.getStringExtra(EXTRA_OPEN) == null) return;
         // 2026-11-18: 바로 열지 않고 화면(openFrom)에 넘긴다. 화면이 로그인·동의·연 기록인지 본 뒤에 연다
@@ -414,6 +440,10 @@ public class MainActivity extends Activity {
             Widget.draw(getApplicationContext());
         }
         @JavascriptInterface public String version() { return BuildConfig.VERSION_NAME; }
+        // 구글 로그인: 크롬 창 열기(pick = 계정 고르기를 꼭 띄움)
+        @JavascriptInterface public void googleGo(boolean pick) {
+            runOnUiThread(() -> { if (!app.recordkit.rel.GoogleAuth.open(MainActivity.this, pick)) tellGoogle("{\"error\":\"구글 화면을 열지 못했어요. 다시 눌러 주세요.\"}"); });
+        }
         // 로그아웃·탈퇴(2026-11-18): 앞사람 것을 이 폰에서 모두 지운다(Store.wipeUser). 쿠키·웹 저장소는 화면 줄(UI)에서
         @JavascriptInterface public void wipe() { Store.wipePrefs(getApplicationContext(), false); runOnUiThread(() -> Store.wipeWeb(getApplicationContext())); }
         // 탈퇴했거나 다른 사람이 로그인했을 때: 아직 못 보낸 할 일까지 지운다

@@ -108,13 +108,19 @@
         </receiver>
 
         <!-- 🏠 집 = 건강 기록 화면 그 자체(2026-11-15 룡). 건강 기록 앱 MainActivity와 같은 설정 -->
-        <!-- 구글 로그인(2026-11-26): 크롬 창에서 로그인이 끝나면 app.liferpg://auth 로 이 화면에 돌아온다(healthkit HealthScreen.authIntent) -->
+        <!-- 구글 로그인(2026-11-26): 크롬 창에서 로그인이 끝나면 app.liferpg://auth 로 돌아오고, 아래 AuthBack이 이 화면에 넘긴다(healthkit HealthScreen.authIntent) -->
         <activity
             android:name=".HealthActivity"
             android:exported="true"
             android:launchMode="singleTop"
             android:windowSoftInputMode="adjustResize"
-            android:configChanges="orientation|screenSize|keyboardHidden">
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+        <!-- 구글에서 돌아오는 주소는 하나라 여기서 나눈다(2026-12-24): RPG 첫 화면에서 갔으면 첫 화면으로, 아니면 건강 기록 화면으로 -->
+        <activity
+            android:name=".AuthBack"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.NoDisplay">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

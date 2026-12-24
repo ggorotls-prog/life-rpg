@@ -413,12 +413,18 @@ function loginView(){
   const wait = waitNick();
   document.getElementById('app').innerHTML = `<div class="card"><h2 style="color:var(--ink);font-size:18px">마이 라이프</h2>
     ${wait ? `<div class="banner" id="waitb">⏳ <b>${esc(wait)}</b> 가입 승인 기다리는 중이에요. 승인되면 알려 드릴게요.</div>` : ''}
+    <button id="g_go" onclick="googleGo()">Google로 계속하기</button>
+    <div class="err" id="err" role="alert"></div>
+    <button class="ghost" id="g_old" style="border:0;background:none;color:var(--mute,#6b6a64);font-size:13px;font-weight:400;text-decoration:underline" onclick="showOld(!GM.old)">예전 아이디로 들어가기</button>
+    <div id="old_login" hidden>
     <div class="small mute">닉네임(아이디)과 비밀번호</div>
     <input id="id" autocomplete="username" placeholder="닉네임" value="${esc(wait)}"><input id="pw" type="password" autocomplete="current-password" placeholder="비밀번호">
-    <div class="err" id="err"></div><button id="go">들어가기</button>
+    <button id="go">들어가기</button>
     <div class="small mute" style="margin-top:8px">비밀번호를 잊었으면 초대한 사람(관리자)에게 말해 주세요. 새 비밀번호를 정해 줍니다.</div>
+    </div>
     <button class="ghost" style="margin-top:10px" onclick="signupView()">처음이에요 · 가입 신청</button></div>`;
-  if (wait) checkWait();
+  if (wait) { checkWait(); GM.old = true; }   // 승인을 기다리는 사람은 받은 비밀번호로 들어온다
+  drawGoogle();
   document.getElementById('go').onclick = async () => {
     const id = document.getElementById('id').value, pw = document.getElementById('pw').value, err = document.getElementById('err');
     err.textContent = '';
@@ -426,13 +432,32 @@ function loginView(){
     try { const r = await rpc('rpg_login', {p_id: id, p_pw: pw});
       if (r.error) { err.textContent = r.error; return; }
       if (waitNick() && waitNick().toLowerCase() === id.trim().toLowerCase()) setWait('');   // 승인돼서 들어옴
-      // 다른 사람이 들어오면 앞사람의 못 보낸 할 일까지 지운다. 같은 사람이면 남겨 둔 것이 그대로 보내진다
-      const prev = ls.get('rpg_user', ''); if (prev && prev !== r.name) { try { window.Native && Native.wipeAll && Native.wipeAll(); } catch(e) {} }
-      ls.set('rpg_user', r.name || '');
-      setToken(r.token); load();
+      signedIn(r);
     } catch(e) { err.textContent = errMsg(e); }
   };
 }
+function signedIn(r){
+  // 다른 사람이 들어오면 앞사람의 못 보낸 할 일까지 지운다. 같은 사람이면 남겨 둔 것이 그대로 보내진다
+  const prev = ls.get('rpg_user', ''); if (prev && prev !== r.name) { try { window.Native && Native.wipeAll && Native.wipeAll(); } catch(e) {} }
+  ls.set('rpg_user', r.name || '');
+  GM = {}; setToken(r.token); load();
+}
+// ── 구글 로그인(2026-12-24 룡 「그냥 구글 로그인하도록」): 앱이 크롬 창을 열고, 돌아온 답을 onGoogle로 준다(relkit GoogleAuth) ──
+// 앱으로 돌아올 때마다 로그인 화면이 다시 그려지므로(resume) 안내 글은 GM에 두고 그때마다 그린다
+let GM = {};   // {msg, wait, old: 예전 아이디 칸 펼침, pick: 계정 고르기를 꼭 띄움}
+function drawGoogle(){
+  const b = document.getElementById('g_go'); if (!b) return;
+  b.disabled = !!GM.wait; document.getElementById('err').textContent = GM.msg || ''; showOld(!!GM.old);
+}
+window.showOld = on => { GM.old = on; document.getElementById('old_login').hidden = !on; document.getElementById('g_old').setAttribute('aria-expanded', String(on)); };
+window.googleGo = () => { GM.msg = ''; drawGoogle(); if (window.Native && Native.googleGo) Native.googleGo(!!GM.pick); };
+window.onGoogle = r => {
+  if (token()) return;   // 이미 들어와 있으면 그대로
+  if (r.token) { if (waitNick()) setWait(''); signedIn(r); return; }
+  GM = r.wait ? {wait: true, msg: '구글 로그인 확인 중…', old: GM.old, pick: GM.pick}
+    : {msg: r.error || '들어가지 못했어요. 다시 눌러 주세요.', old: GM.old || !!r.noGoogle, pick: true};
+  drawGoogle();
+};
 // 가입 신청한 닉네임(승인 기다림). 이 폰에만 둔다. 앱은 15분마다 확인해 승인·거절되면 알림을 띄운다(Native.setWait)
 const waitNick = () => ls.get('rpg_wait', '') || '';
 function setWait(n){ ls.set('rpg_wait', n || ''); try { window.Native && Native.setWait && Native.setWait(n || ''); } catch(e) {} }
