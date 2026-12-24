@@ -1,7 +1,7 @@
 # 라이프 RPG 앱 APK를 GitHub가 만든다(2026-11-11, 업무 기록·카톡 기록 앱과 같은 방식). 컴퓨터에 설치할 것 없음.
 # android/ 를 고쳐 올리면 자동으로, 또는 Actions 탭에서 「Run workflow」로 만든다.
 # 2026-11-15 룡: 건강 기록(life-room)·재정 기록(faith-budget)의 폰 기능 원본(healthkit·finkit)이 바뀌면 RPG 새 버전도 저절로.
-#   15분마다 그 두 폴더의 마지막 바뀜(커밋)을 보고, 지난번 RPG가 쓴 판(app/kits.json)과 다르면 만든다. 비밀값·토큰이 필요 없다.
+#   15분마다 그 두 폴더의 마지막 바뀜(커밋)을 보고, 지난번 RPG가 쓴 판(app/kits.json)과 다르면 만든다. 읽기 전용 열쇠(비밀값 KIT_*_KEY)로 본다.
 #   웹 화면(index.html)은 앱이 주소로 띄우므로 바뀌면 다시 만들 필요 없이 바로 보인다.
 name: android-apk
 
@@ -41,10 +41,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           KIT_WORK_KEY: ${{ secrets.KIT_WORK_KEY }}
           KIT_SPIRIT_KEY: ${{ secrets.KIT_SPIRIT_KEY }}
+          KIT_HEALTH_KEY: ${{ secrets.KIT_HEALTH_KEY }}
+          KIT_FIN_KEY: ${{ secrets.KIT_FIN_KEY }}
+          KIT_REL_KEY: ${{ secrets.KIT_REL_KEY }}
         run: |
-          H=$(gh api "repos/ggorotls-prog/life-room/commits?path=android/healthkit&per_page=1" -q '.[0].sha')
-          F=$(gh api "repos/ggorotls-prog/faith-budget/commits?path=android/finkit&per_page=1" -q '.[0].sha')
-          L=$(gh api "repos/ggorotls-prog/relation-record/commits?path=android/relkit&per_page=1" -q '.[0].sha')
+          # 비공개 저장소를 읽기 전용 열쇠(배포 키)로 받는다: kit <열쇠 값> <저장소> <둘 곳> <그 밖의 clone 옵션>
+          kit() { local k="$RUNNER_TEMP/kit.key" key="$1" repo="$2" dir="$3" rc=0; shift 3
+            if [ -z "$key" ]; then echo "GitHub Secrets에 $repo 읽기 전용 열쇠가 없어요"; return 1; fi
+            echo "$key" > "$k"; chmod 600 "$k"
+            GIT_SSH_COMMAND="ssh -i $k -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new" git clone -q --filter=blob:none "$@" "git@github.com:ggorotls-prog/$repo.git" "$dir" || rc=$?
+            rm -f "$k"; return $rc; }
+          # 건강·재정·관계 기록 저장소도 비공개로 바뀌므로 열쇠로 본다(2026-12-24)
+          H=""; kit "$KIT_HEALTH_KEY" life-room "$RUNNER_TEMP/h" --no-checkout && H=$(git -C "$RUNNER_TEMP/h" log -1 --format=%H origin/main -- android/healthkit)
+          F=""; kit "$KIT_FIN_KEY" faith-budget "$RUNNER_TEMP/f" --no-checkout && F=$(git -C "$RUNNER_TEMP/f" log -1 --format=%H origin/main -- android/finkit)
+          L=""; kit "$KIT_REL_KEY" relation-record "$RUNNER_TEMP/l" --no-checkout && L=$(git -C "$RUNNER_TEMP/l" log -1 --format=%H origin/main -- android/relkit)
           # 업무 기록 저장소(greenjui-calls)는 비공개라 읽기 전용 열쇠(배포 키)로 본다
           W=""
           if [ -n "$KIT_WORK_KEY" ]; then
@@ -103,11 +113,20 @@ jobs:
           KIT_SPIRIT_KEY: ${{ secrets.KIT_SPIRIT_KEY }}
           SPIRIT_REF: ${{ inputs.spirit_ref || 'main' }}
           REL_REF: ${{ inputs.rel_ref || 'main' }}
+          KIT_HEALTH_KEY: ${{ secrets.KIT_HEALTH_KEY }}
+          KIT_FIN_KEY: ${{ secrets.KIT_FIN_KEY }}
+          KIT_REL_KEY: ${{ secrets.KIT_REL_KEY }}
         run: |
-          echo "healthkit=$(gh api "repos/ggorotls-prog/life-room/commits?path=android/healthkit&per_page=1" -q '.[0].sha')" >> "$GITHUB_OUTPUT"
-          echo "finkit=$(gh api "repos/ggorotls-prog/faith-budget/commits?path=android/finkit&per_page=1" -q '.[0].sha')" >> "$GITHUB_OUTPUT"
-          git clone -q --depth 1 https://github.com/ggorotls-prog/life-room.git android/ext/life-room
-          git clone -q --depth 1 https://github.com/ggorotls-prog/faith-budget.git android/ext/faith-budget
+          # 비공개 저장소를 읽기 전용 열쇠(배포 키)로 받는다: kit <열쇠 값> <저장소> <둘 곳> <그 밖의 clone 옵션>
+          kit() { local k="$RUNNER_TEMP/kit.key" key="$1" repo="$2" dir="$3" rc=0; shift 3
+            if [ -z "$key" ]; then echo "GitHub Secrets에 $repo 읽기 전용 열쇠가 없어요"; return 1; fi
+            echo "$key" > "$k"; chmod 600 "$k"
+            GIT_SSH_COMMAND="ssh -i $k -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new" git clone -q --filter=blob:none "$@" "git@github.com:ggorotls-prog/$repo.git" "$dir" || rc=$?
+            rm -f "$k"; return $rc; }
+          kit "$KIT_HEALTH_KEY" life-room android/ext/life-room
+          kit "$KIT_FIN_KEY" faith-budget android/ext/faith-budget
+          echo "healthkit=$(git -C android/ext/life-room log -1 --format=%H -- android/healthkit)" >> "$GITHUB_OUTPUT"
+          echo "finkit=$(git -C android/ext/faith-budget log -1 --format=%H -- android/finkit)" >> "$GITHUB_OUTPUT"
           echo "건강 기록 원본: $(git -C android/ext/life-room rev-parse --short HEAD)"
           echo "재정 기록 원본: $(git -C android/ext/faith-budget rev-parse --short HEAD)"
           # 📋 업무 기록(greenjui-calls) workkit: 비공개라 읽기 전용 열쇠(배포 키, 비밀값 KIT_WORK_KEY)로 받는다. 없으면 멈춘다
@@ -124,8 +143,8 @@ jobs:
           rm -f "$RUNNER_TEMP/spirit.key"
           echo "spiritkit=$(git -C android/ext/personal-record log -1 --format=%H -- android/spiritkit)" >> "$GITHUB_OUTPUT"
           echo "영성 기록 원본: $SPIRIT_REF $(git -C android/ext/personal-record rev-parse --short HEAD)"
-          # 👥 관계 기록(relation-record, 공개) relkit
-          git clone -q --filter=blob:none -b "$REL_REF" https://github.com/ggorotls-prog/relation-record.git android/ext/relation-record
+          # 👥 관계 기록(relation-record) relkit: 읽기 전용 열쇠(비밀값 KIT_REL_KEY)
+          kit "$KIT_REL_KEY" relation-record android/ext/relation-record -b "$REL_REF"
           echo "relkit=$(git -C android/ext/relation-record log -1 --format=%H -- android/relkit)" >> "$GITHUB_OUTPUT"
           echo "관계 기록 원본: $REL_REF $(git -C android/ext/relation-record rev-parse --short HEAD)"
       - name: APK 만들기
