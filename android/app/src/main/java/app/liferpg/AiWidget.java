@@ -18,12 +18,13 @@ public class AiWidget extends AppWidgetProvider {
 
     @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) { draw(c); }
 
-    /** AI 줄을 끈 폰에서는 위젯 고르는 목록에서도 뺀다. 놓아 둔 위젯이 있으면 폰이 치우므로 로그아웃에서는 부르지 않는다 */
-    static void offer(Context c, boolean v) {
+    /** AI 줄을 끈 폰에서는 위젯 고르는 목록에서도 뺀다. 빼면 폰이 놓아 둔 위젯까지 치우므로, 설정에서 직접 끈 것(chosen)이 아니면 놓아 둔 위젯이 있는 동안 그대로 둔다(잠깐 다른 사람이 로그인한 때) */
+    static void offer(Context c, boolean v, boolean chosen) {
         try {
             PackageManager pm = c.getPackageManager();
             ComponentName me = new ComponentName(c, AiWidget.class);
             boolean on = pm.getComponentEnabledSetting(me) != PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
+            if (!v && !chosen && AppWidgetManager.getInstance(c).getAppWidgetIds(me).length > 0) return;
             if (on != v) pm.setComponentEnabledSetting(me, v ? PackageManager.COMPONENT_ENABLED_STATE_DEFAULT : PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
         } catch (Exception ignored) {}
     }

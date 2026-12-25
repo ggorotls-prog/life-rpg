@@ -27,6 +27,7 @@ public class MainActivity extends Activity {
     private android.widget.FrameLayout root;
     private View lockCover;
     private View lockHint;   // 「누르면 잠금 풀기」 글
+    private float tapX = Float.NaN, tapY;   // 잠금 판에서 마지막으로 누른 자리
     private volatile boolean lockMode;   // 웹 다리 줄(todoAdd·open)에서도 읽는다
     // 📱 한 번에 켜기(Perms): 아직 열어 볼 것들 · 지금 설정 화면에 가 있는 것
     private final java.util.ArrayList<String> permQueue = new java.util.ArrayList<>();
@@ -138,7 +139,7 @@ public class MainActivity extends Activity {
     private void take(Intent i) {
         String code = app.recordkit.rel.GoogleAuth.code(this, i);
         if (code != null) { googleBack(code); return; }
-        if (i != null && i.getBooleanExtra(LockFront.EXTRA, false)) { syncLock(); return; }
+        if (i != null && i.getBooleanExtra(LockFront.EXTRA, false)) { dropTap(); syncLock(); return; }
         if (i == null || i.getStringExtra(EXTRA_OPEN) == null) return;
         // 2026-11-18: 바로 열지 않고 화면(openFrom)에 넘긴다. 화면이 로그인·동의·연 기록인지 본 뒤에 연다
         // (home = 건강 기록 화면, wallet = 지갑 빠른 기록, ledger = 재정 기록 화면, work = 업무 기록 화면, rel = 관계 기록 화면,
@@ -172,6 +173,8 @@ public class MainActivity extends Activity {
             @Override
             public boolean dispatchTouchEvent(android.view.MotionEvent e) {
                 if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
+                    tapX = e.getX();
+                    tapY = e.getY();
                     if (inHole(e.getX() + getLeft(), e.getY() + getTop())) {
                         // 2026-12-20 룡 「급히 적기는 잠금 안 풀어도 되도록」: 구멍(급히 적기 칸)을 누를 때만 자판 입력을 연다
                         if (web != null && !web.isFocusable()) { web.setFocusable(true); web.setFocusableInTouchMode(true); }
@@ -198,15 +201,37 @@ public class MainActivity extends Activity {
         cover.setClickable(true);
         cover.setFocusable(true);
         cover.setOnClickListener(v -> {
+            noteTap();
             android.app.KeyguardManager k = getSystemService(android.app.KeyguardManager.class);
             if (k == null || !k.isKeyguardLocked()) { exitLock(); return; }
             k.requestDismissKeyguard(this, new android.app.KeyguardManager.KeyguardDismissCallback() {
                 @Override public void onDismissSucceeded() { exitLock(); }
+                @Override public void onDismissCancelled() { dropTap(); }
+                @Override public void onDismissError() { dropTap(); }
             });
         });
         lockCover = cover;
         root.addView(cover, new android.widget.FrameLayout.LayoutParams(-1, -1));
         try { registerReceiver(unlocked, new android.content.IntentFilter(Intent.ACTION_USER_PRESENT)); } catch (Exception ignored) {}
+    }
+
+    // 잠금 위에서 버튼을 누르고 풀면 그 버튼이 열린다(2026-12-26 룡 「코드눌러서 해제하면 코드뜨도록」).
+    // 누른 자리를 화면(lockTap)에 넘기면, 화면이 그 자리의 버튼을 기억했다가 풀린 뒤에 누른다. 「누르면 잠금 풀기」 글을 누른 것은 풀기만
+    private void noteTap() {
+        float x = tapX, y = tapY;
+        tapX = Float.NaN;   // 화면 읽어 주기로 누른 것은 자리가 없다 → 풀기만
+        if (web == null || !loaded || web.getWidth() == 0) return;
+        boolean hint = lockHint != null && x >= lockHint.getLeft() && x <= lockHint.getRight() && y >= lockHint.getTop() && y <= lockHint.getBottom();
+        if (Float.isNaN(x) || hint) { dropTap(); return; }
+        double w = web.getWidth();
+        web.evaluateJavascript("window.lockTap ? lockTap(" + (x - web.getLeft()) / w + "," + (y - web.getTop()) / w + ") : ''", v -> {
+            if (v != null && v.length() > 2) Diag.log(this, "잠금 위에서 버튼 누름 " + v);
+        });
+    }
+
+    // 안 풀고 그만두었거나 화면이 꺼지면 버린다: 나중에 풀 때 예전에 누른 것이 열리지 않게
+    private void dropTap() {
+        if (loaded) js("window.onNative && onNative('nogo')");
     }
 
     // 「누르면 잠금 풀기」 글은 건물 버튼 줄의 이름 위 틈에 놓는다. AI 줄이 있으면 그 줄(54)만큼 올린다(2026-12-25: 아이콘을 가렸다)
@@ -337,6 +362,7 @@ public class MainActivity extends Activity {
         // 마을이 떠 있는 채로 화면이 꺼질 때(2026-11-30 룡 「켜져 있으면 잠금화면 앞에 안 나온다」): 이미 맨 위라 LockFront의 다시 띄우기가
         // 잠금화면을 걷지 못했다(추정). 꺼지는 이 순간에 「잠금 위에 보이기」를 바로 켠다. 자는 중·접힘 조건은 LockFront.show와 같다
         PowerManager pm = getSystemService(PowerManager.class);
+        if (lockMode && pm != null && !pm.isInteractive()) dropTap();
         if (!lockMode && LockFront.on(this) && LockFront.allowed(this) && pm != null && !pm.isInteractive()
                 && !LockService.isLocked(this) && !LockFront.folded() && !inCall()) {
             Diag.log(this, "MainActivity 떠 있는 채 화면 꺼짐 → 잠금 위에 보이기");
@@ -696,7 +722,7 @@ public class MainActivity extends Activity {
 
         // 맨 아래 AI 줄(2026-12-25 룡): 아이콘 · 열기(잠금 위에서는 안 연다) · 듀엣 숫자(-1 = 알림 읽기 꺼짐, -2 = 아직 못 셈)
         @JavascriptInterface public String aiIcon(String key) { return AiApps.icon(getApplicationContext(), key); }
-        @JavascriptInterface public void aiShow(boolean v) { AiApps.show(getApplicationContext(), v); runOnUiThread(MainActivity.this::placeHint); }
+        @JavascriptInterface public void aiShow(boolean v, boolean chosen) { AiApps.show(getApplicationContext(), v, chosen); runOnUiThread(MainActivity.this::placeHint); }
         @JavascriptInterface public int duetCount() { return AiApps.duet(getApplicationContext()); }
         @JavascriptInterface public void aiOpen(String key) {
             runOnUiThread(() -> { if (!lockMode && !AiApps.open(MainActivity.this, key)) js("toast('앱을 열지 못했어요')"); });

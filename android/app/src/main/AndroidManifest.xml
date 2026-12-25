@@ -173,7 +173,7 @@
             android:windowSoftInputMode="adjustResize"
             android:theme="@style/FinQuick" />
 
-        <!-- 홈 화면 AI 위젯(GPT · 코드 · 피클 · 듀엣, 2026-12-25). Open = 누르면 잠깐 거쳐 가는 안 보이는 화면 -->
+        <!-- 홈 화면 AI 위젯(GPT · 코드 · 피클 · 듀엣, 2026-12-25). 칸을 누르면 그 앱을 바로 연다 -->
         <receiver android:name=".AiWidget" android:exported="false" android:label="AI 바로 열기">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />

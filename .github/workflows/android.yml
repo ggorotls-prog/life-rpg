@@ -617,7 +617,8 @@ jobs:
           # 주인이 아니면 줄도 없고 세지도 않는다
           ROWED=0; js "ME={owner:false,packs:{}}; aiRow()" >/dev/null; adb logcat -c; duet --ei n 4
           ok '주인이 아니면 안 셈' "$(js "aiRow()+'|'+Native.duetCount()")$(adb logcat -d -s LifeRpgDuet | grep -c 'count 4')" '|00'
-          ok '주인이 아니면 위젯도 고르는 목록에 없음' "$(inlist)" 0
+          ok '다른 사람이 로그인해도 놓아 둔 위젯은 남음' "$(inlist)" 1
+          adb uninstall x.host >/dev/null; sleep 3; js "aiRow()" >/dev/null; ok '놓아 둔 위젯이 없으면 고르는 목록에서도 빠짐' "$(inlist)" 0
           CNT="(()=>{const d=document.createElement('div');d.innerHTML=aiRow();return d.querySelectorAll('.aib').length})()"
           ok '주인이 아니어도 켜면 나옴(줄 · 목록)' "$(js "ls.set(AION,'on');$CNT") $(inlist)" '4 1'
           ok '주인도 끄면 없어짐(줄 · 목록)' "$(js "ME={owner:true,packs:{}};ls.set(AION,'off');$CNT") $(inlist)" '0 0'
@@ -626,8 +627,9 @@ jobs:
           # 잠금화면 앞: 「누르면 잠금 풀기」 글이 건물 아이콘을 가리지 않나
           adb shell cmd notification disallow_listener $P/app.recordkit.fin.FinNotice; adb shell appops set $P SYSTEM_ALERT_WINDOW allow; adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity --ez lock_front_on true >/dev/null; sleep 8; js "$ROW" >/dev/null
           note() { adb shell cmd notification list | grep -c "|$P|41|"; }; svc() { adb shell dumpsys activity services $P/.LockFront | grep -c -m1 "isForeground=true"; }
+          for i in $(seq 15); do [ "$(note)" = 1 ] && break; sleep 2; done   # 폰은 지켜보기 알림을 10초쯤 늦게 띄운다
           ok '견줌: 알림 읽기가 꺼진 폰에서는 지켜보기 알림이 보임' "$(svc) $(note)" '1 1'; adb shell cmd notification allow_listener $P/app.recordkit.fin.FinNotice
-          for i in 1 2 3 4; do sleep 5; [ "$(note)" = 0 ] || echo "   $((i*5))초: 보임"; done; ok '잠금 앞 지켜보기는 돌고 알림은 안 보임' "$(svc) $(note)" '1 0'
+          for i in 1 2 3 4; do sleep 5; [ "$(note)" = 0 ] || echo "   $((i*5))초: 보임"; done; ok '잠금 앞 지켜보기는 돌고 알림은 안 보임' "$(svc) $(note)" '1 0'; adb shell dumpsys notification | sed -n '/[Ss]nooz/,$p' | grep -m2 "$P|41|" | cut -c1-160
           adb install -r app-debug.apk >/dev/null; sleep 20; ok '새 판을 깐 뒤에도' "$(svc) $(note)" '1 0'
           adb shell setprop debug.rb 1; adb shell svc power reboot; for i in $(seq 90); do sleep 2; [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")$(adb shell getprop debug.rb 2>/dev/null | tr -d "\r")" = 1 ] && break; done; sleep 45   # 표시(debug.rb)는 정말 다시 켜졌을 때만 사라진다
           ok '폰을 다시 켠 뒤에도' "$(adb shell getprop debug.rb | tr -d "\r")$(svc) $(note)" '1 0'
@@ -649,6 +651,29 @@ jobs:
           good = (lo >= ih or hi <= il) and lo >= ai
           print('✅' if good else '❌', f'잠금 풀기 글 자리(바닥에서 {lo:.0f}~{hi:.0f}) · 건물 아이콘 {il}~{ih} · AI 줄 위 {ai}'); sys.exit(0 if good else 1)
           PY
+          # 잠금 위에서 버튼을 누르고 풀면 그 버튼이 열리나(2026-12-26 룡 「코드눌러서 해제하면 코드뜨도록」)
+          BOT=$(python3 -c "import re;print(max(int(v) for v in re.findall(r'package=\"app.liferpg\"[^>]*bounds=\"\[\d+,\d+\]\[\d+,(\d+)\]\"',open('l.xml',encoding='utf-8').read())))")
+          lt() { set -- $(js "(()=>{const r=document.querySelectorAll('$1')[$2].getBoundingClientRect();return [(r.left+r.right)/2,innerHeight-(r.top+r.bottom)/2].map(v=>Math.round(v*devicePixelRatio)).join(' ')})()"); adb shell input tap $1 $((BOT - $2)); sleep 3; }
+          pin() { adb shell input text 1234; sleep 1; adb shell input keyevent KEYCODE_ENTER; sleep 5; }
+          nopin() { adb shell input keyevent KEYCODE_WAKEUP; sleep 1; adb shell locksettings clear --old 1234 >/dev/null; sleep 1; adb shell wm dismiss-keyguard; sleep 4; }   # 버튼을 안 누르고 푼 것(지문처럼)
+          lt .aib 1; adb exec-out screencap -p > shot-ai-pin.png || true; pin; ok '잠금 위에서 코드를 누르고 풀면 코드가 뜸' "$(top)" com.anthropic.claude/x.Main
+          lk; keep; lt .aib 2; pin; ok '이어서 피클을 누르고 풀면 피클이 뜸' "$(top)" com.pickle.client/x.Main
+          lk; keep; js "window.HIT=0;document.querySelector('.dki').setAttribute('onclick','window.HIT++')" >/dev/null; lt .dki 0; pin; ok '건물 버튼도 풀면 그 버튼이 눌림' "$(top) $(js 'window.HIT')" "$P/.MainActivity 1"
+          lk; keep; adb shell input tap 160 200; sleep 3; pin; ok '빈 곳을 누르면 풀기만' "$(top) $(js 'window.HIT')" "$P/.MainActivity 1"
+          lk; keep; lt .aib 1; A=$(js "LOCKGO?1:0"); adb shell input keyevent KEYCODE_BACK; sleep 2; ok '누르고 그만두면 버림' "$A $(js "LOCKGO?1:0")" '1 0'
+          nopin; ok '그 뒤에 풀어도 안 열림' "$(top)" "$P/.MainActivity"
+          lk; keep; lt .aib 1; adb shell input keyevent KEYCODE_SLEEP; sleep 5; nopin; ok '누르고 화면이 꺼졌다가 풀어도 안 열림' "$(top)" "$P/.MainActivity"
+          adb logcat -d -s LockFront ActivityTaskManager | grep -i "blocked" | tail -3 | cut -c1-200
+          # 급히 적기: ＋를 안 누른 글이 남고, 적는 중에는 첫 화면을 다시 그리지 않나(2026-12-26)
+          adb shell settings put secure show_ime_with_hard_keyboard 1; front; ROWED=0
+          ok '첫 화면을 진짜로 그림' "$(js "ME={owner:true,packs:{}}; RES={charShown:1}; HOME={today:'2026-12-26',name:'시험',tasks:[]}; town(RES,HOME); document.querySelectorAll('#qIn').length")" 1
+          sleep 1; lt '#qIn' 0; adb shell input text hello; sleep 2; adb exec-out screencap -p > shot-ai-quick.png || true
+          ok '적는 중(자판 · 글)' "$(js "document.body.classList.contains('kb')+'|'+document.getElementById('qIn').value")" 'true|hello'
+          ok '적는 중에는 다시 그리지 않음' "$(js "window.Q0=document.getElementById('qIn'); town(RES,HOME); (Q0===document.getElementById('qIn'))+'|'+Q0.value")" 'true|hello'
+          [ "$(js "document.body.classList.contains('kb')")" = true ] && adb shell input keyevent KEYCODE_BACK; sleep 3
+          ok '자판을 내리면 다시 그리고 적던 글은 남음' "$(js "(Q0===document.getElementById('qIn'))+'|'+document.getElementById('qIn').value")" 'false|hello'
+          ok '＋를 누른 뒤에는 칸이 빔' "$(js "qAdd(); town(RES,HOME); document.getElementById('qIn').value+'|'+quickList()[0].t")" '|hello'
+          ok '일정 창에 적던 할 일도 남음' "$(js "ls.set('rpg_gate_skip_업무',true); EVREG.t={id:1,title:'시험 일정',begin:Date.now()+36e5,end:Date.now()+72e5}; openEv('t'); (()=>{const i=document.getElementById('evIn'); i.value='컵 챙기기'; i.dispatchEvent(new Event('input')); closeSheet(); openEv('t'); const v=document.getElementById('evIn').value; closeSheet(); return v})()")" '컵 챙기기'
           adb logcat -d -b crash > crash-ai.txt || true
           if grep -q "Process: $P" crash-ai.txt; then cat crash-ai.txt; BAD=1; fi
           exit $BAD

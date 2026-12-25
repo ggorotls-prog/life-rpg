@@ -997,9 +997,14 @@ let HOLE_RAF = 0;
 const reHole = () => { if (!HOLE_RAF) HOLE_RAF = requestAnimationFrame(() => { HOLE_RAF = 0; fitBubbles(); }); };
 // 자판 알아채기: 화면 높이가 가장 컸을 때보다 150px 넘게 줄면 자판이 올라온 것 → body.kb(아래 버튼 줄 숨김). 돌리면 다시 잰다(2026-12-20)
 let KB_H = 0;
+// 급히 적기를 적는 중(자판이 떠 있음)이면 첫 화면을 다시 그리지 않고 기다린다: 서버 답이 와도 적던 글자가 끊기지 않게(2026-12-26). 자판이 내려가거나 다른 곳을 누르면 그린다
+let TOWN_LATE = false;
+const qTyping = () => document.body.classList.contains('kb') && !!document.activeElement && document.activeElement.id === 'qIn';
+const townLate = () => setTimeout(() => { if (TOWN_LATE && RES && HOME) town(RES, HOME); }, 400);
+document.addEventListener('focusout', e => { if (e.target.id === 'qIn') townLate(); });
 const kbChk = () => { const h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
   if (h > KB_H) KB_H = h; const on = KB_H - h > 150;
-  if (document.body.classList.contains('kb') !== on) { document.body.classList.toggle('kb', on); reHole(); }
+  if (document.body.classList.contains('kb') !== on) { document.body.classList.toggle('kb', on); reHole(); if (!on) townLate(); }
   kbFit(on, h); };
 // 자판이 뜨면 첫 화면 높이를 줄어든 화면에 맞추고 맨 아래(급히 적기 칸)로 내린다 → 칸 위에 일정·할 일, 아래 빈 곳 없음
 const kbFit = (on, h) => { const hm = document.querySelector('#town .home2'); if (!hm) return;
@@ -1072,7 +1077,7 @@ window.qAdd = () => {
   const i = document.getElementById('qIn'), t = (i.value || '').trim();
   if (!t) { i.focus(); return; }
   const x = {id: Date.now().toString(36), t}, a = quickList(); a.unshift(x); ls.set(QK, a); qPush(x, '열림');
-  i.value = ''; drawQuick(); document.getElementById('qList').scrollTop = 0; i.focus();
+  i.value = ''; wipSet('quick', ''); drawQuick(); document.getElementById('qList').scrollTop = 0; i.focus();
 };
 // ○ = 했음(완료), 메뉴의 삭제 = 지움. 둘 다 5초 되돌리기(2026-12-20 룡 「기본창에선 할일체크만, 누르면 삭제·시간·할일보내기」)
 window.qDone = id => qDel(id, '완료');
@@ -1184,6 +1189,7 @@ window.openEv = k => {
     <div class="qin" style="margin-top:10px"><input id="evIn" placeholder="이 일정 할 일 더하기" enterkeyhint="done" onkeydown="if(event.key==='Enter')evAdd()"><b onclick="evAdd()">＋</b></div>` : ''}
     <div class="evfoot">${e.allDay ? '' : micBtn(e.id, e.begin, e.end, e.title)}${N.openEvent ? `<span onclick="Native.openEvent('${e.id}','${e.begin}','${e.end}')">📅 캘린더에서 보기</span>` : ''}</div>`);
   s._ev = e;   // 첫 화면을 다시 그려도 이 창의 일정은 그대로
+  wipBind(s.querySelector('#evIn'), 'ev:' + evKey(e));
   if (has('업무')) drawEvList();
 };
 const evCur = () => { const s = document.querySelector('.sheet'); return s && s._ev; };
@@ -1208,13 +1214,13 @@ window.evAdd = async () => {
   if (EVBUSY === key + '|' + t) return;   // 같은 일정·같은 글을 보내는 중일 때만 막는다(다른 일정 창의 ＋는 그대로 들어간다)
   EVBUSY = key + '|' + t; i.disabled = true;
   try {
-    if (EVDOUBT && EVDOUBT.k === key + '|' + t && await wentIn()) { EVDOUBT = null; i.value = ''; CHANGED = true; await drawEvList(); toast('이미 들어가 있어요 · ' + t); return; }
+    if (EVDOUBT && EVDOUBT.k === key + '|' + t && await wentIn()) { EVDOUBT = null; i.value = ''; wipSet('ev:' + key, ''); CHANGED = true; await drawEvList(); toast('이미 들어가 있어요 · ' + t); return; }
     const r = await rpc('rpg_event_add', {p_token: token(), p_key: key, p_title: t, p_due: due});
-    if (r && r.error) toast(r.error); else { EVDOUBT = null; i.value = ''; CHANGED = true; await drawEvList(); }
+    if (r && r.error) toast(r.error); else { EVDOUBT = null; i.value = ''; wipSet('ev:' + key, ''); CHANGED = true; await drawEvList(); }
   } catch (x) {
     EVDOUBT = {k: key + '|' + t, n: n0};
     let ok = false; try { ok = await wentIn(); } catch (z) {}
-    if (ok) { EVDOUBT = null; i.value = ''; CHANGED = true; await drawEvList(); toast('들어갔어요 · ' + t); }
+    if (ok) { EVDOUBT = null; i.value = ''; wipSet('ev:' + key, ''); CHANGED = true; await drawEvList(); toast('들어갔어요 · ' + t); }
     else toast('저장하지 못했어요. ' + errMsg(x));
   } finally { if (EVBUSY === key + '|' + t) EVBUSY = ''; i.disabled = false; if (i.isConnected) i.focus(); }
 };
@@ -1283,7 +1289,7 @@ function todayPeek(h){
     + (rows.length ? rows.map(r => line(r)).join('') : `<div class="evl"><span class="nm mute">오늘 할 일 없음</span></div>`)
     + (late.length ? `<div class="evl late" onclick="lateToggle()"><span class="tt">지남 ${late.length}</span><span class="nm">지난 할 일 ${LATE_OPEN ? '▲' : '▼'}</span></div>` + (LATE_OPEN ? late.map(r => line(r, true)).join('') : '') : '') + '</div>';
 }
-// 맨 아래 AI 줄(2026-12-25 룡 「듀엣도 그냥 듀엣 아이콘으로」): 폰에 깔린 진짜 아이콘. 룡에게만 보인다(다른 사람은 이 앱들을 안 쓴다)
+// 맨 아래 AI 줄(2026-12-25 룡 「듀엣도 그냥 듀엣 아이콘으로」): 폰에 깔린 진짜 아이콘
 const AI = [['gpt', 'GPT'], ['code', '코드'], ['pickle', '피클'], ['duet', '듀엣']], AI_IC = {};
 // AI 줄은 기본이 꺼짐, ⚙ 설정에서 켜면 나온다(2026-12-25 룡 「아내는 ai를 안써서 … 기본설정은 꺼져있고 키면 나오는걸로 내껀 켜둬」). 주인은 따로 끄지 않는 한 켜짐
 const AION = 'rpg_ai';
@@ -1292,7 +1298,7 @@ window.aiSet = v => { ls.set(AION, v ? 'on' : 'off'); town(RES, HOME); openSetti
 function aiRow(){
   const N = window.Native || {};
   if (!N.aiOpen || !ME) return '';
-  try { N.aiShow(aiOn()); } catch(e) {}   // 앱(자바)도 알게: 듀엣 세기 · 잠금 풀기 글 자리 · 홈 화면 위젯
+  try { N.aiShow(aiOn(), ls.get(AION, '') === 'off'); } catch(e) {}   // 앱(자바)도 알게: 듀엣 세기 · 잠금 풀기 글 자리 · 홈 화면 위젯
   if (!aiOn()) return '';
   return `<div class="ai">${AI.map(([k, name]) => { if (!AI_IC[k]) try { AI_IC[k] = N.aiIcon(k); } catch(e) {}
     return `<div class="aib" role="button" aria-label="${name} 열기" onclick="Native.aiOpen('${k}')"><span class="aii">${AI_IC[k] ? `<img src="${AI_IC[k]}" alt="">` : `<span class="no">${name[0]}</span>`}${k === 'duet' ? '<b class="n" id="duetN"></b>' : ''}</span><span>${name}${k === 'duet' ? '<small id="duetS"></small>' : ''}</span></div>`; }).join('')}</div>`;
@@ -1307,6 +1313,8 @@ function duetDraw(){
   s.onclick = c === -1 ? e => { e.stopPropagation(); Native.permOpen('finNotice'); } : null;
 }
 function town(res, h){
+  if (qTyping() && !PENDING) { TOWN_LATE = true; return; }
+  TOWN_LATE = false;
   loadPlans();
   const cl = Math.floor(res.charShown), cp = res.charShown - cl;
   const hh = h.health;
@@ -1348,6 +1356,7 @@ function town(res, h){
   </div>
   <div class="dock">${dock}${ai}</div>`;
   duetDraw();
+  wipBind(document.getElementById('qIn'), 'quick');   // ＋를 안 누른 글도 화면이 꺼지거나 다른 앱에 다녀와도 남게(2026-12-26)
   for (const [q, y] of keep) { const b = document.querySelector(q); if (b) b.scrollTop = y; }
   requestAnimationFrame(fitBubbles);
   fillEvCounts();
@@ -1962,13 +1971,21 @@ function openDiary(oldMode){
 // 잠금 위(2026-12-20 룡 「급히 적기는 잠금 안 풀어도」): 자판 입력은 급히 적기 칸 안에서만. 칸 밖(→ 포함)으로 옮겨 간 포커스는 바로 푼다(Tab 키로 다른 단추에 닿지 않게)
 let LOCKED = false;
 document.addEventListener('focusin', e => { const t = e.target; if (LOCKED && t && t.blur && (!t.closest('#qkBox') || t.closest('.qgo'))) t.blur(); });
+// 잠금 위에서 버튼을 누르고 풀면 그 버튼이 열린다(2026-12-26 룡 「코드눌러서 해제하면 코드뜨도록」). 아래 버튼 두 줄과 ☰만: 할 일 체크처럼 바뀌는 것·일정 글은 전처럼 잠금만 푼다(실수로 완료되지 않게)
+// x·y = 웹 화면 폭을 1로 본 자리. 안 풀고 그만두면('nogo') 버리고, 누른 지 1분이 지나면 열지 않는다
+let LOCKGO = null, GONE = 0;
+window.lockTap = (x, y) => { const e = document.elementFromPoint(x * innerWidth, y * innerWidth), b = e && e.closest('[onclick]');
+  LOCKGO = b && b.closest('#town .dock,#town .menu2') ? {b, at: Date.now()} : null; return LOCKGO ? b.getAttribute('onclick') : ''; };
+const lockGo = () => { const g = LOCKGO; if (LOCKED || !g) return; LOCKGO = null; if (Date.now() - g.at < 60000) g.b.click(); };
 window.onNative = ev => {
-  if (ev === 'unlock') { LOCKED = false; return; }
-  if (ev === 'gone') { PENDING = null; return; }   // 누르고 바로 나감: 불러온 뒤에 뒤에서 열리지 않게
+  if (ev === 'unlock') { LOCKED = false; setTimeout(lockGo, 200); return; }   // 조금 뒤에: 풀리는 사이 다시 잠김으로 바뀌면 열지 않는다
+  if (ev === 'nogo') { LOCKGO = null; return; }
+  if (ev === 'gone') { PENDING = null; GONE = Date.now(); return; }   // 누르고 바로 나감: 불러온 뒤에 뒤에서 열리지 않게
   // 잠금화면 위에 뜰 때: 열려 있던 창을 다 닫고 마을로(잠금을 안 푼 사람에게 적던 글·보고서가 보이지 않게)
   if (ev === 'lock') { LOCKED = true; document.querySelectorAll('.sheet,.ov,.doc').forEach(x => x.remove()); try { if (CUR !== 'town' && document.getElementById('nav').style.display !== 'none') tab('town'); } catch (e) {} requestAnimationFrame(fitBubbles); return; }
   if (ev === 'duet') { duetDraw(); return; }
-  if (ev === 'resume') { duetDraw(); load(); const ss = document.getElementById('setupSheet'); if (ss) setupView(ss.dataset.pack, window._gateGo); return; }
+  if (ev === 'resume') { if (GONE && Date.now() - GONE > 600000) window._gateGo = null;   // 설정에 갔다가 한참 뒤에 돌아오면 예전에 누른 건물을 열지 않는다(2026-12-26)
+    duetDraw(); load(); const ss = document.getElementById('setupSheet'); if (ss) setupView(ss.dataset.pack, window._gateGo); return; }
   // 한 번에 켜기가 끝남: 다시 그리고, 다 켜졌으면 알린다
   if (ev === 'perms') { const ss = document.getElementById('setupSheet'); const pk = ss ? ss.dataset.pack : '', go = window._gateGo;
     if (pk && go && !perms([pk]).some(p => !p.on && p.pack === pk)) { closeSheet(); window._gateGo = null; go(); return; }   // 그 기록 것이 다 켜졌으면 바로 연다
