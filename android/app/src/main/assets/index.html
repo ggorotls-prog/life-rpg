@@ -203,6 +203,11 @@ function rpc(fn, args){
       .then(r => r.text().then(t => done(r.status, t))).catch(() => done(0, ''));
   });
 }
+// 새 인자(extra)를 아직 모르는 서버면 옛 꼴로 한 번 더 보낸다(2026-12-24 점검: 앱·서버 올리는 차례와 상관없이 저장되게)
+async function rpcOpt(fn, args, extra){
+  try { return await rpc(fn, Object.assign({}, args, extra)); }
+  catch (e) { if (e && (e.status === 404 || (e.body && e.body.code === 'PGRST202'))) return rpc(fn, args); throw e; }
+}
 const token = () => window.Native ? Native.token() : (localStorage.getItem('rpg_token')||'');
 const setToken = t => window.Native ? Native.setToken(t) : localStorage.setItem('rpg_token', t);
 const ls = { get(k,d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
@@ -302,7 +307,7 @@ function radar(res){
     <polygon points="${shape}" fill="rgba(59,91,140,.18)" stroke="#3b5b8c" stroke-width="2"/>${labels}</svg>`;
 }
 
-let RES = null;
+let RES = null, DAYS = null;
 function render(res, data){
   RES = res;
   const cl = Math.floor(res.charShown), cp = res.charShown - cl;
@@ -366,13 +371,19 @@ function levelUps(res, cl){
 }
 
 async function load(){
-  if (!token()) { if (document.getElementById('sg_go')) return; return loginView(); }   // 가입 중(처리방침 보고 돌아옴)이면 적던 것 그대로
+  // 열쇠가 비어 있음: 앱(자바)은 「로그인 풀림」 답을 받는 순간 열쇠부터 비운다(MainActivity·Daily). 그래서 여기서도 접어 둔다(직접 로그아웃이면 이미 다 지워져 접을 것이 없다)
+  if (!token()) { if (document.getElementById('sg_go')) return; return loginView(true); }   // 가입 중(처리방침 보고 돌아옴)이면 적던 것 그대로
 
   try {
-    const [data, home, gd, me] = await Promise.all([rpc('rpg_days', {p_token: token()}), rpc('rpg_home', {p_token: token()}),
+    // 날짜 기록(rpg_days)은 2026-12-15부터 첫 화면에 쓰지 않는다(레벨·상태창을 뺌). 이것만 실패하면(시간 초과·끊김) 첫 화면은 그대로 띄운다(2026-12-24 점검). 로그인 풀림은 전처럼 로그인 화면으로
+    let daysOk = true;
+    const isAuth = e => e && e.body && (e.body.message === 'auth' || e.body === 'auth');
+    let [data, home, gd, me] = await Promise.all([rpc('rpg_days', {p_token: token()}).catch(e => { if (isAuth(e)) throw e; daysOk = false; return null; }), rpc('rpg_home', {p_token: token()}),
       Promise.resolve(null),   // 성별(rpg_gender)은 더 묻지 않는다(2026-12-15)
       rpc('rpg_me', {p_token: token()}).catch(() => null)]);
     const before = RES ? RES.totalXp : null;
+    if (!data || !Array.isArray(data.rows)) daysOk = false;
+    if (daysOk) DAYS = data; else data = DAYS || {name: home.name, today: home.today, peaks: {}, rows: []};   // 못 받았으면 앞에 받은 것, 그것도 없으면 빈 것
     if (me && !me.error) { ME = me; qFill(me.name); }   // 계산 전에: 연 기록만 계산에 넣는다
     const res = compute(data), peaks = applyPeaks(res, data.peaks);
     HOME = home; if (gd && !gd.failed) GENDER = gd.gender || null;
@@ -382,7 +393,7 @@ async function load(){
     // 「✓ 기록됨」 튀어오르는 글은 뺐다(2026-12-15 룡 「RPG 요소 모두 빼기」)
     // 2026-12-07 룡 「응」: 저장 실패를 말없이 넘기지 않는다. 앱을 켠 동안 한 번만, 앞 알림이 사라진 뒤에
     const peakFail = () => { if (window._peakFailShown) return; window._peakFailShown = true; };   // 레벨을 화면에서 뺐으므로(2026-12-15) 저장 실패 알림도 띄우지 않는다
-    rpc('rpg_save_peaks', {p_token: token(), p_peaks: peaks}).then(r => { if (r && r.error) peakFail(); }).catch(peakFail);
+    if (daysOk) rpc('rpg_save_peaks', {p_token: token(), p_peaks: peaks}).then(r => { if (r && r.error) peakFail(); }).catch(peakFail);   // 못 받은 날은 최고 기록을 서버에 쓰지 않는다
     // 성별이 비었으면 앱을 켠 뒤 한 번만, 열린 창이 없을 때 묻는다(쓰던 창을 덮지 않게)
     // 기존 사용자: 동의 창을 먼저(쓸 기록 고르기 + 동의, 2026-11-16 법무사 「이미 쓰는 사람도 같은 동의」)
     if (ME && ME.need_consent && !ME.owner && !document.querySelector('.sheet')) { consentView(); return; }
@@ -397,14 +408,14 @@ async function load(){
     if (!ls.get('rpg_setup_seen', false) && !document.querySelector('.sheet')) setupView();
     else if (!document.querySelector('.sheet')) permDrop();
   } catch(e) {
-    if (e && e.body && (e.body.message === 'auth' || e.body === 'auth')) { setToken(''); return loginView(); }
+    if (e && e.body && (e.body.message === 'auth' || e.body === 'auth')) { return loginView(true); }   // 로그인이 풀림(만료·비밀번호 바꿈): 못 올린 급히 적기·쓰던 일기는 같은 사람이 다시 들어올 때까지 둔다
     if (!RES) document.getElementById('app').innerHTML = `<div class="card">불러오지 못했어요.<br>${esc(errMsg(e))}<br><br><button onclick="load()">다시</button></div>`;
     else toast('새로 못 불러왔어요. 아래로 당겨 다시 해 주세요');
   }
 }
 
-function loginView(){
-  wipeMe();   // 로그인 화면 = 아무도 안 들어온 상태: 앞사람 것은 남기지 않는다(2026-11-18)
+function loginView(keep){
+  wipeMe(keep === true);   // 로그인 화면 = 아무도 안 들어온 상태: 앞사람 것은 남기지 않는다(2026-11-18). keep = 로그인이 저절로 풀린 때(아래 wipeMe)
   document.getElementById('nav').style.display = 'none';
   document.getElementById('town').innerHTML = '';
   fitBubbles();   // 잠금 판 구멍도 없앤다
@@ -440,6 +451,7 @@ function signedIn(r){
   // 다른 사람이 들어오면 앞사람의 못 보낸 할 일까지 지운다. 같은 사람이면 남겨 둔 것이 그대로 보내진다
   const prev = ls.get('rpg_user', ''); if (prev && prev !== r.name) { try { window.Native && Native.wipeAll && Native.wipeAll(); } catch(e) {} }
   ls.set('rpg_user', r.name || '');
+  keepBack(r.name || '');   // 로그인이 풀리기 전에 같은 사람이 적어 둔 급히 적기·쓰던 일기를 되돌린다(다른 사람이면 버린다). 아이디·구글 로그인 모두 여기를 지난다
   GM = {}; setToken(r.token); load();
 }
 // ── 구글 로그인(2026-12-24 룡 「그냥 구글 로그인하도록」): 앱이 크롬 창을 열고, 돌아온 답을 onGoogle로 준다(relkit GoogleAuth) ──
@@ -469,15 +481,27 @@ async function checkWait(){
   else if (r.status === 'none') { b.innerHTML = '신청이 승인되지 않았거나 지워졌어요. 궁금하면 초대한 사람(관리자)에게 물어봐 주세요.'; setWait(''); }   // 거절하면 신청 줄을 바로 지워서 'none'이 온다(2026-11-18)
 }
 
-window.logout = () => { const t = token(); rpc('rpg_logout', {p_token: t}).catch(() => {}); loginView(); };
+window.logout = () => { const t = token(); rpc('rpg_logout', {p_token: t}).catch(() => {}); loginView(); keepDrop(); };
 // 로그아웃·탈퇴·로그인 풀림(2026-11-18): 그 사람 것을 모두 지운다 — 화면 변수, 이 폰에 둔 것, 위젯 요약, 앱 안 다른 기록 화면의 로그인.
 // 남기는 것: 가입 승인 기다리는 닉네임(rpg_wait)·적던 가입 신청(rpg_signup_draft) = 로그인 전 상태, 「켜야 할 것」을 봤는지(rpg_setup_seen) = 이 폰 설정
-function wipeMe(){
+// 2026-12-24 점검: 로그인이 저절로 풀린 때(만료·비밀번호 바꿈)는 못 올린 급히 적기와 쓰던 일기를 따로 접어 둔다(KEEP). 화면에는 안 보이고,
+// 같은 사람이 다시 들어오면 되돌리고(keepBack) 다른 사람이 들어오거나 직접 로그아웃·탈퇴하면 버린다(keepDrop). 직접 로그아웃은 전처럼 모두 지운다
+const KEEP = 'rpg_quick_keep';
+const keepDrop = () => { try { localStorage.removeItem(KEEP); } catch(e) {} };
+function keepBack(name){ const k = ls.get(KEEP, null); keepDrop(); if (!k || !name || k.u !== name) return;
+  if (Array.isArray(k.quick) && k.quick.length) ls.set('rpg_quick', k.quick);
+  if (Array.isArray(k.q) && k.q.length) ls.set('rpg_quick_q', k.q);
+  if (k.draft) ls.set('rpg_diary_draft', k.draft);
+  if (k.draftOld) ls.set('rpg_diary_draft_old', k.draftOld);
+  ls.set('rpg_quick_mig', true); }
+function wipeMe(keep){
+  if (keep) { const u = ls.get('rpg_user', ''), quick = ls.get('rpg_quick', []), q = ls.get('rpg_quick_q', []), draft = ls.get('rpg_diary_draft', null), draftOld = ls.get('rpg_diary_draft_old', null);
+    if (u && (quick.length || q.length || draft || draftOld)) ls.set(KEEP, {u, quick, q, draft, draftOld}); }
   READ.clear();   // 읽은 약관 기억도 사람마다 새로(2026-11-20 프로그래머)
   setToken('');
-  ME = null; HOME = null; RES = null; GENDER = null; ASKED = false; PENDING = null; CHANGED = false; LOOSE_OPEN = false; CUR = 'town';
+  ME = null; HOME = null; RES = null; DAYS = null; GENDER = null; ASKED = false; PENDING = null; CHANGED = false; LOOSE_OPEN = false; CUR = 'town';
   SP = null; BREAD = null; BOPEN = null; BROUNDS = 0; BSTART = null; BDONE = []; BAPP = new Set(); BAPPTODAY = 0; clearInterval(PTIMER);
-  for (const k of ['rpg_last','rpg_seen','rpg_tab','rpg_bopen','rpg_pray_start','rpg_fw_kind','rpg_quick','rpg_quick_q','rpg_quick_old','rpg_quick_mig']) { try { localStorage.removeItem(k); } catch(e) {} }
+  for (const k of ['rpg_last','rpg_seen','rpg_tab','rpg_bopen','rpg_pray_start','rpg_fw_kind','rpg_quick','rpg_quick_q','rpg_quick_old','rpg_quick_mig','rpg_diary_draft','rpg_diary_draft_old']) { try { localStorage.removeItem(k); } catch(e) {} }
   document.querySelectorAll('.sheet,.ov,.doc').forEach(x => x.remove());
   try { window.Native && Native.wipe && Native.wipe(); } catch(e) {}
 }
@@ -726,7 +750,7 @@ window.pwView = () => {
     if (v('pw1') !== v('pw2')) { err.textContent = '새 비밀번호 두 칸이 달라요'; return; }
     try { const r = await rpc('rpg_change_password', {p_token: token(), p_current: v('pw0'), p_next: v('pw1')});
       if (r.error) { err.textContent = r.error; return; }
-      document.querySelectorAll('.sheet').forEach(x => x.remove()); setToken(''); loginView(); toast('바꿨어요. 새 비밀번호로 들어가 주세요');
+      document.querySelectorAll('.sheet').forEach(x => x.remove()); loginView(true); toast('바꿨어요. 새 비밀번호로 들어가 주세요');   // 같은 사람이 곧 다시 들어온다: 급히 적기를 둔다
     } catch(e) { err.textContent = errMsg(e); }
   };
 };
@@ -825,7 +849,7 @@ window.leaveAsk = () => {
 };
 window.leaveGo = async () => {
   try { const r = await rpc('rpg_leave', {p_token: token()}); if (r.error) return toast(r.error);
-    document.querySelectorAll('.sheet').forEach(x => x.remove()); setToken(''); ME = null; loginView(); try { window.Native && Native.wipeAll && Native.wipeAll(); } catch(e) {} ls.set('rpg_user', ''); toast('탈퇴했어요'); } catch(e) { toast(errMsg(e)); }
+    document.querySelectorAll('.sheet').forEach(x => x.remove()); setToken(''); ME = null; loginView(); keepDrop(); try { window.Native && Native.wipeAll && Native.wipeAll(); } catch(e) {} ls.set('rpg_user', ''); toast('탈퇴했어요'); } catch(e) { toast(errMsg(e)); }
 };
 
 // 4) 주인(룡): 📮 신청 — 가입·확장팩 승인
@@ -1070,13 +1094,13 @@ window.qToTask = id => {
   const y = s.querySelector('#yes');
   y.onclick = async () => {
     y.disabled = true;   // 두 번 눌러 두 개 생기지 않게
-    await qPull(true);   // 하루 마무리가 이미 옮겼으면 또 만들지 않는다(점검 🟡)
-    if (!quickList().some(q => q.id === id)) { closeSheet(); toast('하루 마무리에서 이미 정리했어요'); return; }
-    try { const r = await rpc('rpg_task_add', {p_token: token(), p_title: x.t, p_no_due: true})   /* 2026-12-19 룡 「적어뒀다가 그냥 할일로 넣어야 하는 경우… 날짜 없이」 */;
+    if (!y.dataset.doubt) await qPull(true);   // 하루 마무리가 이미 옮겼으면 또 만들지 않는다(점검 🟡). 답이 끊긴 뒤에는 서버가 알아본다
+    if (!y.dataset.doubt && !quickList().some(q => q.id === id)) { closeSheet(); toast('하루 마무리에서 이미 정리했어요'); return; }   // 답이 끊긴 뒤 다시 누른 것이면 서버에 다시 보낸다(서버가 같은 줄인지 알아본다)
+    try { const r = await rpcOpt('rpg_task_add', {p_token: token(), p_title: x.t, p_no_due: true}, {p_quick: id})   /* 2026-12-19 룡 「적어뒀다가 그냥 할일로 넣어야 하는 경우… 날짜 없이」 */;
       if (r && r.error) { toast(r.error); y.disabled = false; return; }
       qPush(x, '할 일로 옮김', r && r.id); ls.set(QK, quickList().filter(q => q.id !== id));   // 들어간 뒤 바로 지운다(다시 불러오기가 실패해도 두 번 안 옮기게)
       CHANGED = true; closeSheet(); toast('할 일로 옮겼어요 · 날짜 없음');
-    } catch (e) { toast('저장하지 못했어요. ' + errMsg(e)); y.disabled = false; }
+    } catch (e) { toast('저장하지 못했어요. ' + errMsg(e)); y.disabled = false; y.dataset.doubt = 1; }   // 답만 끊긴 것일 수 있다: 다시 누르면 서버가 같은 줄인지 알아본다
   };
 };
 // 🕒: 날짜·시간을 골라 그 시간의 할 일로 넣는다(2026-12-20 룡 「급히적고 시간아이콘 누르면 시간추가가능하도록」). 그날 오늘 할 일에 🔔 시간으로 뜬다
@@ -1096,13 +1120,13 @@ window.qToTime = id => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(dv) || !/^\d{2}:\d{2}$/.test(tv)) { toast('날짜와 시간을 골라 주세요'); return; }
     if (Date.parse(dv + 'T' + tv + ':00+09:00') < Date.now() && !y.dataset.ok) { y.dataset.ok = 1; y.textContent = '지난 시간 · 그래도 넣기'; return; }   // 지난 시각이면 한 번 더 누르게(점검 🟡)
     y.disabled = true;   // 두 번 눌러 두 개 생기지 않게
-    await qPull(true);   // 하루 마무리가 이미 옮겼으면 또 만들지 않는다
-    if (!quickList().some(q => q.id === id)) { closeSheet(); toast('하루 마무리에서 이미 정리했어요'); return; }
-    try { const r = await rpc('rpg_task_add', {p_token: token(), p_title: x.t, p_remind: dv + 'T' + tv + ':00+09:00'});
+    if (!y.dataset.doubt) await qPull(true);   // 하루 마무리가 이미 옮겼으면 또 만들지 않는다
+    if (!y.dataset.doubt && !quickList().some(q => q.id === id)) { closeSheet(); toast('하루 마무리에서 이미 정리했어요'); return; }   // 답이 끊긴 뒤 다시 누른 것이면 서버에 다시 보낸다(서버가 같은 줄이면 시간을 지금 고른 것으로 맞춘다)
+    try { const r = await rpcOpt('rpg_task_add', {p_token: token(), p_title: x.t, p_remind: dv + 'T' + tv + ':00+09:00'}, {p_quick: id});
       if (r && r.error) { toast(r.error); y.disabled = false; return; }
       qPush(x, '할 일로 옮김', r && r.id); ls.set(QK, quickList().filter(q => q.id !== id));
       CHANGED = true; closeSheet(); toast('할 일로 넣었어요 · ' + md(dv) + ' ' + tv);
-    } catch (e) { toast('저장하지 못했어요. ' + errMsg(e)); y.disabled = false; }
+    } catch (e) { toast('저장하지 못했어요. ' + errMsg(e)); y.disabled = false; y.dataset.doubt = 1; }
   };
 };
 function quickRows(){
@@ -1157,15 +1181,26 @@ async function drawEvList(){
     <div class="tx"><span class="${it.done ? 'dn' : ''}">${esc(it.title)}</span><div class="memo${it.memo ? '' : ' add'}" onclick="evMemo(${i})">${it.memo ? esc(it.memo) : '＋ 메모'}</div></div><b class="evx" onclick="evUnlink(${i})" aria-label="일정에서 떼기" style="font-size:12px">떼기</b><b class="evx" onclick="evDel(${i}, this)" aria-label="지우기">✕</b></div>`).join('')
     : `<div class="small mute">아직 할 일이 없어요. 까먹으면 안 되는 것을 아래에 적어 두세요.</div>`;
 }
+// 2026-12-24 점검: ＋를 빠르게 두 번 누르거나 답이 끊겨 다시 눌러도 한 줄만. 답을 못 받으면 목록을 다시 받아 들어갔는지 보고, 들어갔으면 칸을 비운다
+let EVBUSY = '', EVDOUBT = null;
 window.evAdd = async () => {
   const e = evCur(), i = document.getElementById('evIn'), t = (i && i.value || '').trim(); if (!e || !i) return;
   if (!t) { i.focus(); return; }
   const due = kday(e.begin) > HOME.today ? kday(e.begin) : HOME.today;   // 마감 = 일정 날짜(이미 시작한 일정이면 오늘)
-  i.disabled = true;
-  try { const r = await rpc('rpg_event_add', {p_token: token(), p_key: evKey(e), p_title: t, p_due: due});
-    if (r && r.error) toast(r.error); else { i.value = ''; CHANGED = true; await drawEvList(); }
-  } catch (x) { toast('저장하지 못했어요. ' + errMsg(x)); }
-  i.disabled = false; i.focus();
+  const key = evKey(e), same = a => (a || []).filter(x => x.title === t.slice(0, 300) && !x.done).length, n0 = EVDOUBT && EVDOUBT.k === key + '|' + t ? EVDOUBT.n : same(EVITEMS);
+  const wentIn = async () => { const a = await rpc('rpg_event_list', {p_token: token(), p_key: key}) || []; return same(a) > n0; };
+  if (EVBUSY === key + '|' + t) return;   // 같은 일정·같은 글을 보내는 중일 때만 막는다(다른 일정 창의 ＋는 그대로 들어간다)
+  EVBUSY = key + '|' + t; i.disabled = true;
+  try {
+    if (EVDOUBT && EVDOUBT.k === key + '|' + t && await wentIn()) { EVDOUBT = null; i.value = ''; CHANGED = true; await drawEvList(); toast('이미 들어가 있어요 · ' + t); return; }
+    const r = await rpc('rpg_event_add', {p_token: token(), p_key: key, p_title: t, p_due: due});
+    if (r && r.error) toast(r.error); else { EVDOUBT = null; i.value = ''; CHANGED = true; await drawEvList(); }
+  } catch (x) {
+    EVDOUBT = {k: key + '|' + t, n: n0};
+    let ok = false; try { ok = await wentIn(); } catch (z) {}
+    if (ok) { EVDOUBT = null; i.value = ''; CHANGED = true; await drawEvList(); toast('들어갔어요 · ' + t); }
+    else toast('저장하지 못했어요. ' + errMsg(x));
+  } finally { if (EVBUSY === key + '|' + t) EVBUSY = ''; i.disabled = false; if (i.isConnected) i.focus(); }
 };
 // 일정 할 일 지우기(2026-12-15 룡): ✕ 한 번 = 「지우기?」, 한 번 더 = 업무 기록에서 「취소」로(줄은 남음)
 window.evDel = async (n, b) => {
@@ -1419,8 +1454,8 @@ function sheet(html){
   document.body.appendChild(s); return s;
 }
 const closeSheet = () => { document.querySelectorAll('.sheet').forEach(s => s.remove()); if (CHANGED) { CHANGED = false; load(); } };
-async function save(fn, args, okMsg){
-  try { const r = await rpc(fn, Object.assign({p_token: token()}, args));
+async function save(fn, args, okMsg, extra){
+  try { const r = extra ? await rpcOpt(fn, Object.assign({p_token: token()}, args), extra) : await rpc(fn, Object.assign({p_token: token()}, args));
     if (r && r.error) { toast(r.error); return r; }
     if (r && r.need) return r;
     closeSheet(); if (okMsg) toast(okMsg); await load(); return r;
@@ -1494,11 +1529,16 @@ window.openWalletHere = () => {
     s.querySelectorAll('[data-k]').forEach(x => x.className = x === b ? 'on' : ''); draw(); });
   s.querySelector('#all').onchange = e => { pick = e.target.value || null; draw(); };
   s.querySelector('#amt').oninput = e => { s.querySelector('#err').textContent = ''; };
-  s.querySelector('#go').onclick = () => {
-    const amt = parseInt(String(s.querySelector('#amt').value).replace(/[^0-9]/g,''), 10), err = s.querySelector('#err');
+  // 2026-12-24 점검: 두 번 눌러도, 답이 끊겨 다시 눌러도 한 줄(once = 이 창에서 한 번 만드는 표. 서버가 같은 표면 새 줄을 안 만든다)
+  const once = 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); let busy = false;
+  s.querySelector('#go').onclick = async () => {
+    if (busy) return;
+    const amt = parseInt(String(s.querySelector('#amt').value).replace(/[^0-9]/g,''), 10), err = s.querySelector('#err'), go = s.querySelector('#go');
     if (!amt) { err.textContent = '금액을 넣어 주세요'; return; }
     if (!pick) { err.textContent = '무엇에 썼는지 골라 주세요'; return; }
-    save('rpg_fin_add', {p_item: pick, p_amount: amt, p_memo: s.querySelector('#memo').value}, won(amt)+' 적었어요');
+    busy = true; go.disabled = true;
+    try { await save('rpg_fin_add', {p_item: pick, p_amount: amt, p_memo: s.querySelector('#memo').value}, won(amt)+' 적었어요', {p_once: once}); }
+    finally { busy = false; go.disabled = false; }
   };
   draw();
 };
@@ -1792,8 +1832,28 @@ function openFw(k, keep){
 }
 
 // 📝 일기: 오늘 일기(있으면 이어서 고침)
-function openDiary(){
+// 2026-12-24 점검: ① 쓰던 글은 폰에 둔다(rpg_diary_draft). 폰이 잠겨 창이 닫히거나(잠금 위에 글이 안 보이게 닫는다) 앱이 꺼져도 다시 열면 이어 쓴다
+// ② 창을 연 뒤 다른 곳(영성 기록 사이트·다른 폰)에서 그날 일기가 바뀌었으면 덮지 않고 두 글을 함께 보여 준다(p_base) ③ 자정을 넘겨 저장해도 창을 연 날 일기로(p_date)
+// 2026-12-25 검수: 창은 늘 오늘 일기로 연다. 지난 날에 쓰다 만 글은 따로 두고(rpg_diary_draft_old) 창 안에 「○/○에 쓰다 만 일기가 있어요 · 이어 쓰기」 한 줄로만 보인다. 오늘 글과 서로 지우지 않는다
+const DRAFT = 'rpg_diary_draft', DRAFT_OLD = 'rpg_diary_draft_old';
+function openDiary(oldMode){
   const cur = spOf('일기')[0];
+  const day0 = SP && SP.today || '', me = qUser(), okD = x => !!(x && x.u === me && typeof x.t === 'string' && x.t.trim() && x.d);
+  let dr = ls.get(DRAFT, null), od = ls.get(DRAFT_OLD, null);
+  if (okD(dr) && day0 && dr.d !== day0) {   // 지난 날 것: 오늘 자리에서 빼 따로 둔다(더 전 것이 이미 있으면 글을 이어 붙여 잃지 않는다)
+    if (okD(od) && od.d !== dr.d && !dr.t.includes(od.t)) dr = Object.assign({}, dr, {t: od.t + '\n\n' + dr.t});
+    od = dr; ls.set(DRAFT_OLD, od); try { localStorage.removeItem(DRAFT); } catch(e) {} dr = null;
+  }
+  if (!okD(od) || od.d === day0) od = null; if (!okD(dr)) dr = null;
+  const canOld = !!(od && day0 && od.d === add(day0, -1));   // 서버는 어제 일기까지 받는다. 더 전 것은 오늘 칸에 붙여 넣게 한다
+  const old = oldMode === true && canOld, day = old ? od.d : day0, K = old ? DRAFT_OLD : DRAFT, d0 = old ? od : dr;
+  let base = old ? (typeof od.b === 'string' ? od.b : '') : (cur ? cur.body || '' : '');
+  const back = old || !!(dr && dr.t !== base);   // 쓰다 만 글이 있다
+  const start = back ? d0.t : base; if (back && !old && typeof dr.b === 'string') base = dr.b;
+  let sent = back && d0 && typeof d0.s === 'string' ? d0.s : null;   // 답을 못 받은 마지막 저장의 글(서버에는 들어갔을 수 있다). 창이 닫혀도 남게 쓰던 글과 함께 둔다
+  const note = old ? md(day) + '에 쓰다 만 일기예요. 저장하면 그날 일기로 들어가요' : back ? '쓰다 만 글을 다시 불러왔어요' : '';
+  const oldLine = old ? '<div class="small mute" id="dro"><a href="#" id="dnow">← 오늘 일기로</a></div>'
+    : od ? `<div class="small mute" id="dro">${md(od.d)}에 쓰다 만 일기가 있어요 · <a href="#" id="dold">${canOld ? '이어 쓰기' : '지금 일기 아래에 붙이기'}</a></div>` : '';
   // 오늘 모인 것(순종·깨달음·감사·칭찬·SOC)을 일기 위에 보여 준다: 일기 쓸 때 보고 쓰게(2026-11-16 룡)
   const got = [['순종','🙌'],['깨달음','💡'],['감사','🙏'],['칭찬','👏'],['SOC','🏫']]
     .flatMap(([k, ic]) => spOf(k).map(e => `<div>${ic} ${e.target ? `<b>${esc(e.target)}</b> — ` : ''}${esc(e.body || e.situation || '')}</div>`));
@@ -1801,20 +1861,50 @@ function openDiary(){
   const mq = spOf('묵상')[0] || {};
   const med = [['verse','📖'],['hear','① 말씀하시는 것'],['obey','② 순종할 것'],['pray','③ 기도제목'],['why','④ 왜 필요했나']]
     .filter(([k]) => (mq[k] || '').trim()).map(([k, l]) => `<div><span class="mute">${l}</span> ${esc(mq[k].trim())}</div>`);
-  const s = sheet(`<h3>📝 오늘 일기</h3>
+  const s = sheet(`<h3>📝 ${old ? md(day) + ' 일기' : '오늘 일기'}</h3>
     <div class="chips" style="margin-bottom:6px"><span class="chip" data-see="med">📖 묵상 ${med.length ? '' : '(아직)'}</span><span class="chip" data-see="got">✍️ 오늘 기록 ${got.length ? got.length+'개' : '(아직)'}</span></div>
     <div id="see-med" class="small" style="display:none;margin-bottom:8px;line-height:1.6">${med.join('') || '<span class="mute">오늘 묵상이 아직 없어요</span>'}</div>
     <div id="see-got" class="small" style="display:none;margin-bottom:8px;line-height:1.6">${got.join('') || '<span class="mute">오늘 적은 것이 아직 없어요</span>'}</div>
-    <textarea id="tx" rows="10" placeholder="오늘 하루" style="width:100%;font:inherit;padding:12px;border:1px solid var(--line);border-radius:10px;line-height:1.6">${esc(cur ? cur.body || '' : '')}</textarea>
-    <div class="err" id="err"></div><button id="go">${cur ? '고쳐 저장' : '저장'}</button>`);
+    <textarea id="tx" rows="10" placeholder="오늘 하루" style="width:100%;font:inherit;padding:12px;border:1px solid var(--line);border-radius:10px;line-height:1.6">${esc(start)}</textarea>
+    ${note ? `<div class="small mute" id="drn">${note}</div>` : ''}${oldLine}
+    <div class="err" id="err"></div><button id="go">${cur && !old ? '고쳐 저장' : '저장'}</button>`);
+  const keepDraft = () => { const t = s.querySelector('#tx').value; if (t.trim() && (t !== base || sent !== null)) ls.set(K, Object.assign({d: day, u: me, t, b: base}, sent !== null ? {s: sent} : {})); else { try { localStorage.removeItem(K); } catch(e) {} } };
+  s.querySelector('#tx').addEventListener('input', () => { s.querySelector('#err').textContent = ''; keepDraft(); });
+  const dold = s.querySelector('#dold'), dnow = s.querySelector('#dnow');
+  if (dold) dold.onclick = ev => { ev.preventDefault();
+    if (canOld) { closeSheet(); return openDiary(true); }   // 제목이 그 날짜로 바뀌고 그 날짜 일기로 저장된다. 오늘 쓰던 글은 오늘 자리에 그대로 있다
+    const ta = s.querySelector('#tx'), more = typeof od.b === 'string' && od.b && od.t.startsWith(od.b) ? od.t.slice(od.b.length).trim() : od.t;   // 그날 저장해 둔 일기에 덧붙이던 것이면 덧붙인 부분만
+    if (more && ta.value.trim() !== more) ta.value += (ta.value ? '\n\n' : '') + more;   // 늘 붙인다(글 전체가 똑같을 때만 건너뛴다). 오늘 글에 같은 말이 들어 있어도 붙는다
+    try { localStorage.removeItem(DRAFT_OLD); } catch(e) {} keepDraft(); s.querySelector('#dro').remove(); };
+  if (dnow) dnow.onclick = ev => { ev.preventDefault(); closeSheet(); openDiary(); };
   s.querySelectorAll('[data-see]').forEach(c => c.onclick = () => { const el = s.querySelector('#see-' + c.dataset.see); const on = el.style.display === 'none'; el.style.display = on ? '' : 'none'; c.classList.toggle('on', on); });
+  let busy = false;
   s.querySelector('#go').onclick = async () => {
-    const tx = s.querySelector('#tx').value, err = s.querySelector('#err');
+    if (busy) return;
+    const ta = s.querySelector('#tx'), tx = ta.value, err = s.querySelector('#err'), go = s.querySelector('#go');
     if (!tx.trim()) { err.textContent = '일기를 적어 주세요'; return; }
-    try { const r = await rpc('rpg_diary_save', {p_token: token(), p_body: tx});
+    busy = true; go.disabled = true;
+    const put = () => rpcOpt('rpg_diary_save', {p_token: token(), p_body: tx}, Object.assign({p_base: base}, day ? {p_date: day} : {}));
+    // 보내는 동안 폰이 잠겨 이 창이 닫힐 수 있다(다시 열면 새 창이다). 보낸 글을 먼저 적어 두고, 끝났을 때 이 창이 닫혀 있으면 새 창은 건드리지 않는다
+    const gone = () => !s.isConnected, was = sent;
+    const end = () => { const d = ls.get(K, null); if (d && d.d === day && d.u === me && d.t === tx) { try { localStorage.removeItem(K); } catch(e) {} } };   // 창이 닫힌 뒤 끝남: 쓰던 글이 보낸 글과 같을 때만 지운다
+    sent = tx; keepDraft();
+    try { let r; try { r = await put(); } catch (e) { throw e; }
+      if (gone()) { if (!r.error && !r.conflict) { end(); load(); } return; }
+      if (r.error) { sent = was; keepDraft(); err.textContent = r.error; return; }
+      if (r.conflict) sent = was;
       if (r.error) { err.textContent = r.error; return; }
-      closeSheet(); toast('일기 저장했어요'); load();
+      if (r.conflict && sent !== null && String(r.body || '') === sent) { base = sent; sent = tx; keepDraft(); r = await put(); if (gone()) { if (!r.error && !r.conflict) { end(); load(); } return; } if (r.error) { err.textContent = r.error; return; } }   // 서버 글 = 내가 앞서 보낸 글(답만 끊겼던 것): 다른 곳에서 바뀐 것이 아니다
+      if (r.conflict) {   // 그사이 다른 곳에서 바뀜: 덮지 않았다. 지금 글 아래에 이 창에서 새로 쓴 글을 붙여 보여 주고 다시 저장하게 한다
+        const now = String(r.body || ''), mine = (tx.startsWith(base) ? tx.slice(base.length) : tx).trim();
+        ta.value = now + (mine && !now.includes(mine) ? (now ? '\n\n' : '') + mine : ''); base = now; keepDraft();
+        err.textContent = '그사이 다른 곳에서 이 일기가 바뀌었어요. 두 글을 함께 넣었어요. 확인하고 다시 저장해 주세요'; return; }
+      sent = null;
+      if (ta.value !== tx) { base = tx; keepDraft(); go.textContent = '고쳐 저장'; toast('앞 글은 저장했어요. 더 쓴 글도 저장해 주세요'); load(); return; }   // 보내는 사이 이 창에서 더 썼다: 창을 닫지 않고 더 쓴 글을 폰에 둔 채 다시 저장하게 한다
+      try { localStorage.removeItem(K); } catch(e) {}
+      closeSheet(); toast(old ? md(day) + ' 일기 저장했어요' : '일기 저장했어요'); load();
     } catch(e) { err.textContent = errMsg(e); }
+    finally { busy = false; go.disabled = false; }
   };
 }
 // 잠금 위(2026-12-20 룡 「급히 적기는 잠금 안 풀어도」): 자판 입력은 급히 적기 칸 안에서만. 칸 밖(→ 포함)으로 옮겨 간 포커스는 바로 푼다(Tab 키로 다른 단추에 닿지 않게)
