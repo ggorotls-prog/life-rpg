@@ -586,10 +586,10 @@ jobs:
           ok '은행 알림 → 기록할까요?' "$(adb shell dumpsys notification --noredact | grep -A40 "pkg=$P" | grep -c -m1 '50,000')" 1
           # 홈 화면 위젯: 가짜 홈 화면에 놓고, 숫자를 보고, 네 칸을 눌러 본다
           adb shell appwidget grantbind --package x.host --user 0
-          wx() { adb shell am start -W -n x.host/x.Host >/dev/null; sleep 3; for i in 1 2 3; do adb shell uiautomator dump /sdcard/w.xml >/dev/null 2>&1; adb shell cat /sdcard/w.xml > w.xml; grep -q '듀엣' w.xml && break; sleep 2; done; }
+          wx() { adb shell cmd statusbar collapse; adb shell am start -W -n x.host/x.Host >/dev/null; sleep 3; for i in 1 2 3; do adb shell uiautomator dump /sdcard/w.xml >/dev/null 2>&1; adb shell cat /sdcard/w.xml > w.xml; grep -q '듀엣' w.xml && break; sleep 2; done; }
           at() { python3 -c "import re,sys; x=open('w.xml',encoding='utf-8').read(); m=[t for t in re.findall(r'<node [^>]*>',x) if 'content-desc=\"'+sys.argv[1] in t]; b=[int(v) for v in re.search(r'bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',m[0]).groups()] if m else [0]*4; print((b[0]+b[2])//2,(b[1]+b[3])//2)" "$1"; }
           inlist() { adb shell cmd package query-receivers -a android.appwidget.action.APPWIDGET_UPDATE | grep -c -m1 'liferpg.AiWidget'; }
-          duet --ei n 2; wx; adb exec-out screencap -p > shot-ai-widget.png || true
+          duet --ei n 2; wx; adb exec-out screencap -p > shot-ai-widget.png || true; adb logcat -d -s FakeAi | grep -o 'bind .*' | tail -1
           ok '위젯 네 칸과 듀엣 숫자' "$(grep -o 'content-desc="[^"]*"' w.xml | grep -o 'GPT\|코드\|피클\|듀엣, 새 말 2개' | tr '\n' ' ')" 'GPT 코드 피클 듀엣, 새 말 2개 '
           for k in GPT:com.openai.chatgpt 코드:com.anthropic.claude 피클:com.pickle.client 듀엣:com.anthropic.aibo; do
             wx; adb logcat -c; adb shell input tap $(at "${k%%:*}"); sleep 3
