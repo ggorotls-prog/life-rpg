@@ -208,6 +208,39 @@ jobs:
           done
           echo '세 번 다 구글 서비스가 죽었어요'; exit 1
           GTEST
+      - name: 잠금화면 앞 시험 글
+        run: |
+          cat > locktest.sh <<'LOCKTEST'
+          # 앱이 열려 있든 아니든 늘 잠금화면 앞에 뜨나(2026-12-25 룡 「앱이 열려 있을 때는 잘 안 뜨는 것 같아」)
+          P=app.liferpg; BAD=0; N=0
+          top() { adb shell dumpsys activity activities | grep -E 'topResumedActivity' | head -1; }
+          unlock() { adb shell input keyevent KEYCODE_WAKEUP; sleep 1; adb shell locksettings clear --old 1234 >/dev/null 2>&1; sleep 1; adb shell wm dismiss-keyguard; sleep 3; }
+          open() { adb shell am start -W -n "$P/$1" >/dev/null; sleep 5; }
+          home() { adb shell input keyevent KEYCODE_HOME; sleep 2; }
+          # 잠금(PIN)을 걸고 껐다 켜서, 맨 위가 마을이고 잠금 위 판(「잠금 풀기」)이 보이는지
+          check() {
+            N=$((N+1)); echo "   끄기 전: $(top)"
+            adb shell locksettings set-pin 1234 >/dev/null; sleep 1
+            adb shell input keyevent KEYCODE_SLEEP; sleep 5
+            adb shell input keyevent KEYCODE_WAKEUP; sleep 4
+            T=$(top); UI=0
+            for i in 1 2 3; do adb shell uiautomator dump /sdcard/l.xml >/dev/null 2>&1; adb shell cat /sdcard/l.xml > l.xml 2>/dev/null; if grep -q '잠금 풀기' l.xml; then UI=1; break; fi; sleep 2; done
+            adb exec-out screencap -p > "shot-lock-case$N.png" || true
+            case "$T$UI" in *"$P/.MainActivity"*1) echo "✅ $1";; *) echo "❌ $1 · 판 $UI · $T"; BAD=1;; esac
+            unlock
+          }
+          unlock
+          open .MainActivity; check '첫 화면을 연 채로 끔'
+          open .MainActivity; home; check '첫 화면을 열고 홈으로 나간 뒤 끔'
+          open .MainActivity; open .HealthActivity; home; check '건강 기록을 열고 홈으로 나간 뒤 끔'
+          open .MainActivity; open .HealthActivity; check '건강 기록을 연 채로 끔'
+          if adb shell dumpsys activity activities | grep -q "Hist .*$P/.HealthActivity"; then echo '✅ 열어 둔 건강 기록 화면이 안 닫힘'; else echo '❌ 열어 둔 건강 기록 화면이 닫혔어요'; BAD=1; fi
+          adb root || true; sleep 4; adb wait-for-device
+          if [ "$(adb shell id -u | tr -d '\r')" = 0 ]; then open .MainActivity; open .WalletActivity; home; check '재정 기록을 열고 홈으로 나간 뒤 끔'; else echo 'root가 안 돼 재정 기록 경우는 건너뜀'; fi
+          adb logcat -d -b crash > crash-lock3.txt || true
+          if grep -q "Process: $P," crash-lock3.txt; then cat crash-lock3.txt; exit 1; fi
+          exit $BAD
+          LOCKTEST
       - name: KVM 켜기
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -431,6 +464,8 @@ jobs:
             grep -q "잠금 풀기" lockui.txt || { echo "화면을 돌리니 잠금 위 판이 사라졌어요"; exit 1; }
             echo "돌려도 판이 남아 있음"
             adb shell locksettings clear --old 1234 || true
+            # 앱이 열려 있을 때·다른 기록 화면을 열어 둔 때에도 뜨는지(2026-12-25)
+            bash locktest.sh
       # 화면 사진(밝은·어두운): 모양 확인용
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
