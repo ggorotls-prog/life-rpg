@@ -513,9 +513,12 @@ jobs:
           package x;
           import android.app.*; import android.appwidget.*; import android.content.*; import android.os.*; import android.widget.*;
           public class Host extends Activity {
+            AppWidgetHost h;   // 놓아 버리면 메모리를 치운 뒤에 새 그림을 못 받는다(2026-12-26). 듣기도 진짜 홈처럼 보일 때만
+            @Override protected void onStart() { super.onStart(); h.startListening(); }
+            @Override protected void onStop() { super.onStop(); h.stopListening(); }
             @Override protected void onCreate(Bundle b) {
               super.onCreate(b);
-              AppWidgetManager m = AppWidgetManager.getInstance(this); AppWidgetHost h = new AppWidgetHost(this, 1);
+              AppWidgetManager m = AppWidgetManager.getInstance(this); h = new AppWidgetHost(this, 1);
               SharedPreferences s = getPreferences(0); int id = s.getInt("id", 0);
               if (id == 0 || m.getAppWidgetInfo(id) == null) {
                 id = h.allocateAppWidgetId(); s.edit().putInt("id", id).commit();
@@ -524,7 +527,7 @@ jobs:
               AppWidgetProviderInfo p = m.getAppWidgetInfo(id);
               FrameLayout f = new FrameLayout(this); f.setBackgroundColor(0xff6688aa);
               if (p != null) f.addView(h.createView(this, id, p), new FrameLayout.LayoutParams(-1, (int) (80 * getResources().getDisplayMetrics().density), 17));
-              setContentView(f); h.startListening();
+              setContentView(f);
             }
           }
           J
@@ -599,7 +602,7 @@ jobs:
           ok '은행 알림 → 기록할까요?' "$(adb shell dumpsys notification --noredact | grep -A40 "pkg=$P" | grep -c -m1 '50,000')" 1
           # 홈 화면 위젯: 가짜 홈 화면에 놓고, 숫자를 보고, 네 칸을 눌러 본다
           adb shell appwidget grantbind --package x.host --user 0
-          wx() { adb shell cmd statusbar collapse; adb shell am start -W -n x.host/x.Host >/dev/null; sleep 3; for i in 1 2 3; do adb shell uiautomator dump /sdcard/w.xml >/dev/null 2>&1; adb shell cat /sdcard/w.xml > w.xml; grep -q '듀엣' w.xml && break; sleep 2; done; }
+          wx() { adb shell cmd statusbar collapse; adb shell am start -W -n x.host/x.Host >/dev/null; sleep 3; for i in 1 2 3; do adb shell rm -f /sdcard/w.xml; adb shell uiautomator dump /sdcard/w.xml >/dev/null 2>&1; adb shell cat /sdcard/w.xml > w.xml; grep -q '듀엣' w.xml && break; sleep 2; done; }
           at() { python3 -c "import re,sys; x=open('w.xml',encoding='utf-8').read(); m=[t for t in re.findall(r'<node [^>]*>',x) if 'content-desc=\"'+sys.argv[1] in t]; b=[int(v) for v in re.search(r'bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',m[0]).groups()] if m else [0]*4; print((b[0]+b[2])//2,(b[1]+b[3])//2)" "$1"; }
           inlist() { adb shell cmd package query-receivers -a android.appwidget.action.APPWIDGET_UPDATE | grep -c -m1 'liferpg.AiWidget'; }
           duet --ei n 2; wx; adb exec-out screencap -p > shot-ai-widget.png || true; adb logcat -d -s FakeAi | grep -o 'bind .*' | tail -1
@@ -621,16 +624,21 @@ jobs:
           js "localStorage.removeItem(AION)" >/dev/null
           js "$ROW" >/dev/null; ok '주인이 다시 들어오면 바로 셈' "$(js "$SEE")" '4|'
           # 잠금화면 앞: 「누르면 잠금 풀기」 글이 건물 아이콘을 가리지 않나
-          adb shell appops set $P SYSTEM_ALERT_WINDOW allow; adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity --ez lock_front_on true >/dev/null; sleep 8; js "$ROW" >/dev/null
+          adb shell cmd notification disallow_listener $P/app.recordkit.fin.FinNotice; adb shell appops set $P SYSTEM_ALERT_WINDOW allow; adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity --ez lock_front_on true >/dev/null; sleep 8; js "$ROW" >/dev/null
           note() { adb shell cmd notification list | grep -c "|$P|41|"; }; svc() { adb shell dumpsys activity services $P/.LockFront | grep -c -m1 "isForeground=true"; }
+          ok '견줌: 알림 읽기가 꺼진 폰에서는 지켜보기 알림이 보임' "$(svc) $(note)" '1 1'; adb shell cmd notification allow_listener $P/app.recordkit.fin.FinNotice
           for i in 1 2 3 4; do sleep 5; [ "$(note)" = 0 ] || echo "   $((i*5))초: 보임"; done; ok '잠금 앞 지켜보기는 돌고 알림은 안 보임' "$(svc) $(note)" '1 0'
           adb install -r app-debug.apk >/dev/null; sleep 20; ok '새 판을 깐 뒤에도' "$(svc) $(note)" '1 0'
-          adb reboot; sleep 10; adb wait-for-device; for i in $(seq 60); do [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ] && break; sleep 2; done; sleep 45; ok '폰을 다시 켠 뒤에도' "$(svc) $(note)" '1 0'
+          adb shell setprop debug.rb 1; adb shell svc power reboot; for i in $(seq 90); do sleep 2; [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")$(adb shell getprop debug.rb 2>/dev/null | tr -d "\r")" = 1 ] && break; done; sleep 45   # 표시(debug.rb)는 정말 다시 켜졌을 때만 사라진다
+          ok '폰을 다시 켠 뒤에도' "$(adb shell getprop debug.rb | tr -d "\r")$(svc) $(note)" '1 0'
+          lk() { adb shell locksettings set-pin 1234 >/dev/null; sleep 1; adb shell input keyevent KEYCODE_SLEEP; sleep 5; adb shell input keyevent KEYCODE_WAKEUP; sleep 5; for i in 1 2 3; do adb shell rm -f /sdcard/l.xml; adb shell uiautomator dump /sdcard/l.xml >/dev/null 2>&1; adb shell cat /sdcard/l.xml > l.xml 2>/dev/null; grep -q '잠금 풀기' l.xml && break; sleep 2; done; }
+          lk; ok '다시 켠 뒤 앱을 안 열어도 잠금화면 앞에 뜸' "$(top) $(grep -c '잠금 풀기' l.xml) $(adb shell appops get $P SYSTEM_ALERT_WINDOW | grep -o 'allow' | head -1)" "$P/.MainActivity 1 allow"
+          adb shell input keyevent KEYCODE_WAKEUP; sleep 1; adb shell locksettings clear --old 1234 >/dev/null; sleep 1; adb shell wm dismiss-keyguard; sleep 3
           adb shell cmd notification disallow_listener $P/app.recordkit.fin.FinNotice; sleep 3; ok '알림 읽기를 꺼도 지켜보기는 돎' "$(svc)" 1; adb shell cmd notification allow_listener $P/app.recordkit.fin.FinNotice; sleep 3
           adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 8; js "$ROW" >/dev/null
-          adb shell locksettings set-pin 1234; sleep 1; adb shell input keyevent KEYCODE_SLEEP; sleep 5; adb shell input keyevent KEYCODE_WAKEUP; sleep 5; js "$ROW" >/dev/null; sleep 1
+          lk; js "$ROW" >/dev/null; sleep 1
           adb exec-out screencap -p > shot-ai-lock.png || true
-          for i in 1 2 3; do adb shell uiautomator dump /sdcard/l.xml >/dev/null 2>&1; adb shell cat /sdcard/l.xml > l.xml; grep -q '잠금 풀기' l.xml && break; sleep 2; done
+          for i in 1 2 3; do adb shell rm -f /sdcard/l.xml; adb shell uiautomator dump /sdcard/l.xml >/dev/null 2>&1; adb shell cat /sdcard/l.xml > l.xml; grep -q '잠금 풀기' l.xml && break; sleep 2; done
           IC=$(js "(()=>{const r=document.querySelector('.dki .ic').getBoundingClientRect(),n=document.querySelector('.ai').getBoundingClientRect();return [innerHeight-r.bottom,innerHeight-r.top,innerHeight-n.top].map(Math.round).join(' ')})()")
           python3 - "$IC" "$(adb shell wm density | grep -o '[0-9]*' | tail -1)" <<'PY' || BAD=1
           import re, sys
