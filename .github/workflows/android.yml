@@ -508,7 +508,27 @@ jobs:
             Notification.Builder note(int k) { return new Notification.Builder(this, "c").setSmallIcon(android.R.drawable.ic_dialog_email).setContentTitle("t" + k).setContentText("x"); }
           }
           J
-          javac -source 8 -target 8 -cp "$JAR" -d out src/x/Main.java 2>&1 | grep -v warning || true
+          # 위젯을 놓아 볼 가짜 홈 화면
+          cat > src/x/Host.java <<'J'
+          package x;
+          import android.app.*; import android.appwidget.*; import android.content.*; import android.os.*; import android.widget.*;
+          public class Host extends Activity {
+            @Override protected void onCreate(Bundle b) {
+              super.onCreate(b);
+              AppWidgetManager m = AppWidgetManager.getInstance(this); AppWidgetHost h = new AppWidgetHost(this, 1);
+              SharedPreferences s = getPreferences(0); int id = s.getInt("id", 0);
+              if (id == 0 || m.getAppWidgetInfo(id) == null) {
+                id = h.allocateAppWidgetId(); s.edit().putInt("id", id).commit();
+                android.util.Log.i("FakeAi", "bind " + m.bindAppWidgetIdIfAllowed(id, new ComponentName("app.liferpg", "app.liferpg.AiWidget")));
+              }
+              AppWidgetProviderInfo p = m.getAppWidgetInfo(id);
+              FrameLayout f = new FrameLayout(this); f.setBackgroundColor(0xff6688aa);
+              if (p != null) f.addView(h.createView(this, id, p), new FrameLayout.LayoutParams(-1, (int) (80 * getResources().getDisplayMetrics().density), 17));
+              setContentView(f); h.startListening();
+            }
+          }
+          J
+          javac -source 8 -target 8 -cp "$JAR" -d out src/x/*.java 2>&1 | grep -v warning || true
           "$BT/d8" --lib "$JAR" --min-api 26 --output . out/x/*.class
           for P in com.openai.chatgpt com.anthropic.claude com.pickle.client com.anthropic.aibo; do
             LINK=""; [ $P = com.anthropic.claude ] && LINK='<intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="claude" android:host="code"/></intent-filter>'
@@ -516,6 +536,9 @@ jobs:
             "$BT/aapt2" link -I "$JAR" --manifest AndroidManifest.xml -o u.apk; zip -qj u.apk classes.dex; "$BT/zipalign" -f 4 u.apk a.apk
             "$BT/apksigner" sign --ks k.jks --ks-pass pass:android --out "fake-$P.apk" a.apk
           done
+          echo '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="x.host"><uses-sdk android:minSdkVersion="26" android:targetSdkVersion="29"/><application android:label="host"><activity android:name="x.Host" android:exported="true"/></application></manifest>' > AndroidManifest.xml
+          "$BT/aapt2" link -I "$JAR" --manifest AndroidManifest.xml -o u.apk; zip -qj u.apk classes.dex; "$BT/zipalign" -f 4 u.apk a.apk
+          "$BT/apksigner" sign --ks k.jks --ks-pass pass:android --out fake-x.host.apk a.apk
           ls -l fake-*.apk; pip install -q websocket-client
           # 앱 안 화면에서 글을 돌려 보고 답을 찍는다(시험용 판만 바깥에서 볼 수 있다)
           cat > page.py <<'PY'
@@ -561,9 +584,28 @@ jobs:
           # 바꿔 끼운 뒤에도 은행 알림 읽기가 전처럼 도나
           adb shell "cmd notification post -t '신한은행' bank1 '출금 50,000원 시험가게 잔액 200,000원'" >/dev/null; sleep 4
           ok '은행 알림 → 기록할까요?' "$(adb shell dumpsys notification --noredact | grep -A40 "pkg=$P" | grep -c -m1 '50,000')" 1
+          # 홈 화면 위젯: 가짜 홈 화면에 놓고, 숫자를 보고, 네 칸을 눌러 본다
+          adb shell appwidget grantbind --package x.host --user 0
+          wx() { adb shell am start -W -n x.host/x.Host >/dev/null; sleep 3; for i in 1 2 3; do adb shell uiautomator dump /sdcard/w.xml >/dev/null 2>&1; adb shell cat /sdcard/w.xml > w.xml; grep -q '듀엣' w.xml && break; sleep 2; done; }
+          at() { python3 -c "import re,sys; x=open('w.xml',encoding='utf-8').read(); m=[t for t in re.findall(r'<node [^>]*>',x) if 'content-desc=\"'+sys.argv[1] in t]; b=[int(v) for v in re.search(r'bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',m[0]).groups()] if m else [0]*4; print((b[0]+b[2])//2,(b[1]+b[3])//2)" "$1"; }
+          inlist() { adb shell cmd package query-receivers -a android.appwidget.action.APPWIDGET_UPDATE | grep -c -m1 'liferpg.AiWidget'; }
+          duet --ei n 2; wx; adb exec-out screencap -p > shot-ai-widget.png || true
+          ok '위젯 네 칸과 듀엣 숫자' "$(grep -o 'content-desc="[^"]*"' w.xml | grep -o 'GPT\|코드\|피클\|듀엣, 새 말 2개' | tr '\n' ' ')" 'GPT 코드 피클 듀엣, 새 말 2개 '
+          for k in GPT:com.openai.chatgpt 코드:com.anthropic.claude 피클:com.pickle.client 듀엣:com.anthropic.aibo; do
+            wx; adb logcat -c; adb shell input tap $(at "${k%%:*}"); sleep 3
+            ok "위젯 ${k%%:*} 누르면 열림" "$(top)" "${k##*:}/x.Main"
+            [ "${k%%:*}" = 코드 ] && ok '위젯 코드도 코드 목록 주소로' "$(adb logcat -d -s FakeAi | grep -o 'claude://code' | head -1)" 'claude://code'
+          done
+          duet --ei n 0; wx; ok '다 읽으면 위젯 숫자도 없어짐' "$(grep -c '새 말' w.xml)" 0
+          adb exec-out screencap -p > shot-ai-widget-0.png || true; front
           # 주인이 아니면 줄도 없고 세지도 않는다
           js "ME={owner:false,packs:{}}; aiRow()" >/dev/null; adb logcat -c; duet --ei n 4
           ok '주인이 아니면 안 셈' "$(js "aiRow()+'|'+Native.duetCount()")$(adb logcat -d -s LifeRpgDuet | grep -c 'count 4')" '|00'
+          ok '주인이 아니면 위젯도 고르는 목록에 없음' "$(inlist)" 0
+          CNT="(()=>{const d=document.createElement('div');d.innerHTML=aiRow();return d.querySelectorAll('.aib').length})()"
+          ok '주인이 아니어도 켜면 나옴(줄 · 목록)' "$(js "ls.set(AION,'on');$CNT") $(inlist)" '4 1'
+          ok '주인도 끄면 없어짐(줄 · 목록)' "$(js "ME={owner:true,packs:{}};ls.set(AION,'off');$CNT") $(inlist)" '0 0'
+          js "localStorage.removeItem(AION)" >/dev/null
           js "$ROW" >/dev/null; ok '주인이 다시 들어오면 바로 셈' "$(js "$SEE")" '4|'
           # 잠금화면 앞: 「누르면 잠금 풀기」 글이 건물 아이콘을 가리지 않나
           adb shell appops set $P SYSTEM_ALERT_WINDOW allow; adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity --ez lock_front_on true >/dev/null; sleep 8; js "$ROW" >/dev/null

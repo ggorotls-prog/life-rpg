@@ -7,6 +7,7 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.view.View;
@@ -20,6 +21,16 @@ public class AiWidget extends AppWidgetProvider {
 
     @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) { draw(c); }
 
+    /** AI 줄을 끈 폰에서는 위젯 고르는 목록에서도 뺀다. 놓아 둔 위젯이 있으면 폰이 치우므로 로그아웃에서는 부르지 않는다 */
+    static void offer(Context c, boolean v) {
+        try {
+            PackageManager pm = c.getPackageManager();
+            ComponentName me = new ComponentName(c, AiWidget.class);
+            boolean on = pm.getComponentEnabledSetting(me) != PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
+            if (on != v) pm.setComponentEnabledSetting(me, v ? PackageManager.COMPONENT_ENABLED_STATE_DEFAULT : PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+        } catch (Exception ignored) {}
+    }
+
     static void draw(Context c) {
         try {
             AppWidgetManager m = AppWidgetManager.getInstance(c);
@@ -32,7 +43,7 @@ public class AiWidget extends AppWidgetProvider {
                 Intent go = new Intent(c, Open.class).setAction("ai." + KEYS[i]).putExtra("key", KEYS[i]).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 v.setOnClickPendingIntent(CELL[i], PendingIntent.getActivity(c, 90 + i, go, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
             }
-            int n = Store.get(c).aiRow() ? AiApps.count() : 0;   // 주인 폰에서만 센다
+            int n = Store.get(c).aiRow() ? AiApps.count() : 0;   // AI 줄을 켠 폰에서만 센다
             v.setViewVisibility(R.id.aiN, n > 0 ? View.VISIBLE : View.GONE);
             v.setTextViewText(R.id.aiN, n > 99 ? "99+" : String.valueOf(n));
             v.setContentDescription(R.id.aiDuet, n > 0 ? "듀엣, 새 말 " + n + "개" : "듀엣");

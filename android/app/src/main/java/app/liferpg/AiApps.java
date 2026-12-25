@@ -84,8 +84,9 @@ final class AiApps {
     private static volatile Notice live;         // 지금 붙어 있는 알림 읽기
     static volatile Runnable onDuet;             // 숫자가 바뀌면 화면에 알린다(첫 화면이 보일 때만 걸려 있다)
 
-    /** AI 줄을 보이는 사람이 바뀌었을 때(로그인). 보이게 됐으면 바로 한 번 센다 */
+    /** AI 줄을 켰거나 껐을 때(⚙ 설정, 로그인한 사람이 바뀜). 켰으면 바로 한 번 센다 */
     static void show(Context c, boolean v) {
+        AiWidget.offer(c, v);
         Store s = Store.get(c);
         if (s.aiRow() == v) return;
         s.setAiRow(v);

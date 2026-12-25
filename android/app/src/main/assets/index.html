@@ -507,15 +507,16 @@ function keepBack(name){ const k = ls.get(KEEP, null); keepDrop(); if (!k || !na
   if (k.draft) ls.set('rpg_diary_draft', k.draft);
   if (k.draftOld) ls.set('rpg_diary_draft_old', k.draftOld);
   if (k.wip) ls.set(WIP, k.wip);
+  if (k.ai) ls.set('rpg_ai', k.ai);
   ls.set('rpg_quick_mig', true); }
 function wipeMe(keep){
-  if (keep) { const u = ls.get('rpg_user', ''), quick = ls.get('rpg_quick', []), q = ls.get('rpg_quick_q', []), draft = ls.get('rpg_diary_draft', null), draftOld = ls.get('rpg_diary_draft_old', null), wip = ls.get(WIP, null);
-    if (u && (quick.length || q.length || draft || draftOld || (wip && Object.keys(wip).length))) ls.set(KEEP, {u, quick, q, draft, draftOld, wip}); }
+  if (keep) { const u = ls.get('rpg_user', ''), quick = ls.get('rpg_quick', []), q = ls.get('rpg_quick_q', []), draft = ls.get('rpg_diary_draft', null), draftOld = ls.get('rpg_diary_draft_old', null), wip = ls.get(WIP, null), ai = ls.get('rpg_ai', '');
+    if (u && (ai || quick.length || q.length || draft || draftOld || (wip && Object.keys(wip).length))) ls.set(KEEP, {u, quick, q, draft, draftOld, wip, ai}); }
   READ.clear();   // 읽은 약관 기억도 사람마다 새로(2026-11-20 프로그래머)
   setToken('');
   ME = null; HOME = null; RES = null; DAYS = null; GENDER = null; ASKED = false; PENDING = null; CHANGED = false; LOOSE_OPEN = false; CUR = 'town';
   SP = null; BREAD = null; BOPEN = null; BROUNDS = 0; BSTART = null; BDONE = []; BAPP = new Set(); BAPPTODAY = 0; clearInterval(PTIMER);
-  for (const k of ['rpg_last','rpg_seen','rpg_tab','rpg_bopen','rpg_pray_start','rpg_fw_kind','rpg_quick','rpg_quick_q','rpg_quick_old','rpg_quick_mig','rpg_diary_draft','rpg_diary_draft_old',WIP]) { try { localStorage.removeItem(k); } catch(e) {} }
+  for (const k of ['rpg_last','rpg_seen','rpg_tab','rpg_bopen','rpg_pray_start','rpg_fw_kind','rpg_quick','rpg_quick_q','rpg_quick_old','rpg_quick_mig','rpg_diary_draft','rpg_diary_draft_old',WIP,'rpg_ai']) { try { localStorage.removeItem(k); } catch(e) {} }
   document.querySelectorAll('.sheet,.ov,.doc').forEach(x => x.remove());
   try { window.Native && Native.wipe && Native.wipe(); } catch(e) {}
 }
@@ -736,6 +737,7 @@ window.openSettings = () => {
   sheet(`<h3>⚙ 설정</h3>
     <div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span>🔑 비밀번호</span><button class="ghost" style="width:auto;padding:4px 10px" onclick="pwView()">바꾸기</button></div>
     <div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span>📱 켜야 할 것</span><button class="ghost" style="width:auto;padding:4px 10px" onclick="setupView()">보기</button></div>
+    ${window.Native && Native.aiShow ? `<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span>🤖 AI 버튼 줄 <span class="small mute">${aiOn() ? '켜짐 · 끄면 홈 화면 위젯도 없어져요' : '꺼짐 · GPT · 코드 · 피클 · 듀엣'}</span></span><button class="ghost" id="st_ai" style="width:auto;padding:4px 10px;flex:none" onclick="aiSet(${!aiOn()})">${aiOn() ? '끄기' : '켜기'}</button></div>` : ''}
     ${window.Native && Native.sendDiag ? `<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span>🩺 진단 보내기 <span class="small mute">앱이 이상할 때</span></span><button class="ghost" style="width:auto;padding:4px 10px" onclick="Native.sendDiag()">보내기</button></div>` : ''}
     ${m.owner ? `<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span>📮 신청 · 구성원</span><button class="ghost" style="width:auto;padding:4px 10px" onclick="openJoins()">열기</button></div>` : ''}
     <div style="margin-top:12px;font-weight:700">확장팩</div>${rows}
@@ -1283,11 +1285,15 @@ function todayPeek(h){
 }
 // 맨 아래 AI 줄(2026-12-25 룡 「듀엣도 그냥 듀엣 아이콘으로」): 폰에 깔린 진짜 아이콘. 룡에게만 보인다(다른 사람은 이 앱들을 안 쓴다)
 const AI = [['gpt', 'GPT'], ['code', '코드'], ['pickle', '피클'], ['duet', '듀엣']], AI_IC = {};
+// AI 줄은 기본이 꺼짐, ⚙ 설정에서 켜면 나온다(2026-12-25 룡 「아내는 ai를 안써서 … 기본설정은 꺼져있고 키면 나오는걸로 내껀 켜둬」). 주인은 따로 끄지 않는 한 켜짐
+const AION = 'rpg_ai';
+const aiOn = () => !!ME && (ls.get(AION, '') || (ME.owner ? 'on' : 'off')) === 'on';
+window.aiSet = v => { ls.set(AION, v ? 'on' : 'off'); town(RES, HOME); openSettings(); };
 function aiRow(){
   const N = window.Native || {};
   if (!N.aiOpen || !ME) return '';
-  try { N.aiShow(!!ME.owner); } catch(e) {}   // 앱(자바)도 알게: 듀엣 세기와 잠금 풀기 글 자리
-  if (!ME.owner) return '';
+  try { N.aiShow(aiOn()); } catch(e) {}   // 앱(자바)도 알게: 듀엣 세기 · 잠금 풀기 글 자리 · 홈 화면 위젯
+  if (!aiOn()) return '';
   return `<div class="ai">${AI.map(([k, name]) => { if (!AI_IC[k]) try { AI_IC[k] = N.aiIcon(k); } catch(e) {}
     return `<div class="aib" role="button" aria-label="${name} 열기" onclick="Native.aiOpen('${k}')"><span class="aii">${AI_IC[k] ? `<img src="${AI_IC[k]}" alt="">` : `<span class="no">${name[0]}</span>`}${k === 'duet' ? '<b class="n" id="duetN"></b>' : ''}</span><span>${name}${k === 'duet' ? '<small id="duetS"></small>' : ''}</span></div>`; }).join('')}</div>`;
 }
