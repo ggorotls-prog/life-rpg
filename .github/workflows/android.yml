@@ -670,7 +670,7 @@ jobs:
           sleep 1; lt '#qIn' 0; adb shell input text hello; sleep 2; adb exec-out screencap -p > shot-ai-quick.png || true
           ok '적는 중(자판 · 글)' "$(js "document.body.classList.contains('kb')+'|'+document.getElementById('qIn').value")" 'true|hello'
           ok '적는 중에는 다시 그리지 않음' "$(js "window.Q0=document.getElementById('qIn'); town(RES,HOME); (Q0===document.getElementById('qIn'))+'|'+Q0.value")" 'true|hello'
-          [ "$(js "document.body.classList.contains('kb')")" = true ] && adb shell input keyevent KEYCODE_BACK; sleep 3
+          [ "$(js "document.body.classList.contains('kb')?1:0")" = 1 ] && adb shell input keyevent KEYCODE_BACK; sleep 3
           ok '자판을 내리면 다시 그리고 적던 글은 남음' "$(js "(Q0===document.getElementById('qIn'))+'|'+document.getElementById('qIn').value")" 'false|hello'
           ok '＋를 누른 뒤에는 칸이 빔' "$(js "qAdd(); town(RES,HOME); document.getElementById('qIn').value+'|'+quickList()[0].t")" '|hello'
           ok '일정 창에 적던 할 일도 남음' "$(js "ls.set('rpg_gate_skip_업무',true); EVREG.t={id:1,title:'시험 일정',begin:Date.now()+36e5,end:Date.now()+72e5}; openEv('t'); (()=>{const i=document.getElementById('evIn'); i.value='컵 챙기기'; i.dispatchEvent(new Event('input')); closeSheet(); openEv('t'); const v=document.getElementById('evIn').value; closeSheet(); return v})()")" '컵 챙기기'
