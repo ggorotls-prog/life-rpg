@@ -58,12 +58,12 @@ final class AiApps {
         } catch (Exception e) { return null; }
     }
 
-    /** 그 앱을 연다. 코드는 클로드 앱의 Code 화면부터 해 보고, 안 깔렸으면 플레이스토어 */
-    static boolean open(Activity a, String key) {
-        String p = pkg(key);
-        if (p == null) return false;
+    /** 그 앱을 여는 길들, 앞에서부터. 코드는 클로드 앱의 Code 화면부터 해 보고, 안 깔렸으면 플레이스토어 */
+    private static List<Intent> ways(Context c, String key) {
         List<Intent> tries = new ArrayList<>();
-        Intent launch = a.getPackageManager().getLaunchIntentForPackage(p);
+        String p = pkg(key);
+        if (p == null) return tries;
+        Intent launch = c.getPackageManager().getLaunchIntentForPackage(p);
         if (launch != null) {
             if ("code".equals(key)) {
                 tries.add(new Intent(Intent.ACTION_VIEW, Uri.parse("claude://code")).setPackage(p));
@@ -73,10 +73,21 @@ final class AiApps {
         }
         tries.add(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + p)));
         tries.add(new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=" + p)));
-        for (Intent i : tries) {
-            try { a.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return true; } catch (Exception ignored) {}   // 못 여는 길이면 다음 길
-        }
+        for (Intent i : tries) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        return tries;
+    }
+
+    /** 그 앱을 연다(첫 화면 AI 줄) */
+    static boolean open(Activity a, String key) {
+        for (Intent i : ways(a, key)) try { a.startActivity(i); return true; } catch (Exception ignored) {}   // 못 여는 길이면 다음 길
         return false;
+    }
+
+    /** 위젯 칸에 걸 길 하나. 위젯은 그 앱을 바로 연다(안 보이는 화면을 거치면, 앞에 누른 앱이 다시 열렸다. 2026-12-25 룡) */
+    static Intent way(Context c, String key) {
+        List<Intent> all = ways(c, key);
+        for (Intent i : all) if (i.resolveActivity(c.getPackageManager()) != null) return i;
+        return all.get(all.size() - 1);
     }
 
     // ── 듀엣 숫자: 지금 폰에 떠 있는 듀엣 알림의 개수만 센다(글은 읽지도 저장하지도 않는다) ──
@@ -118,10 +129,18 @@ final class AiApps {
 
     /** 은행·카드 알림 읽기(finkit FinNotice)에 듀엣 세기를 얹은 것. 폰에는 FinNotice 그대로 등록돼 있어 켜 둔 허락이 유지된다(Parts가 바꿔 끼운다) */
     public static final class Notice extends app.recordkit.fin.FinNotice {
-        @Override public void onListenerConnected() { super.onListenerConnected(); live = this; count(); }
+        @Override public void onListenerConnected() {
+            super.onListenerConnected(); live = this; count();
+            try { for (StatusBarNotification n : getActiveNotifications()) hide(n); } catch (Exception ignored) {}
+        }
         @Override public void onListenerDisconnected() { super.onListenerDisconnected(); live = null; set(this, -1); }
-        @Override public void onNotificationPosted(StatusBarNotification n) { super.onNotificationPosted(n); if (n != null && DUET.equals(n.getPackageName())) count(); }
+        @Override public void onNotificationPosted(StatusBarNotification n) { super.onNotificationPosted(n); if (n != null && DUET.equals(n.getPackageName())) count(); hide(n); }
         @Override public void onNotificationRemoved(StatusBarNotification n) { super.onNotificationRemoved(n); if (n != null && DUET.equals(n.getPackageName())) count(); }
+
+        // 「잠금화면 앞에 첫 화면」을 지켜보는 동안 늘 떠 있던 알림을 감춘다(2026-12-25 룡 「이거 안뜨게 해줘」). 10년 미루기라 폰을 다시 켜도 안 뜨고, 지켜보기는 그대로 돈다
+        private void hide(StatusBarNotification n) {
+            try { if (n != null && n.getId() == LockFront.NOTE && getPackageName().equals(n.getPackageName())) snoozeNotification(n.getKey(), 3650L * 86400_000L); } catch (Exception ignored) {}
+        }
 
         private void count() {
             try {

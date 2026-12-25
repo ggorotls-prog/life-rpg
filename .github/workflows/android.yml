@@ -554,17 +554,30 @@ jobs:
           P=app.liferpg; BAD=0
           js() { adb forward tcp:9222 localabstract:webview_devtools_remote_$(adb shell pidof $P | tr -d '\r') >/dev/null; python3 page.py "$1"; }
           ok() { if [ "$2" = "$3" ]; then echo "✅ $1 ($2)"; else echo "❌ $1 · 바란 것 $3 · 나온 것 $2"; BAD=1; fi; }
-          front() { adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 3; }
+          front() { adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 3; keep; }
+          # 시험 줄은 화면에 손으로 넣은 것이라, 폰이 앱을 닫았다 켜면 없어진다. 그 까닭이 기록에 있을 때만 다시 넣고 이어 간다
+          ROWED=0
+          keep() {
+            [ $ROWED = 0 ] || [ "$(js "document.getElementById('duetN')?1:0")" = 1 ] && return
+            echo "⚠ 첫 화면이 새로 불림"; adb logcat -d -b main,system,events | grep -aE "Killing [0-9]+:$P/|am_(kill|proc_died|crash|anr).*$P|(lowmemorykiller|lmkd).*(Kill|kill)|webview.*sandboxed_process.*(died|Killing)|Killing.*sandboxed_process" | tail -8 | cut -c1-230 | tee why.txt
+            grep -qE "in dying proc com.google.android|lowmemorykiller|lmkd" why.txt || { echo "❌ 까닭이 폰 탓으로 안 보임"; BAD=1; }
+            js "$ROW" >/dev/null
+          }
           duet() { adb shell am start -W -n com.anthropic.aibo/x.Main "$@" >/dev/null; sleep 3; front; }
           top() { adb shell dumpsys activity activities | grep -m1 topResumedActivity | sed 's/.* u0 //;s/ .*//' | tr -d '\r'; }
           ROW="load=()=>{}; ME={owner:true,packs:{}}; document.getElementById('app').style.display='none'; document.getElementById('town').style.display=''; document.getElementById('town').innerHTML='<div class=\"home2\"></div><div class=\"dock\">'+'<div class=\"dk\"><div class=\"dkb\"><b>+</b></div><div class=\"dki\"><span class=\"ic\">👛</span>재정<small>오늘</small></div></div>'.repeat(5)+aiRow()+'</div>'; duetDraw(); 1"
           SEE="document.getElementById('duetN').textContent+'|'+document.getElementById('duetS').textContent"
           adb install -r app-debug.apk; adb shell pm grant $P android.permission.POST_NOTIFICATIONS
-          front; sleep 8; js "$ROW" >/dev/null
+          # 위젯에서 기록을 누르고 다 열리기 전에 나가면, 나중에 옛것이 열리지 않나(로그인 전이라 누른 것이 기다리는 채로 있다)
+          adb shell am start -W -n $P/.MainActivity --es open home >/dev/null; sleep 9; ok '위젯에서 누른 것이 기다리는 중' "$(js "String(PENDING)")" home
+          adb shell input keyevent KEYCODE_HOME; sleep 3; ok '바로 나가면 버림' "$(js "String(PENDING)")" null
+          for i in 1 2 3 4 5 6; do adb shell am kill $P; sleep 3; [ -z "$(adb shell pidof $P)" ] && break; done; echo "   앱이 꺼짐: $([ -z "$(adb shell pidof $P)" ] && echo 예 || echo 아니오)"
+          adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $P/.MainActivity >/dev/null; sleep 8; ok '폰이 앱을 닫았다 켜도 옛것이 안 열림' "$(js "String(PENDING)")" null
+          front; js "$ROW" >/dev/null; ROWED=1
           ok '앱이 없을 때 아이콘 자리' "$(js "[...document.querySelectorAll('.aib')].map(b=>b.querySelector('img')?1:0).join('')")" 0000
           ok '알림 읽기가 꺼졌을 때' "$(js "$SEE")" '|숫자 켜기'
           for f in fake-*.apk; do adb install -r $f; done; adb shell pm grant com.anthropic.aibo android.permission.POST_NOTIFICATIONS
-          js "$ROW" >/dev/null
+          keep; js "$ROW" >/dev/null
           ok '깔린 앱의 진짜 아이콘' "$(js "[...document.querySelectorAll('.aib')].map(b=>b.querySelector('img')&&b.querySelector('img').src.length>500?1:0).join('')")" 1111
           adb shell cmd notification allow_listener $P/app.recordkit.fin.FinNotice; sleep 4
           duet; ok '말 없음' "$(js "duetDraw();$SEE")" '|'
@@ -574,7 +587,7 @@ jobs:
           duet --ei n 1 --ez ongoing true; ok '늘 떠 있는 알림은 안 셈' "$(js "$SEE")" '1|'
           duet --ei n 0; ok '다 읽음' "$(js "$SEE")" '|'
           # 첫 화면을 보고 있는 동안 말을 걸면 바로 바뀌나: 화면을 가리지 않고 알림만 지워 본다
-          duet --ei n 2; adb shell service call statusbar 1 >/dev/null 2>&1; adb shell am force-stop com.anthropic.aibo; sleep 3; ok '보고 있는 동안 저절로 바뀜' "$(js "$SEE")" '|'
+          duet --ei n 2; adb shell service call statusbar 1 >/dev/null 2>&1; adb shell am force-stop com.anthropic.aibo; sleep 3; keep; ok '보고 있는 동안 저절로 바뀜' "$(js "$SEE")" '|'
           for k in gpt:com.openai.chatgpt code:com.anthropic.claude pickle:com.pickle.client duet:com.anthropic.aibo; do
             adb logcat -c; js "document.querySelectorAll('.aib')[$(case $k in gpt*) echo 0;; code*) echo 1;; pickle*) echo 2;; *) echo 3;; esac)].click()" >/dev/null; sleep 3
             ok "누르면 ${k%%:*} 열림" "$(top)" "${k##*:}/x.Main"
@@ -599,7 +612,7 @@ jobs:
           duet --ei n 0; wx; ok '다 읽으면 위젯 숫자도 없어짐' "$(grep -c '새 말' w.xml)" 0
           adb exec-out screencap -p > shot-ai-widget-0.png || true; front
           # 주인이 아니면 줄도 없고 세지도 않는다
-          js "ME={owner:false,packs:{}}; aiRow()" >/dev/null; adb logcat -c; duet --ei n 4
+          ROWED=0; js "ME={owner:false,packs:{}}; aiRow()" >/dev/null; adb logcat -c; duet --ei n 4
           ok '주인이 아니면 안 셈' "$(js "aiRow()+'|'+Native.duetCount()")$(adb logcat -d -s LifeRpgDuet | grep -c 'count 4')" '|00'
           ok '주인이 아니면 위젯도 고르는 목록에 없음' "$(inlist)" 0
           CNT="(()=>{const d=document.createElement('div');d.innerHTML=aiRow();return d.querySelectorAll('.aib').length})()"
@@ -609,6 +622,12 @@ jobs:
           js "$ROW" >/dev/null; ok '주인이 다시 들어오면 바로 셈' "$(js "$SEE")" '4|'
           # 잠금화면 앞: 「누르면 잠금 풀기」 글이 건물 아이콘을 가리지 않나
           adb shell appops set $P SYSTEM_ALERT_WINDOW allow; adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity --ez lock_front_on true >/dev/null; sleep 8; js "$ROW" >/dev/null
+          note() { adb shell cmd notification list | grep -c "|$P|41|"; }; svc() { adb shell dumpsys activity services $P/.LockFront | grep -c -m1 "isForeground=true"; }
+          for i in 1 2 3 4; do sleep 5; [ "$(note)" = 0 ] || echo "   $((i*5))초: 보임"; done; ok '잠금 앞 지켜보기는 돌고 알림은 안 보임' "$(svc) $(note)" '1 0'
+          adb install -r app-debug.apk >/dev/null; sleep 20; ok '새 판을 깐 뒤에도' "$(svc) $(note)" '1 0'
+          adb reboot; sleep 10; adb wait-for-device; for i in $(seq 60); do [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ] && break; sleep 2; done; sleep 45; ok '폰을 다시 켠 뒤에도' "$(svc) $(note)" '1 0'
+          adb shell cmd notification disallow_listener $P/app.recordkit.fin.FinNotice; sleep 3; ok '알림 읽기를 꺼도 지켜보기는 돎' "$(svc)" 1; adb shell cmd notification allow_listener $P/app.recordkit.fin.FinNotice; sleep 3
+          adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 8; js "$ROW" >/dev/null
           adb shell locksettings set-pin 1234; sleep 1; adb shell input keyevent KEYCODE_SLEEP; sleep 5; adb shell input keyevent KEYCODE_WAKEUP; sleep 5; js "$ROW" >/dev/null; sleep 1
           adb exec-out screencap -p > shot-ai-lock.png || true
           for i in 1 2 3; do adb shell uiautomator dump /sdcard/l.xml >/dev/null 2>&1; adb shell cat /sdcard/l.xml > l.xml; grep -q '잠금 풀기' l.xml && break; sleep 2; done

@@ -99,7 +99,10 @@ public class MainActivity extends Activity {
         if (getIntent() != null && getIntent().getBooleanExtra(LockFront.EXTRA_ON, false) && LockFront.emulator()) LockFront.set(this, true);
         LockFront.start(this);
         syncLock();
-        take(getIntent());
+        // 폰이 이 화면을 다시 만들었거나 최근 앱에서 연 것이면, 예전에 누른 위젯 칸의 기록이 또 열리지 않게 옛 표시를 버린다(2026-12-25 룡)
+        Intent first = getIntent();
+        if (first != null && (b != null || (first.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0)) first.removeExtra(EXTRA_OPEN);
+        take(first);
         if (!lockMode && android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
     }
@@ -342,6 +345,14 @@ public class MainActivity extends Activity {
             if (root != null) root.postDelayed(() -> { if (LockFront.folded()) exitLock(); }, 600);
         }
         super.onPause();
+    }
+
+    // 위젯에서 기록을 누르고 다 열리기 전에 나갔으면, 나중에 뒤에서 뜨지 않게 버린다(2026-12-25 룡 「누르고 바로 홈으로」)
+    @Override
+    protected void onStop() {
+        openWhat = null;
+        if (loaded) js("window.onNative && onNative('gone')");
+        super.onStop();
     }
 
     // 벨 울림·통화 중(LockFront.show와 같은 검사): 통화하며 얼굴을 대 화면이 꺼질 때 잠금 판이 켜지지 않게

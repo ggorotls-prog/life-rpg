@@ -23,6 +23,7 @@ public class LockFront extends Service {
     static final String EXTRA = "lock_front";      // 이 표시로 열린 마을 화면은 잠금화면 위에 뜬다
     static final String EXTRA_ON = "lock_front_on"; // 가상 폰 시험: 이 표시를 붙여 열면 기능을 켠다
     private static final String CH = "lock_front";
+    static final int NOTE = 41;   // 늘 떠 있는 알림. 「알림 읽기」가 켜진 폰에서는 AiApps.Notice가 감춘다
 
     private static SharedPreferences sp(Context c) { return c.getApplicationContext().getSharedPreferences("rpg", Context.MODE_PRIVATE); }
 
@@ -147,12 +148,14 @@ public class LockFront extends Service {
         Notification n = new Notification.Builder(this, CH)
                 .setSmallIcon(R.drawable.ic_notify)
                 .setContentTitle("잠금화면 앞에 첫 화면 켜짐")
-                .setContentText("끄려면 마이 라이프 ⚙ 설정 → 켜야 할 것")
+                .setContentText("이 알림만 숨기려면 누르고 「알림 표시」를 꺼 주세요")
+                .setContentIntent(android.app.PendingIntent.getActivity(this, NOTE, new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()).putExtra(Settings.EXTRA_CHANNEL_ID, CH), android.app.PendingIntent.FLAG_IMMUTABLE))
                 .setOngoing(true)
                 .build();
         try {
-            if (Build.VERSION.SDK_INT >= 34) startForeground(41, n, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
-            else startForeground(41, n);
+            if (Build.VERSION.SDK_INT >= 34) startForeground(NOTE, n, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+            else startForeground(NOTE, n);
         } catch (Exception e) { stopSelf(); return; }
         registerReceiver(off, new IntentFilter(Intent.ACTION_SCREEN_OFF));
         watchHinge();

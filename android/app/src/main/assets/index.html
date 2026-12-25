@@ -1964,6 +1964,7 @@ let LOCKED = false;
 document.addEventListener('focusin', e => { const t = e.target; if (LOCKED && t && t.blur && (!t.closest('#qkBox') || t.closest('.qgo'))) t.blur(); });
 window.onNative = ev => {
   if (ev === 'unlock') { LOCKED = false; return; }
+  if (ev === 'gone') { PENDING = null; return; }   // 누르고 바로 나감: 불러온 뒤에 뒤에서 열리지 않게
   // 잠금화면 위에 뜰 때: 열려 있던 창을 다 닫고 마을로(잠금을 안 푼 사람에게 적던 글·보고서가 보이지 않게)
   if (ev === 'lock') { LOCKED = true; document.querySelectorAll('.sheet,.ov,.doc').forEach(x => x.remove()); try { if (CUR !== 'town' && document.getElementById('nav').style.display !== 'none') tab('town'); } catch (e) {} requestAnimationFrame(fitBubbles); return; }
   if (ev === 'duet') { duetDraw(); return; }

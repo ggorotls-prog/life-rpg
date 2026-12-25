@@ -180,13 +180,6 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/ai_widget_info" />
         </receiver>
-        <activity
-            android:name=".AiWidget$Open"
-            android:exported="false"
-            android:excludeFromRecents="true"
-            android:noHistory="true"
-            android:taskAffinity=""
-            android:theme="@android:style/Theme.NoDisplay" />
 
         <receiver android:name=".WalletWidget" android:exported="false" android:label="재정 기록">
             <intent-filter>
