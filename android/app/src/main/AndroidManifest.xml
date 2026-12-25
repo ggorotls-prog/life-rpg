@@ -114,6 +114,7 @@
             android:exported="true"
             android:launchMode="singleTop"
             android:taskAffinity="app.liferpg.health"
+            android:label="건강 기록"
             android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize|keyboardHidden" />
         <!-- 구글에서 돌아오는 주소는 하나라 여기서 나눈다(2026-12-24): RPG 첫 화면에서 갔으면 첫 화면으로, 아니면 건강 기록 화면으로 -->
@@ -156,6 +157,7 @@
             android:exported="false"
             android:launchMode="singleTop"
             android:taskAffinity="app.liferpg.wallet"
+            android:label="재정 기록"
             android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize|keyboardHidden" />
 
@@ -240,12 +242,13 @@
         <service android:name=".WorkApp$Sync" android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
         <receiver android:name=".WorkApp$RecordAlert" android:exported="false" />
-        <!-- 녹음할 미팅 알림(2026-11-18) -->
+        <!-- 녹음할 미팅 알림(2026-11-18). 글 넣기 창은 최근 앱에 보인다(2026-12-25): 녹음 앱에서 글을 복사하고 그리로 돌아온다. 닫으면 목록에서도 빠진다 -->
         <receiver android:name=".WorkApp$MeetAlert" android:exported="false" />
         <activity
             android:name=".WorkApp$Meet"
             android:exported="false"
-            android:excludeFromRecents="true"
+            android:label="미팅 녹음"
+            android:autoRemoveFromRecents="true"
             android:taskAffinity=""
             android:theme="@style/WorkQuickAdd" />
         <activity

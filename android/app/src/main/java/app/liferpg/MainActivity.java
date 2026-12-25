@@ -445,9 +445,17 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> { if (!app.recordkit.rel.GoogleAuth.open(MainActivity.this, pick)) tellGoogle("{\"error\":\"구글 화면을 열지 못했어요. 다시 눌러 주세요.\"}"); });
         }
         // 로그아웃·탈퇴(2026-11-18): 앞사람 것을 이 폰에서 모두 지운다(Store.wipeUser). 쿠키·웹 저장소는 화면 줄(UI)에서
-        @JavascriptInterface public void wipe() { Store.wipePrefs(getApplicationContext(), false); runOnUiThread(() -> Store.wipeWeb(getApplicationContext())); }
+        @JavascriptInterface public void wipe() { Store.wipePrefs(getApplicationContext(), false); closeOthers(); runOnUiThread(() -> Store.wipeWeb(getApplicationContext())); }
         // 탈퇴했거나 다른 사람이 로그인했을 때: 아직 못 보낸 할 일까지 지운다
-        @JavascriptInterface public void wipeAll() { Store.wipePrefs(getApplicationContext(), true); runOnUiThread(() -> Store.wipeWeb(getApplicationContext())); }
+        @JavascriptInterface public void wipeAll() { Store.wipePrefs(getApplicationContext(), true); closeOthers(); runOnUiThread(() -> Store.wipeWeb(getApplicationContext())); }
+        // 따로 열려 있는 기록 화면(건강·재정·업무 등)도 닫는다(2026-12-25): 남아 있으면 다음 사람에게 앞사람 화면이 그대로 나온다
+        private void closeOthers() {
+            try {
+                for (android.app.ActivityManager.AppTask t : getSystemService(android.app.ActivityManager.class).getAppTasks()) {
+                    try { if (t.getTaskInfo().persistentId != getTaskId()) t.finishAndRemoveTask(); } catch (Exception ignored) {}
+                }
+            } catch (Exception ignored) {}
+        }
 
         // 📱 켜야 할 것(2026-11-17): 알림이 켜져 있는지 · 이 앱 알림 설정 화면
         @JavascriptInterface public boolean notifyOn() { return Updater.notificationsOn(MainActivity.this); }
@@ -615,7 +623,7 @@ public class MainActivity extends Activity {
             lockHole = vw > 0 ? new double[]{l, t, r, b, vw} : null;
         }
         // 🎤 아빠 집 ＋ = 말로 적는 나눌거리(2026-11-26 룡). 잠금 위에서는 적기만 하는 창
-        @JavascriptInterface public void spiritAdd() { open(SpiritApp.voice(MainActivity.this, lockMode)); }
+        @JavascriptInterface public void spiritAdd() { Intent i = SpiritApp.voice(MainActivity.this, lockMode); open(lockMode ? i : i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)); }   // 늘 새로 열어 바로 듣는다(적던 글은 폰에 남아 있어 다시 채워진다)
         @JavascriptInterface public void lockHole2(double l, double t, double r, double b, double vw) {
             lockHole2 = vw > 0 ? new double[]{l, t, r, b, vw} : null;
         }
@@ -642,7 +650,12 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void unplanMeet(String key) { app.recordkit.work.MeetReceiver.unplan(getApplicationContext(), key); }
         @JavascriptInterface public void openMeet() {
-            open(new Intent(MainActivity.this, WorkApp.Meet.class).putExtra("mode", meetStage().isEmpty() ? "now" : "done"));
+            // 창마다 이름표(data)를 달리 준다(2026-12-25): 따로 열리는 창이라, 같으면 전에 열어 둔 다른 창(지난 미팅의 글 넣기 등)이 대신 나온다
+            boolean now = meetStage().isEmpty();
+            String key = "";
+            try { key = new org.json.JSONObject(getSharedPreferences("todohub-meet", MODE_PRIVATE).getString("active", "{}")).optString("key"); } catch (Exception ignored) {}
+            Intent i = new Intent(MainActivity.this, WorkApp.Meet.class).putExtra("mode", now ? "now" : "done").setData(Uri.fromParts("meet", now ? "now" : "done:" + key, null));
+            open(now ? i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK) : i);   // 「지금 녹음 시작」은 적은 글이 없으니 늘 새로
         }
 
         // 아빠 집: 영성 기록을 연다(2026-11-16부터 이 앱 안의 영성 기록 화면). 다른 앱은 그 앱(없으면 사이트)

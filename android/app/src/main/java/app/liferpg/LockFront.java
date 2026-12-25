@@ -61,9 +61,12 @@ public class LockFront extends Service {
         else c.stopService(new Intent(c, LockFront.class));
     }
 
+    private static volatile boolean told;   // 15분마다 같은 줄이 쌓이지 않게 한 번만
+
     static void start(Context c) {
         if (!on(c)) return;
-        try { c.startForegroundService(new Intent(c, LockFront.class)); } catch (Exception ignored) {}
+        try { c.startForegroundService(new Intent(c, LockFront.class)); }
+        catch (Exception e) { if (!told) { told = true; Diag.log(c, "잠금 앞 지켜보기를 못 켬(배터리 「제한 없음」 확인): " + e.getClass().getSimpleName()); } }
     }
 
     private android.os.PowerManager.WakeLock awake;
@@ -105,7 +108,7 @@ public class LockFront extends Service {
             android.app.ActivityOptions o = android.app.ActivityOptions.makeBasic();
             o.setLaunchDisplayId(android.view.Display.DEFAULT_DISPLAY);
             try { c.startActivity(go, o.toBundle()); } catch (Exception e) { android.util.Log.w("LockFront", "큰 화면 지정 실패, 그냥 띄움", e); c.startActivity(go); }
-        } catch (Exception e) { android.util.Log.w("LockFront", "마을 못 띄움", e); }
+        } catch (Exception e) { android.util.Log.w("LockFront", "마을 못 띄움", e); skip(c, "오류 " + e.getClass().getSimpleName()); }
     }
 
     // 안 띄운 까닭을 🩺 진단에 남긴다(2026-12-25 「어떨 때는 안 뜬다」를 다음에는 기록으로 찾게)
