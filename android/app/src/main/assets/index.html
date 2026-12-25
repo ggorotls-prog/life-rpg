@@ -481,7 +481,7 @@ async function checkWait(){
   else if (r.status === 'none') { b.innerHTML = '신청이 승인되지 않았거나 지워졌어요. 궁금하면 초대한 사람(관리자)에게 물어봐 주세요.'; setWait(''); }   // 거절하면 신청 줄을 바로 지워서 'none'이 온다(2026-11-18)
 }
 
-window.logout = () => { const t = token(); rpc('rpg_logout', {p_token: t}).catch(() => {}); loginView(); keepDrop(); };
+window.logout = () => { try { window.Native && Native.closeOthers && Native.closeOthers(); } catch(e) {} const t = token(); rpc('rpg_logout', {p_token: t}).catch(() => {}); loginView(); keepDrop(); };
 // 로그아웃·탈퇴·로그인 풀림(2026-11-18): 그 사람 것을 모두 지운다 — 화면 변수, 이 폰에 둔 것, 위젯 요약, 앱 안 다른 기록 화면의 로그인.
 // 남기는 것: 가입 승인 기다리는 닉네임(rpg_wait)·적던 가입 신청(rpg_signup_draft) = 로그인 전 상태, 「켜야 할 것」을 봤는지(rpg_setup_seen) = 이 폰 설정
 // 2026-12-24 점검: 로그인이 저절로 풀린 때(만료·비밀번호 바꿈)는 못 올린 급히 적기와 쓰던 일기를 따로 접어 둔다(KEEP). 화면에는 안 보이고,
