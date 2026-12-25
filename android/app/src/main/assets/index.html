@@ -164,6 +164,14 @@ body.kb .home2 .qk{margin:auto -12px 0;border-radius:14px 14px 0 0}   /* 자판�
 .dkb b.out{color:#1F6F54}.dkb b.in{color:#1B62B5}
 .dki{width:100%;text-align:center;padding:3px 2px 6px;font-size:12px;font-weight:700;cursor:pointer}
 .dki .ic{display:block;font-size:20px;line-height:1.2}.dki small{display:block;font-weight:500;font-size:10px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dki .warn{color:#c8553d;font-weight:700}
+/* 맨 아래 AI 줄(2026-12-25 룡): GPT · 코드 · 피클 · 듀엣. .dock 안의 둘째 줄이라 잠금 구멍 계산(fitBubbles)·자판 숨김이 그대로 맞는다 */
+.dock:has(.ai){flex-wrap:wrap}.ai{flex:0 0 100%;display:flex;gap:4px}
+body:not(.kb) .home2:has(+ .dock .ai){padding-bottom:calc(162px + env(safe-area-inset-bottom))}
+.aib{flex:1;min-width:0;height:50px;display:flex;align-items:center;justify-content:center;gap:7px;background:rgba(255,255,255,.97);border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.15);font-size:13px;font-weight:700;cursor:pointer}
+.aii{position:relative;flex:none;width:32px;height:32px}.aii img{display:block;width:32px;height:32px}
+.aii .no{display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:10px;background:var(--brand2);color:var(--brand);font-size:15px}
+.aii .n{position:absolute;top:-6px;right:-8px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:#d62d1c;color:#fff;font-size:12px;line-height:20px;text-align:center}.aii .n:empty{display:none}
+.aib small{display:block;font-weight:500;font-size:10px;color:var(--mute);white-space:nowrap}.aib small:empty{display:none}
 </style>
 </head>
 <body>
@@ -1263,6 +1271,23 @@ function todayPeek(h){
     + (rows.length ? rows.map(r => line(r)).join('') : `<div class="evl"><span class="nm mute">오늘 할 일 없음</span></div>`)
     + (late.length ? `<div class="evl late" onclick="lateToggle()"><span class="tt">지남 ${late.length}</span><span class="nm">지난 할 일 ${LATE_OPEN ? '▲' : '▼'}</span></div>` + (LATE_OPEN ? late.map(r => line(r, true)).join('') : '') : '') + '</div>';
 }
+// 맨 아래 AI 줄(2026-12-25 룡 「듀엣도 그냥 듀엣 아이콘으로」): 폰에 깔린 진짜 아이콘. 룡에게만 보인다(다른 사람은 이 앱들을 안 쓴다)
+const AI = [['gpt', 'GPT'], ['code', '코드'], ['pickle', '피클'], ['duet', '듀엣']], AI_IC = {};
+function aiRow(){
+  const N = window.Native || {};
+  if (!N.aiOpen || !ME || !ME.owner) return '';
+  return `<div class="ai">${AI.map(([k, name]) => { if (!AI_IC[k]) try { AI_IC[k] = N.aiIcon(k); } catch(e) {}
+    return `<div class="aib" role="button" aria-label="${name} 열기" onclick="Native.aiOpen('${k}')"><span class="aii">${AI_IC[k] ? `<img src="${AI_IC[k]}" alt="">` : `<span class="no">${name[0]}</span>`}${k === 'duet' ? '<b class="n" id="duetN"></b>' : ''}</span><span>${name}${k === 'duet' ? '<small id="duetS"></small>' : ''}</span></div>`; }).join('')}</div>`;
+}
+// 듀엣 숫자: 폰에 떠 있는 듀엣 알림 개수. 알림 읽기가 꺼져 있으면 숫자 대신 「숫자 켜기」(누르면 폰 설정)
+function duetDraw(){
+  const n = document.getElementById('duetN'), s = document.getElementById('duetS'); if (!n) return;
+  let c = 0; try { c = Native.duetCount(); } catch(e) {}
+  n.textContent = c > 99 ? '99+' : c > 0 ? c : '';
+  n.closest('.aib').setAttribute('aria-label', c > 0 ? `듀엣 열기, 새 말 ${c}개` : '듀엣 열기');
+  s.textContent = c < 0 ? '숫자 켜기' : '';
+  s.onclick = c < 0 ? e => { e.stopPropagation(); Native.permOpen('finNotice'); } : null;
+}
 function town(res, h){
   loadPlans();
   const cl = Math.floor(res.charShown), cp = res.charShown - cl;
@@ -1292,6 +1317,7 @@ function town(res, h){
     has('관계') ? dockBtn('👥', '관계', '통화·메모', 'openRel()') : '',
     has('업무') && N.openTodo ? '' : dockBtn('📋', '오늘', '일정', 'openToday()')
   ].join('');
+  const ai = aiRow();
   const keep = ['.tdl', '#qList'].map(q => [q, (document.querySelector(q) || {}).scrollTop || 0]);   // 다시 그려도 보던 줄 그대로(체크할 때 맨 위로 튀지 않게)
   document.getElementById('town').innerHTML = `<div class="home2">
     ${waitHtml}
@@ -1302,7 +1328,8 @@ function town(res, h){
       <div id="qList">${quickRows()}</div>
       <div class="qin" id="qbub"><input id="qIn" placeholder="바로 적기" enterkeyhint="done" onkeydown="if(event.key==='Enter')qAdd()"><b onclick="qAdd()">＋</b></div></div>
   </div>
-  <div class="dock">${dock}</div>`;
+  <div class="dock">${dock}${ai}</div>`;
+  duetDraw();
   for (const [q, y] of keep) { const b = document.querySelector(q); if (b) b.scrollTop = y; }
   requestAnimationFrame(fitBubbles);
   fillEvCounts();
@@ -1914,7 +1941,8 @@ window.onNative = ev => {
   if (ev === 'unlock') { LOCKED = false; return; }
   // 잠금화면 위에 뜰 때: 열려 있던 창을 다 닫고 마을로(잠금을 안 푼 사람에게 적던 글·보고서가 보이지 않게)
   if (ev === 'lock') { LOCKED = true; document.querySelectorAll('.sheet,.ov,.doc').forEach(x => x.remove()); try { if (CUR !== 'town' && document.getElementById('nav').style.display !== 'none') tab('town'); } catch (e) {} requestAnimationFrame(fitBubbles); return; }
-  if (ev === 'resume') { load(); const ss = document.getElementById('setupSheet'); if (ss) setupView(ss.dataset.pack, window._gateGo); return; }
+  if (ev === 'duet') { duetDraw(); return; }
+  if (ev === 'resume') { duetDraw(); load(); const ss = document.getElementById('setupSheet'); if (ss) setupView(ss.dataset.pack, window._gateGo); return; }
   // 한 번에 켜기가 끝남: 다시 그리고, 다 켜졌으면 알린다
   if (ev === 'perms') { const ss = document.getElementById('setupSheet'); const pk = ss ? ss.dataset.pack : '', go = window._gateGo;
     if (pk && go && !perms([pk]).some(p => !p.on && p.pack === pk)) { closeSheet(); window._gateGo = null; go(); return; }   // 그 기록 것이 다 켜졌으면 바로 연다

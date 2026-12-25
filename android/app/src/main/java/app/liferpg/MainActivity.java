@@ -276,10 +276,13 @@ public class MainActivity extends Activity {
         openFromIntent();
     }
 
+    private final Runnable duetChanged = () -> runOnUiThread(() -> js("window.onNative && onNative('duet')"));   // 듀엣이 말을 걸면 첫 화면 숫자만 바꾼다(2026-12-25)
+
     @Override
     protected void onResume() {
         super.onResume();
         visible = true;
+        AiApps.onDuet = duetChanged;
         if (loaded) js("window.onNative && onNative('resume')");
         // 한 번에 켜기: 설정 화면에 갔다 왔으면 다음 것을 연다(새 버전 창 같은 것은 다 끝난 뒤에)
         if (permWaiting != null && permLeft) {
@@ -317,6 +320,7 @@ public class MainActivity extends Activity {
     protected void onPause() {
         if (permWaiting != null) permLeft = true;
         visible = false;
+        if (AiApps.onDuet == duetChanged) AiApps.onDuet = null;
         // 마을이 떠 있는 채로 화면이 꺼질 때(2026-11-30 룡 「켜져 있으면 잠금화면 앞에 안 나온다」): 이미 맨 위라 LockFront의 다시 띄우기가
         // 잠금화면을 걷지 못했다(추정). 꺼지는 이 순간에 「잠금 위에 보이기」를 바로 켠다. 자는 중·접힘 조건은 LockFront.show와 같다
         PowerManager pm = getSystemService(PowerManager.class);
@@ -667,6 +671,13 @@ public class MainActivity extends Activity {
                 if (i == null) i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
                 try { startActivity(i); } catch (Exception e) { js("toast('영성 기록을 열 수 없어요')"); }
             });
+        }
+
+        // 맨 아래 AI 줄(2026-12-25 룡): 아이콘 · 열기(잠금 위에서는 안 연다) · 듀엣 숫자(-1 = 알림 읽기 꺼짐)
+        @JavascriptInterface public String aiIcon(String key) { return AiApps.icon(getApplicationContext(), key); }
+        @JavascriptInterface public int duetCount() { return AiApps.duet(getApplicationContext()); }
+        @JavascriptInterface public void aiOpen(String key) {
+            runOnUiThread(() -> { if (!lockMode && !AiApps.open(MainActivity.this, key)) js("toast('앱을 열지 못했어요')"); });
         }
 
         @JavascriptInterface public void testDaily() {

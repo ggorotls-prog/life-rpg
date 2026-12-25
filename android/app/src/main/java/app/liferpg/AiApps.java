@@ -1,0 +1,115 @@
+package app.liferpg;
+
+import android.app.Activity;
+import android.app.Notification;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.drawable.Drawable;
+import android.net.Uri;
+import android.provider.Settings;
+import android.service.notification.NotificationListenerService;
+import android.service.notification.StatusBarNotification;
+import android.util.Base64;
+import android.util.Log;
+
+import java.io.ByteArrayOutputStream;
+import java.util.ArrayList;
+import java.util.List;
+
+// 첫 화면 맨 아래 AI 줄(2026-12-25 룡): GPT · 코드(클로드) · 피클 · 듀엣. 폰에 깔린 진짜 앱 아이콘을 쓰고, 듀엣은 말을 걸었을 때 숫자를 붙인다.
+final class AiApps {
+    private AiApps() {}
+
+    static final String DUET = "com.anthropic.aibo";
+
+    private static String pkg(String key) {
+        switch (key == null ? "" : key) {
+            case "gpt": return "com.openai.chatgpt";
+            case "code": return "com.anthropic.claude";
+            case "pickle": return "com.pickle.client";
+            case "duet": return DUET;
+            default: return null;
+        }
+    }
+
+    /** 폰에 깔린 그 앱의 아이콘(폰이 쓰는 모양 그대로, data 주소). 안 깔렸으면 "" */
+    static String icon(Context c, String key) {
+        String p = pkg(key);
+        if (p == null) return "";
+        try {
+            Drawable d = c.getPackageManager().getApplicationIcon(p);
+            Bitmap b = Bitmap.createBitmap(120, 120, Bitmap.Config.ARGB_8888);
+            d.setBounds(0, 0, 120, 120);
+            d.draw(new Canvas(b));
+            ByteArrayOutputStream o = new ByteArrayOutputStream();
+            b.compress(Bitmap.CompressFormat.PNG, 100, o);
+            b.recycle();
+            return "data:image/png;base64," + Base64.encodeToString(o.toByteArray(), Base64.NO_WRAP);
+        } catch (Exception e) { return ""; }
+    }
+
+    /** 그 앱을 연다. 코드는 클로드 앱의 Code 화면부터 해 보고, 안 깔렸으면 플레이스토어 */
+    static boolean open(Activity a, String key) {
+        String p = pkg(key);
+        if (p == null) return false;
+        List<Intent> tries = new ArrayList<>();
+        Intent launch = a.getPackageManager().getLaunchIntentForPackage(p);
+        if (launch != null) {
+            if ("code".equals(key)) {
+                tries.add(new Intent(Intent.ACTION_VIEW, Uri.parse("claude://code")).setPackage(p));
+                tries.add(new Intent(Intent.ACTION_VIEW, Uri.parse("https://claude.ai/code")).setPackage(p));
+            }
+            tries.add(launch);
+        }
+        tries.add(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + p)));
+        tries.add(new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=" + p)));
+        for (Intent i : tries) {
+            try { a.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return true; } catch (Exception ignored) {}   // 못 여는 길이면 다음 길
+        }
+        return false;
+    }
+
+    // ── 듀엣 숫자: 지금 폰에 떠 있는 듀엣 알림의 개수만 센다(글은 읽지도 저장하지도 않는다) ──
+    private static volatile int duet = -1;       // -1 = 알림 읽기가 아직 안 붙음
+    static volatile Runnable onDuet;             // 숫자가 바뀌면 화면에 알린다(첫 화면이 보일 때만 걸려 있다)
+
+    /** 듀엣 알림 개수. 이 앱의 「알림 읽기」가 꺼져 있으면 -1 */
+    static int duet(Context c) {
+        String s = Settings.Secure.getString(c.getContentResolver(), "enabled_notification_listeners");
+        ComponentName me = new ComponentName(c, app.recordkit.fin.FinNotice.class);
+        if (s == null || !(s.contains(me.flattenToString()) || s.contains(me.flattenToShortString()))) return -1;
+        if (duet < 0) try { NotificationListenerService.requestRebind(me); } catch (Exception ignored) {}   // 켜져 있는데 안 붙었으면 다시 붙인다
+        return Math.max(0, duet);
+    }
+
+    private static void set(int n) {
+        if (n == duet) return;
+        duet = n;
+        Log.i("LifeRpgDuet", "count " + n);
+        Runnable r = onDuet;
+        if (r != null) r.run();
+    }
+
+    /** 은행·카드 알림 읽기(finkit FinNotice)에 듀엣 세기를 얹은 것. 폰에는 FinNotice 그대로 등록돼 있어 켜 둔 허락이 유지된다(Parts가 바꿔 끼운다) */
+    public static final class Notice extends app.recordkit.fin.FinNotice {
+        @Override public void onListenerConnected() { super.onListenerConnected(); count(); }
+        @Override public void onListenerDisconnected() { super.onListenerDisconnected(); set(-1); }
+        @Override public void onNotificationPosted(StatusBarNotification n) { super.onNotificationPosted(n); if (n != null && DUET.equals(n.getPackageName())) count(); }
+        @Override public void onNotificationRemoved(StatusBarNotification n) { super.onNotificationRemoved(n); if (n != null && DUET.equals(n.getPackageName())) count(); }
+
+        private void count() {
+            try {
+                StatusBarNotification[] on = getActiveNotifications();
+                int each = 0, group = 0;
+                if (on != null) for (StatusBarNotification n : on) {
+                    if (!DUET.equals(n.getPackageName()) || n.isOngoing()) continue;   // 늘 떠 있는 것(통화·작업 중)은 말을 건 것이 아니다
+                    if ((n.getNotification().flags & Notification.FLAG_GROUP_SUMMARY) != 0) group = 1; else each++;
+                }
+                set(each > 0 ? each : group);   // 묶음 표지는 낱개가 없을 때만 1로
+            } catch (Exception ignored) {}
+        }
+    }
+}

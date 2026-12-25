@@ -58,6 +58,8 @@
 
     <application
         android:name=".App"
+        android:appComponentFactory="app.liferpg.Parts"
+        tools:replace="android:appComponentFactory"
         android:label="마이 라이프"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
