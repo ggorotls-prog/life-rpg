@@ -534,7 +534,7 @@ jobs:
           front() { adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 3; }
           duet() { adb shell am start -W -n com.anthropic.aibo/x.Main "$@" >/dev/null; sleep 3; front; }
           top() { adb shell dumpsys activity activities | grep -m1 topResumedActivity | sed 's/.* u0 //;s/ .*//' | tr -d '\r'; }
-          ROW="load=()=>{}; ME={owner:true,packs:{}}; document.getElementById('app').style.display='none'; document.getElementById('town').style.display=''; document.getElementById('town').innerHTML='<div class=\"home2\"></div><div class=\"dock\">'+aiRow()+'</div>'; duetDraw(); 1"
+          ROW="load=()=>{}; ME={owner:true,packs:{}}; document.getElementById('app').style.display='none'; document.getElementById('town').style.display=''; document.getElementById('town').innerHTML='<div class=\"home2\"></div><div class=\"dock\">'+'<div class=\"dk\"><div class=\"dkb\"><b>+</b></div><div class=\"dki\"><span class=\"ic\">👛</span>재정<small>오늘</small></div></div>'.repeat(5)+aiRow()+'</div>'; duetDraw(); 1"
           SEE="document.getElementById('duetN').textContent+'|'+document.getElementById('duetS').textContent"
           adb install -r app-debug.apk; adb shell pm grant $P android.permission.POST_NOTIFICATIONS
           front; sleep 8; js "$ROW" >/dev/null
@@ -561,6 +561,25 @@ jobs:
           # 바꿔 끼운 뒤에도 은행 알림 읽기가 전처럼 도나
           adb shell "cmd notification post -t '신한은행' bank1 '출금 50,000원 시험가게 잔액 200,000원'" >/dev/null; sleep 4
           ok '은행 알림 → 기록할까요?' "$(adb shell dumpsys notification --noredact | grep -A40 "pkg=$P" | grep -c -m1 '50,000')" 1
+          # 주인이 아니면 줄도 없고 세지도 않는다
+          js "ME={owner:false,packs:{}}; aiRow()" >/dev/null; adb logcat -c; duet --ei n 4
+          ok '주인이 아니면 안 셈' "$(js "aiRow()+'|'+Native.duetCount()")$(adb logcat -d -s LifeRpgDuet | grep -c 'count 4')" '|00'
+          js "$ROW" >/dev/null; ok '주인이 다시 들어오면 바로 셈' "$(js "$SEE")" '4|'
+          # 잠금화면 앞: 「누르면 잠금 풀기」 글이 건물 아이콘을 가리지 않나
+          adb shell appops set $P SYSTEM_ALERT_WINDOW allow; adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity --ez lock_front_on true >/dev/null; sleep 8; js "$ROW" >/dev/null
+          adb shell locksettings set-pin 1234; sleep 1; adb shell input keyevent KEYCODE_SLEEP; sleep 5; adb shell input keyevent KEYCODE_WAKEUP; sleep 5; js "$ROW" >/dev/null; sleep 1
+          adb exec-out screencap -p > shot-ai-lock.png || true
+          for i in 1 2 3; do adb shell uiautomator dump /sdcard/l.xml >/dev/null 2>&1; adb shell cat /sdcard/l.xml > l.xml; grep -q '잠금 풀기' l.xml && break; sleep 2; done
+          IC=$(js "(()=>{const r=document.querySelector('.dki .ic').getBoundingClientRect(),n=document.querySelector('.ai').getBoundingClientRect();return [innerHeight-r.bottom,innerHeight-r.top,innerHeight-n.top].map(Math.round).join(' ')})()")
+          python3 - "$IC" "$(adb shell wm density | grep -o '[0-9]*' | tail -1)" <<'PY' || BAD=1
+          import re, sys
+          x = open('l.xml', encoding='utf-8').read(); d = int(sys.argv[2]) / 160
+          h = re.search(r'text="[^"]*잠금 풀기"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x)
+          b = max(int(v) for v in re.findall(r'package="app.liferpg"[^>]*bounds="\[\d+,\d+\]\[\d+,(\d+)\]"', x))
+          lo, hi = (b - int(h[4])) / d, (b - int(h[2])) / d; il, ih, ai = map(int, sys.argv[1].split())
+          good = (lo >= ih or hi <= il) and lo >= ai
+          print('✅' if good else '❌', f'잠금 풀기 글 자리(바닥에서 {lo:.0f}~{hi:.0f}) · 건물 아이콘 {il}~{ih} · AI 줄 위 {ai}'); sys.exit(0 if good else 1)
+          PY
           adb logcat -d -b crash > crash-ai.txt || true
           if grep -q "Process: $P" crash-ai.txt; then cat crash-ai.txt; BAD=1; fi
           exit $BAD

@@ -73,16 +73,26 @@ final class AiApps {
     }
 
     // ── 듀엣 숫자: 지금 폰에 떠 있는 듀엣 알림의 개수만 센다(글은 읽지도 저장하지도 않는다) ──
-    private static volatile int duet = -1;       // -1 = 알림 읽기가 아직 안 붙음
+    private static volatile int duet = -1;       // -1 = 아직 못 셈(알림 읽기가 안 붙음)
+    private static volatile Notice live;         // 지금 붙어 있는 알림 읽기
     static volatile Runnable onDuet;             // 숫자가 바뀌면 화면에 알린다(첫 화면이 보일 때만 걸려 있다)
 
-    /** 듀엣 알림 개수. 이 앱의 「알림 읽기」가 꺼져 있으면 -1 */
+    /** AI 줄을 보이는 사람이 바뀌었을 때(로그인). 보이게 됐으면 바로 한 번 센다 */
+    static void show(Context c, boolean v) {
+        Store s = Store.get(c);
+        if (s.aiRow() == v) return;
+        s.setAiRow(v);
+        Notice n = live;
+        if (v && n != null) n.count();
+    }
+
+    /** 듀엣 알림 개수. 이 앱의 「알림 읽기」가 꺼져 있으면 -1, 켜져 있는데 아직 안 붙었으면 -2 */
     static int duet(Context c) {
         String s = Settings.Secure.getString(c.getContentResolver(), "enabled_notification_listeners");
         ComponentName me = new ComponentName(c, app.recordkit.fin.FinNotice.class);
         if (s == null || !(s.contains(me.flattenToString()) || s.contains(me.flattenToShortString()))) return -1;
-        if (duet < 0) try { NotificationListenerService.requestRebind(me); } catch (Exception ignored) {}   // 켜져 있는데 안 붙었으면 다시 붙인다
-        return Math.max(0, duet);
+        if (live == null) try { NotificationListenerService.requestRebind(me); } catch (Exception ignored) {}   // 켜져 있는데 안 붙었으면 다시 붙인다
+        return duet < 0 ? -2 : duet;
     }
 
     private static void set(int n) {
@@ -95,13 +105,14 @@ final class AiApps {
 
     /** 은행·카드 알림 읽기(finkit FinNotice)에 듀엣 세기를 얹은 것. 폰에는 FinNotice 그대로 등록돼 있어 켜 둔 허락이 유지된다(Parts가 바꿔 끼운다) */
     public static final class Notice extends app.recordkit.fin.FinNotice {
-        @Override public void onListenerConnected() { super.onListenerConnected(); count(); }
-        @Override public void onListenerDisconnected() { super.onListenerDisconnected(); set(-1); }
+        @Override public void onListenerConnected() { super.onListenerConnected(); live = this; count(); }
+        @Override public void onListenerDisconnected() { super.onListenerDisconnected(); live = null; set(-1); }
         @Override public void onNotificationPosted(StatusBarNotification n) { super.onNotificationPosted(n); if (n != null && DUET.equals(n.getPackageName())) count(); }
         @Override public void onNotificationRemoved(StatusBarNotification n) { super.onNotificationRemoved(n); if (n != null && DUET.equals(n.getPackageName())) count(); }
 
         private void count() {
             try {
+                if (!Store.get(this).aiRow()) return;   // AI 줄이 없는 사람의 폰에서는 세지 않는다
                 StatusBarNotification[] on = getActiveNotifications();
                 int each = 0, group = 0;
                 if (on != null) for (StatusBarNotification n : on) {

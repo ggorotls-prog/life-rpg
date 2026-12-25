@@ -1275,7 +1275,9 @@ function todayPeek(h){
 const AI = [['gpt', 'GPT'], ['code', '코드'], ['pickle', '피클'], ['duet', '듀엣']], AI_IC = {};
 function aiRow(){
   const N = window.Native || {};
-  if (!N.aiOpen || !ME || !ME.owner) return '';
+  if (!N.aiOpen || !ME) return '';
+  try { N.aiShow(!!ME.owner); } catch(e) {}   // 앱(자바)도 알게: 듀엣 세기와 잠금 풀기 글 자리
+  if (!ME.owner) return '';
   return `<div class="ai">${AI.map(([k, name]) => { if (!AI_IC[k]) try { AI_IC[k] = N.aiIcon(k); } catch(e) {}
     return `<div class="aib" role="button" aria-label="${name} 열기" onclick="Native.aiOpen('${k}')"><span class="aii">${AI_IC[k] ? `<img src="${AI_IC[k]}" alt="">` : `<span class="no">${name[0]}</span>`}${k === 'duet' ? '<b class="n" id="duetN"></b>' : ''}</span><span>${name}${k === 'duet' ? '<small id="duetS"></small>' : ''}</span></div>`; }).join('')}</div>`;
 }
@@ -1285,8 +1287,8 @@ function duetDraw(){
   let c = 0; try { c = Native.duetCount(); } catch(e) {}
   n.textContent = c > 99 ? '99+' : c > 0 ? c : '';
   n.closest('.aib').setAttribute('aria-label', c > 0 ? `듀엣 열기, 새 말 ${c}개` : '듀엣 열기');
-  s.textContent = c < 0 ? '숫자 켜기' : '';
-  s.onclick = c < 0 ? e => { e.stopPropagation(); Native.permOpen('finNotice'); } : null;
+  s.textContent = c === -1 ? '숫자 켜기' : c < -1 ? '확인 중' : '';   // 확인 중 = 켜져 있는데 폰이 아직 안 붙임(붙으면 저절로 바뀐다)
+  s.onclick = c === -1 ? e => { e.stopPropagation(); Native.permOpen('finNotice'); } : null;
 }
 function town(res, h){
   loadPlans();

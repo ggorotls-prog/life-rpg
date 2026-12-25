@@ -26,6 +26,7 @@ public class MainActivity extends Activity {
     // 잠금화면 앞에 마을(LockFront): 잠금을 안 푼 동안 화면을 덮어 누름을 받는 판, 잠금이 풀렸는지 듣는 귀
     private android.widget.FrameLayout root;
     private View lockCover;
+    private View lockHint;   // 「누르면 잠금 풀기」 글
     private volatile boolean lockMode;   // 웹 다리 줄(todoAdd·open)에서도 읽는다
     // 📱 한 번에 켜기(Perms): 아직 열어 볼 것들 · 지금 설정 화면에 가 있는 것
     private final java.util.ArrayList<String> permQueue = new java.util.ArrayList<>();
@@ -188,8 +189,9 @@ public class MainActivity extends Activity {
         pill.setCornerRadius(40);
         hint.setBackground(pill);
         android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(-2, -2, android.view.Gravity.CENTER_HORIZONTAL | android.view.Gravity.BOTTOM);
-        lp.bottomMargin = Math.round(96 * getResources().getDisplayMetrics().density);
         cover.addView(hint, lp);
+        lockHint = hint;
+        placeHint();
         cover.setClickable(true);
         cover.setFocusable(true);
         cover.setOnClickListener(v -> {
@@ -202,6 +204,14 @@ public class MainActivity extends Activity {
         lockCover = cover;
         root.addView(cover, new android.widget.FrameLayout.LayoutParams(-1, -1));
         try { registerReceiver(unlocked, new android.content.IntentFilter(Intent.ACTION_USER_PRESENT)); } catch (Exception ignored) {}
+    }
+
+    // 「누르면 잠금 풀기」 글은 건물 버튼 줄의 이름 위 틈에 놓는다. AI 줄이 있으면 그 줄(54)만큼 올린다(2026-12-25: 아이콘을 가렸다)
+    private void placeHint() {
+        if (lockHint == null) return;
+        android.widget.FrameLayout.LayoutParams lp = (android.widget.FrameLayout.LayoutParams) lockHint.getLayoutParams();
+        lp.bottomMargin = Math.round((Store.get(this).aiRow() ? 96 + 54 : 96) * getResources().getDisplayMetrics().density);
+        lockHint.setLayoutParams(lp);
     }
 
     // 잠금 위에서 급히 적기로 열었던 자판 입력을 다시 막는다(다른 칸에 글이 들어가지 않게)
@@ -230,7 +240,7 @@ public class MainActivity extends Activity {
             setShowWhenLocked(false);
             if (!lockMode) return;
             lockMode = false;
-            if (lockCover != null) { root.removeView(lockCover); lockCover = null; }
+            if (lockCover != null) { root.removeView(lockCover); lockCover = null; lockHint = null; }
             if (loaded) js("window.onNative && onNative('unlock')");   // 웹의 잠금 표시(LOCKED)를 끈다
             if (web != null) {
                 web.setFocusable(true);
@@ -673,8 +683,9 @@ public class MainActivity extends Activity {
             });
         }
 
-        // 맨 아래 AI 줄(2026-12-25 룡): 아이콘 · 열기(잠금 위에서는 안 연다) · 듀엣 숫자(-1 = 알림 읽기 꺼짐)
+        // 맨 아래 AI 줄(2026-12-25 룡): 아이콘 · 열기(잠금 위에서는 안 연다) · 듀엣 숫자(-1 = 알림 읽기 꺼짐, -2 = 아직 못 셈)
         @JavascriptInterface public String aiIcon(String key) { return AiApps.icon(getApplicationContext(), key); }
+        @JavascriptInterface public void aiShow(boolean v) { AiApps.show(getApplicationContext(), v); runOnUiThread(MainActivity.this::placeHint); }
         @JavascriptInterface public int duetCount() { return AiApps.duet(getApplicationContext()); }
         @JavascriptInterface public void aiOpen(String key) {
             runOnUiThread(() -> { if (!lockMode && !AiApps.open(MainActivity.this, key)) js("toast('앱을 열지 못했어요')"); });

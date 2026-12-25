@@ -41,7 +41,7 @@ final class Store {
     //   같은 사람이 로그아웃·로그인 풀림 뒤 다시 들어오면 못 보낸 것이 그대로 보내진다(2026-11-18 프로그래머 점검).
     static void wipePrefs(Context c, boolean all) {
         Context ac = c.getApplicationContext();   // 이름 app은 쓰지 않는다(패키지 app.recordkit과 겹침)
-        get(ac).p.edit().putString("token", "").remove("summary").remove("seenPending").remove("seenPacks").apply();
+        get(ac).p.edit().putString("token", "").remove("summary").remove("seenPending").remove("seenPacks").remove("aiRow").apply();
         for (String f : new String[]{"rpg-widget", "todohub", "todohub-notify", "todohub-widget", "todohub-cal", "rel"})
             ac.getSharedPreferences(f, Context.MODE_PRIVATE).edit().clear().apply();
         if (all) ac.getSharedPreferences("todohub-outbox", Context.MODE_PRIVATE).edit().clear().apply();
@@ -57,6 +57,10 @@ final class Store {
         Widget.draw(ac);
         try { app.recordkit.work.Work.refresh(ac); } catch (Exception ignored) {}   // 업무 기록 위젯도 비운 상태로 다시 그림
     }
+
+    // 맨 아래 AI 줄을 보이는 사람(룡)의 폰인가(2026-12-25). 아니면 듀엣 알림을 세지 않는다. 로그아웃하면 지운다
+    boolean aiRow() { return p.getBoolean("aiRow", false); }
+    void setAiRow(boolean v) { p.edit().putBoolean("aiRow", v).apply(); }
 
     // {lv, pct, today, on:[1/0/-1 × 6], names:[...], xp, packs:{home,wallet,father,work}}
     String summary() { return p.getString("summary", ""); }
