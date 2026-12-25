@@ -534,7 +534,7 @@ jobs:
           front() { adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 3; }
           duet() { adb shell am start -W -n com.anthropic.aibo/x.Main "$@" >/dev/null; sleep 3; front; }
           top() { adb shell dumpsys activity activities | grep -m1 topResumedActivity | sed 's/.* u0 //;s/ .*//' | tr -d '\r'; }
-          ROW="ME={owner:true,packs:{}}; document.getElementById('app').style.display='none'; document.getElementById('town').style.display=''; document.getElementById('town').innerHTML='<div class=\"home2\"></div><div class=\"dock\">'+aiRow()+'</div>'; duetDraw(); 1"
+          ROW="load=()=>{}; ME={owner:true,packs:{}}; document.getElementById('app').style.display='none'; document.getElementById('town').style.display=''; document.getElementById('town').innerHTML='<div class=\"home2\"></div><div class=\"dock\">'+aiRow()+'</div>'; duetDraw(); 1"
           SEE="document.getElementById('duetN').textContent+'|'+document.getElementById('duetS').textContent"
           adb install -r app-debug.apk; adb shell pm grant $P android.permission.POST_NOTIFICATIONS
           front; sleep 8; js "$ROW" >/dev/null
