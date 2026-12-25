@@ -37,17 +37,22 @@ public class LockFront extends Service {
         return f.contains("generic") || f.contains("emulator") || h.contains("ranchu") || h.contains("goldfish") || mo.contains("sdk_gphone") || mo.contains("Emulator");
     }
 
-    // 마을 화면(MainActivity) 위에 건강 기록·장부 같은 다른 화면이 떠 있나. 그럴 때 마을을 다시 띄우면 그 화면이 닫혀 적던 글이 사라진다
-    private static boolean otherScreenOnTop(Context c) {
-        try {
-            android.app.ActivityManager am = c.getSystemService(android.app.ActivityManager.class);
-            for (android.app.ActivityManager.AppTask t : am.getAppTasks()) {
-                android.app.ActivityManager.RecentTaskInfo info = t.getTaskInfo();
-                if (info.baseActivity == null || !MainActivity.class.getName().equals(info.baseActivity.getClassName())) continue;
-                return info.topActivity != null && !MainActivity.class.getName().equals(info.topActivity.getClassName());
-            }
-        } catch (Exception ignored) {}
-        return false;
+    // 잠금 위 적기 창(LockQuick·LockVoice)이 떠 있는 채로 화면이 꺼졌나. 그 창이 이미 잠금화면 위에 있으니 첫 화면을 다시 띄워 닫지 않는다.
+    // 2026-12-25 룡 「앱이 열려 있든 안 열려 있든 항상」: 전에는 첫 화면 위에 건강·재정 화면이 남아 있으면(홈으로 나간 뒤에도) 안 띄웠다.
+    // 이제 그 화면들은 따로 된 묶음(taskAffinity)이라, 첫 화면을 띄워도 적던 글이 그대로 있다
+    private static volatile boolean addFront;   // 적기 창이 지금 맨 앞
+    private static volatile long addOff;        // 적기 창이 떠 있는 채로 화면이 꺼진 때(0 = 아님)
+
+    /** 잠금 위 적기 창이 앞에 옴 / 뒤로 감 */
+    static void adding(android.app.Activity a, boolean front) {
+        android.os.PowerManager pm = a.getSystemService(android.os.PowerManager.class);
+        addFront = front;
+        addOff = !front && !a.isFinishing() && pm != null && !pm.isInteractive() ? android.os.SystemClock.elapsedRealtime() : 0;
+    }
+
+    // 이번에 꺼질 때 적는 중이었나. 5초가 지난 표시는 옛것으로 보고 버린다(표시가 남아 계속 안 뜨는 일이 없게)
+    private static boolean adding() {
+        return addFront || (addOff > 0 && android.os.SystemClock.elapsedRealtime() - addOff < 5000);
     }
 
     static void set(Context c, boolean v) {
@@ -61,25 +66,39 @@ public class LockFront extends Service {
         try { c.startForegroundService(new Intent(c, LockFront.class)); } catch (Exception ignored) {}
     }
 
+    private android.os.PowerManager.WakeLock awake;
+
     private final BroadcastReceiver off = new BroadcastReceiver() {
         @Override
         public void onReceive(Context c, Intent i) {
             // 0.5초 뒤에 띄운다: 플립을 접을 때 화면 꺼짐 신호가 경첩 각도보다 먼저 올 수 있어서(접힘을 놓치지 않게)
-            if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> show(c), 500);
+            if (!Intent.ACTION_SCREEN_OFF.equals(i.getAction())) return;
+            // 화면이 꺼지면 폰이 바로 잠들어, 0.5초 뒤 일이 다음에 켤 때로 밀릴 수 있다 → 그동안만 깨어 있게(2초 뒤 저절로 풀림)
+            try {
+                if (awake == null) awake = c.getSystemService(android.os.PowerManager.class).newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "liferpg:lockfront");
+                awake.setReferenceCounted(false);
+                awake.acquire(2000);
+            } catch (Exception ignored) {}
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> show(c), 500);
         }
     };
 
     static void show(Context c) {
         try {
-            if (!on(c) || !allowed(c)) return;
-            if (LockService.isLocked(c)) return;   // 자는 중에는 건강 기록 취침 잠금이 화면을 맡는다
-            if (otherScreenOnTop(c)) return;       // 적던 화면이 닫히지 않게 이번에는 안 띄운다
+            if (!on(c)) return;
+            if (!allowed(c)) { skip(c, "「다른 앱 위에 표시」 꺼짐"); return; }
+            if (LockService.isLocked(c)) { skip(c, "취침 잠금 중"); return; }   // 자는 중에는 건강 기록 취침 잠금이 화면을 맡는다
+            if (adding()) { skip(c, "잠금 위 적기 창이 떠 있음"); return; }
+            // 꺼지자마자 다시 켜서 쓰는 중이면(아직 안 잠김) 쓰던 화면을 가리지 않는다
+            android.os.PowerManager pm = c.getSystemService(android.os.PowerManager.class);
+            android.app.KeyguardManager km = c.getSystemService(android.app.KeyguardManager.class);
+            if (pm != null && pm.isInteractive() && km != null && !km.isKeyguardLocked()) { skip(c, "다시 켜서 쓰는 중"); return; }
             AudioManager am = c.getSystemService(AudioManager.class);
             int mode = am == null ? AudioManager.MODE_NORMAL : am.getMode();
-            if (mode == AudioManager.MODE_RINGTONE || mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_IN_COMMUNICATION) return;
+            if (mode == AudioManager.MODE_RINGTONE || mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_IN_COMMUNICATION) { skip(c, "통화 중(소리 상태 " + mode + ")"); return; }
             // 접는 폰(플립)을 접어서 꺼진 것이면 안 띄운다(2026-11-24 룡 「닫힌 화면에선 안 뜨게」): 커버 화면에 마을이 뜨고,
             // 그 뒤 펼친 화면의 실행중인 앱 창에서 눌러도 안 들어가지는 일이 생겼다(아내 플립7, 룡 S26은 정상)
-            if (folded()) return;
+            if (folded()) { skip(c, "접힘"); return; }
             Intent go = new Intent(c, MainActivity.class).putExtra(EXTRA, true)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
             // 늘 큰 화면(기본 화면)에 띄운다: 마을 창이 커버 화면에 묶이지 않게
@@ -88,6 +107,9 @@ public class LockFront extends Service {
             try { c.startActivity(go, o.toBundle()); } catch (Exception e) { android.util.Log.w("LockFront", "큰 화면 지정 실패, 그냥 띄움", e); c.startActivity(go); }
         } catch (Exception e) { android.util.Log.w("LockFront", "마을 못 띄움", e); }
     }
+
+    // 안 띄운 까닭을 🩺 진단에 남긴다(2026-12-25 「어떨 때는 안 뜬다」를 다음에는 기록으로 찾게)
+    private static void skip(Context c, String why) { Diag.log(c, "잠금 앞에 안 띄움: " + why); }
 
     // ── 접힘 확인: 경첩 각도 센서(안드로이드 11+, 접는 폰에만 있음). 센서가 없는 폰은 늘 「안 접힘」 ──
     private static volatile float hinge = -1;   // 마지막 경첩 각도(도). -1 = 모름(센서 없음·아직 값 없음)

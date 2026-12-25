@@ -38,6 +38,12 @@ public final class SpiritApp {
         }
 
         @Override
+        protected void onResume() { super.onResume(); LockFront.adding(this, true); }
+
+        @Override
+        protected void onPause() { LockFront.adding(this, false); super.onPause(); }
+
+        @Override
         protected boolean onLock() {
             android.app.KeyguardManager k = getSystemService(android.app.KeyguardManager.class);
             return k != null && k.isKeyguardLocked();

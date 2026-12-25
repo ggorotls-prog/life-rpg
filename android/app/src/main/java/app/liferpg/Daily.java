@@ -174,6 +174,7 @@ public class Daily extends BroadcastReceiver {
         @Override
         public boolean onStartJob(android.app.job.JobParameters p) {
             Context app = getApplicationContext();
+            LockFront.start(app);   // 잠금화면 앞 지켜보기가 폰에 꺼졌으면 다시 켠다(2026-12-25. 켜져 있으면 그대로)
             new Thread(() -> {
                 try {
                     fetchToday(app);

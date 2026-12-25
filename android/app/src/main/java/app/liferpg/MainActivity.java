@@ -255,11 +255,11 @@ public class MainActivity extends Activity {
     }
 
     void openLedger() {
-        runOnUiThread(() -> { try { startActivity(new Intent(this, WalletActivity.class)); } catch (Exception ignored) {} });
+        runOnUiThread(() -> { try { startActivity(new Intent(this, WalletActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) {} });
     }
 
     void openHealth() {
-        runOnUiThread(() -> { try { startActivity(new Intent(this, HealthActivity.class)); } catch (Exception ignored) {} });
+        runOnUiThread(() -> { try { startActivity(new Intent(this, HealthActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) {} });
     }
 
     private void openFromIntent() {
@@ -664,6 +664,8 @@ public class MainActivity extends Activity {
         // 잠금 위 마을에서는 ＋ 수집 적기 창만 연다(구멍 가장자리·잠금 중 뜬 창으로 다른 화면이 잠금 뒤에 열리지 않게, 2026-11-19 검토)
         if (lockMode && (i.getComponent() == null || !(WorkApp.LockQuick.class.getName().equals(i.getComponent().getClassName())
                 || SpiritApp.LockVoice.class.getName().equals(i.getComponent().getClassName())))) return;
+        // 첫 화면 위에 쌓지 않고 따로 연다(2026-12-25): 화면이 꺼질 때 첫 화면을 띄워도 열어 둔 창(캘린더·녹음 글 넣기 등)이 닫히지 않게
+        if (!lockMode) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         runOnUiThread(() -> {
             try { startActivity(i); } catch (Exception e) { try { startActivity(new Intent(Settings.ACTION_SETTINGS)); } catch (Exception ignored) {} }
         });

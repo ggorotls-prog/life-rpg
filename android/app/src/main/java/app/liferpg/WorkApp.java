@@ -41,6 +41,12 @@ public final class WorkApp {
         @Override
         protected boolean voiceOnOpen() { return true; }
 
+        @Override
+        protected void onResume() { super.onResume(); LockFront.adding(this, true); }
+
+        @Override
+        protected void onPause() { LockFront.adding(this, false); super.onPause(); }
+
         private boolean locked() {
             android.app.KeyguardManager k = getSystemService(android.app.KeyguardManager.class);
             return k != null && k.isKeyguardLocked();
