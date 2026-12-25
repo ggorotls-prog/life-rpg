@@ -473,10 +473,120 @@ jobs:
           name: screenshots
           path: shot-*.png
 
+  # 맨 아래 AI 줄(2026-12-25): 가짜 GPT·클로드·피클·듀엣 앱을 깔고 진짜 화면에서 아이콘·열기·듀엣 숫자를 본다. smoke와 나란히 돈다
+  smoke-ai:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: life-rpg-debug
+      - name: 가짜 앱 넷 만들기
+        run: |
+          set -e
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1); JAR=$(ls -d $ANDROID_HOME/platforms/android-3[4-6]/android.jar | sort -V | head -1)
+          keytool -genkeypair -keystore k.jks -storepass android -keypass android -alias a -keyalg RSA -validity 30 -dname CN=test 2>/dev/null
+          mkdir -p src/x out
+          cat > src/x/Main.java <<'J'
+          package x;
+          import android.app.*; import android.content.*; import android.os.*;
+          public class Main extends Activity {
+            @Override protected void onCreate(Bundle b) { super.onCreate(b); go(getIntent()); }
+            @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); go(i); }
+            void go(Intent i) {
+              android.util.Log.i("FakeAi", getPackageName() + " " + i.getAction() + " " + i.getDataString());
+              int n = i.getIntExtra("n", -1); if (n < 0) return;
+              NotificationManager nm = getSystemService(NotificationManager.class);
+              nm.createNotificationChannel(new NotificationChannel("c", "c", 3));
+              nm.cancelAll();
+              boolean g = i.getBooleanExtra("group", false);
+              for (int k = 1; k <= n; k++) nm.notify(k, note(k).setGroup(g ? "g" : null).build());
+              if (g) nm.notify(99, note(99).setGroup("g").setGroupSummary(true).build());
+              if (i.getBooleanExtra("ongoing", false)) nm.notify(98, note(98).setOngoing(true).build());
+            }
+            Notification.Builder note(int k) { return new Notification.Builder(this, "c").setSmallIcon(android.R.drawable.ic_dialog_email).setContentTitle("t" + k).setContentText("x"); }
+          }
+          J
+          javac -source 8 -target 8 -cp "$JAR" -d out src/x/Main.java 2>&1 | grep -v warning || true
+          "$BT/d8" --lib "$JAR" --min-api 26 --output . out/x/*.class
+          for P in com.openai.chatgpt com.anthropic.claude com.pickle.client com.anthropic.aibo; do
+            LINK=""; [ $P = com.anthropic.claude ] && LINK='<intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="claude" android:host="code"/></intent-filter>'
+            echo "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" package=\"$P\"><uses-sdk android:minSdkVersion=\"26\" android:targetSdkVersion=\"34\"/><uses-permission android:name=\"android.permission.POST_NOTIFICATIONS\"/><application android:label=\"$P\" android:icon=\"@android:drawable/sym_def_app_icon\"><activity android:name=\"x.Main\" android:exported=\"true\" android:launchMode=\"singleTask\"><intent-filter><action android:name=\"android.intent.action.MAIN\"/><category android:name=\"android.intent.category.LAUNCHER\"/></intent-filter>$LINK</activity></application></manifest>" > AndroidManifest.xml
+            "$BT/aapt2" link -I "$JAR" --manifest AndroidManifest.xml -o u.apk; zip -qj u.apk classes.dex; "$BT/zipalign" -f 4 u.apk a.apk
+            "$BT/apksigner" sign --ks k.jks --ks-pass pass:android --out "fake-$P.apk" a.apk
+          done
+          ls -l fake-*.apk; pip install -q websocket-client
+          # 앱 안 화면에서 글을 돌려 보고 답을 찍는다(시험용 판만 바깥에서 볼 수 있다)
+          cat > page.py <<'PY'
+          import json, sys, urllib.request, websocket
+          t = [x for x in json.load(urllib.request.urlopen('http://127.0.0.1:9222/json', timeout=10)) if x.get('type') == 'page'][0]
+          w = websocket.create_connection(t['webSocketDebuggerUrl'], suppress_origin=True, timeout=20)
+          w.send(json.dumps({'id': 1, 'method': 'Runtime.evaluate', 'params': {'expression': sys.argv[1], 'returnByValue': True}}))
+          while True:
+              d = json.loads(w.recv())
+              if d.get('id') == 1: r = d['result']; print(r['result'].get('value') if 'exceptionDetails' not in r else 'EXC ' + json.dumps(r['exceptionDetails'])[:400]); break
+          PY
+          cat > aitest.sh <<'AITEST'
+          P=app.liferpg; BAD=0
+          js() { adb forward tcp:9222 localabstract:webview_devtools_remote_$(adb shell pidof $P | tr -d '\r') >/dev/null; python3 page.py "$1"; }
+          ok() { if [ "$2" = "$3" ]; then echo "✅ $1 ($2)"; else echo "❌ $1 · 바란 것 $3 · 나온 것 $2"; BAD=1; fi; }
+          front() { adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 3; }
+          duet() { adb shell am start -W -n com.anthropic.aibo/x.Main "$@" >/dev/null; sleep 3; front; }
+          top() { adb shell dumpsys activity activities | grep -m1 topResumedActivity | sed 's/.* u0 //;s/ .*//' | tr -d '\r'; }
+          ROW="ME={owner:true,packs:{}}; document.getElementById('app').style.display='none'; document.getElementById('town').style.display=''; document.getElementById('town').innerHTML='<div class=\"home2\"></div><div class=\"dock\">'+aiRow()+'</div>'; duetDraw(); 1"
+          SEE="document.getElementById('duetN').textContent+'|'+document.getElementById('duetS').textContent"
+          adb install -r app-debug.apk; adb shell pm grant $P android.permission.POST_NOTIFICATIONS
+          front; sleep 8; js "$ROW" >/dev/null
+          ok '앱이 없을 때 아이콘 자리' "$(js "[...document.querySelectorAll('.aib')].map(b=>b.querySelector('img')?1:0).join('')")" 0000
+          ok '알림 읽기가 꺼졌을 때' "$(js "$SEE")" '|숫자 켜기'
+          for f in fake-*.apk; do adb install -r $f; done; adb shell pm grant com.anthropic.aibo android.permission.POST_NOTIFICATIONS
+          js "$ROW" >/dev/null
+          ok '깔린 앱의 진짜 아이콘' "$(js "[...document.querySelectorAll('.aib')].map(b=>b.querySelector('img')&&b.querySelector('img').src.length>500?1:0).join('')")" 1111
+          adb shell cmd notification allow_listener $P/app.recordkit.fin.FinNotice; sleep 4
+          duet; ok '말 없음' "$(js "duetDraw();$SEE")" '|'
+          duet --ei n 2; ok '말 둘(앱으로 돌아오면)' "$(js "$SEE")" '2|'
+          adb exec-out screencap -p > shot-ai-2.png || true
+          duet --ei n 3 --ez group true; ok '묶음 셋(표지는 안 셈)' "$(js "$SEE")" '3|'
+          duet --ei n 1 --ez ongoing true; ok '늘 떠 있는 알림은 안 셈' "$(js "$SEE")" '1|'
+          duet --ei n 0; ok '다 읽음' "$(js "$SEE")" '|'
+          # 첫 화면을 보고 있는 동안 말을 걸면 바로 바뀌나: 화면을 가리지 않고 알림만 지워 본다
+          duet --ei n 2; adb shell service call statusbar 1 >/dev/null 2>&1; adb shell am force-stop com.anthropic.aibo; sleep 3; ok '보고 있는 동안 저절로 바뀜' "$(js "$SEE")" '|'
+          for k in gpt:com.openai.chatgpt code:com.anthropic.claude pickle:com.pickle.client duet:com.anthropic.aibo; do
+            adb logcat -c; js "document.querySelectorAll('.aib')[$(case $k in gpt*) echo 0;; code*) echo 1;; pickle*) echo 2;; *) echo 3;; esac)].click()" >/dev/null; sleep 3
+            ok "누르면 ${k%%:*} 열림" "$(top)" "${k##*:}/x.Main"
+            [ ${k%%:*} = code ] && ok '코드는 코드 목록 주소로' "$(adb logcat -d -s FakeAi | grep -o 'claude://code' | head -1)" 'claude://code'
+            front
+          done
+          # 바꿔 끼운 뒤에도 은행 알림 읽기가 전처럼 도나
+          adb shell "cmd notification post -t '신한은행' bank1 '출금 50,000원 시험가게 잔액 200,000원'" >/dev/null; sleep 4
+          ok '은행 알림 → 기록할까요?' "$(adb shell dumpsys notification --noredact | grep -A40 "pkg=$P" | grep -c -m1 '50,000')" 1
+          adb logcat -d -b crash > crash-ai.txt || true
+          if grep -q "Process: $P" crash-ai.txt; then cat crash-ai.txt; BAD=1; fi
+          exit $BAD
+          AITEST
+      - name: 가상 폰 켤 준비
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: bash aitest.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: screenshots-ai
+          path: shot-*.png
+
   # main에서 만들고 가상 폰 확인까지 통과하면, APK를 사이트(app/)에 올린다.
   # 폰의 앱이 app/version.json을 보고 새 버전이면 스스로 받아서 업데이트한다. (플레이 스토어 없이 0원)
   publish:
-    needs: [build, smoke]
+    needs: [build, smoke, smoke-ai]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     # 두 판이 동시에 올리지 않게 한 줄로 세운다(2026-12-18)
