@@ -37,18 +37,25 @@ final class AiApps {
 
     /** 폰에 깔린 그 앱의 아이콘(폰이 쓰는 모양 그대로, data 주소). 안 깔렸으면 "" */
     static String icon(Context c, String key) {
+        Bitmap b = bitmap(c, key);
+        if (b == null) return "";
+        ByteArrayOutputStream o = new ByteArrayOutputStream();
+        b.compress(Bitmap.CompressFormat.PNG, 100, o);
+        b.recycle();
+        return "data:image/png;base64," + Base64.encodeToString(o.toByteArray(), Base64.NO_WRAP);
+    }
+
+    /** 같은 아이콘을 그림으로(홈 화면 위젯). 안 깔렸으면 null */
+    static Bitmap bitmap(Context c, String key) {
         String p = pkg(key);
-        if (p == null) return "";
+        if (p == null) return null;
         try {
             Drawable d = c.getPackageManager().getApplicationIcon(p);
             Bitmap b = Bitmap.createBitmap(120, 120, Bitmap.Config.ARGB_8888);
             d.setBounds(0, 0, 120, 120);
             d.draw(new Canvas(b));
-            ByteArrayOutputStream o = new ByteArrayOutputStream();
-            b.compress(Bitmap.CompressFormat.PNG, 100, o);
-            b.recycle();
-            return "data:image/png;base64," + Base64.encodeToString(o.toByteArray(), Base64.NO_WRAP);
-        } catch (Exception e) { return ""; }
+            return b;
+        } catch (Exception e) { return null; }
     }
 
     /** 그 앱을 연다. 코드는 클로드 앱의 Code 화면부터 해 보고, 안 깔렸으면 플레이스토어 */
@@ -84,6 +91,7 @@ final class AiApps {
         s.setAiRow(v);
         Notice n = live;
         if (v && n != null) n.count();
+        AiWidget.draw(c);
     }
 
     /** 듀엣 알림 개수. 이 앱의 「알림 읽기」가 꺼져 있으면 -1, 켜져 있는데 아직 안 붙었으면 -2 */
@@ -95,18 +103,22 @@ final class AiApps {
         return duet < 0 ? -2 : duet;
     }
 
-    private static void set(int n) {
+    /** 위젯에 붙일 숫자. 아직 못 셌으면 0 */
+    static int count() { return Math.max(0, duet); }
+
+    private static void set(Context c, int n) {
         if (n == duet) return;
         duet = n;
         Log.i("LifeRpgDuet", "count " + n);
         Runnable r = onDuet;
         if (r != null) r.run();
+        AiWidget.draw(c);
     }
 
     /** 은행·카드 알림 읽기(finkit FinNotice)에 듀엣 세기를 얹은 것. 폰에는 FinNotice 그대로 등록돼 있어 켜 둔 허락이 유지된다(Parts가 바꿔 끼운다) */
     public static final class Notice extends app.recordkit.fin.FinNotice {
         @Override public void onListenerConnected() { super.onListenerConnected(); live = this; count(); }
-        @Override public void onListenerDisconnected() { super.onListenerDisconnected(); live = null; set(-1); }
+        @Override public void onListenerDisconnected() { super.onListenerDisconnected(); live = null; set(this, -1); }
         @Override public void onNotificationPosted(StatusBarNotification n) { super.onNotificationPosted(n); if (n != null && DUET.equals(n.getPackageName())) count(); }
         @Override public void onNotificationRemoved(StatusBarNotification n) { super.onNotificationRemoved(n); if (n != null && DUET.equals(n.getPackageName())) count(); }
 
@@ -119,7 +131,7 @@ final class AiApps {
                     if (!DUET.equals(n.getPackageName()) || n.isOngoing()) continue;   // 늘 떠 있는 것(통화·작업 중)은 말을 건 것이 아니다
                     if ((n.getNotification().flags & Notification.FLAG_GROUP_SUMMARY) != 0) group = 1; else each++;
                 }
-                set(each > 0 ? each : group);   // 묶음 표지는 낱개가 없을 때만 1로
+                set(this, each > 0 ? each : group);   // 묶음 표지는 낱개가 없을 때만 1로
             } catch (Exception ignored) {}
         }
     }

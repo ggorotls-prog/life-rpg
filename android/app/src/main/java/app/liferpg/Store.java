@@ -55,6 +55,7 @@ final class Store {
             android.webkit.WebStorage.getInstance().deleteOrigin("https://ggorotls-prog.github.io");
         } catch (Exception ignored) {}
         Widget.draw(ac);
+        AiWidget.draw(ac);
         try { app.recordkit.work.Work.refresh(ac); } catch (Exception ignored) {}   // 업무 기록 위젯도 비운 상태로 다시 그림
     }
 

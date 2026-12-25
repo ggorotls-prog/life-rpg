@@ -495,21 +495,27 @@ window.logout = () => { try { window.Native && Native.closeOthers && Native.clos
 // 2026-12-24 점검: 로그인이 저절로 풀린 때(만료·비밀번호 바꿈)는 못 올린 급히 적기와 쓰던 일기를 따로 접어 둔다(KEEP). 화면에는 안 보이고,
 // 같은 사람이 다시 들어오면 되돌리고(keepBack) 다른 사람이 들어오거나 직접 로그아웃·탈퇴하면 버린다(keepDrop). 직접 로그아웃은 전처럼 모두 지운다
 const KEEP = 'rpg_quick_keep';
+// 적던 글(2026-12-25 룡): 폰이 잠기면 창이 닫히므로 칸마다 폰에 두었다가, 같은 칸을 다시 열면 이어 쓴다. 저장하거나 취소하면 지운다. 일기는 따로 있다(rpg_diary_draft)
+const WIP = 'rpg_wip';
+const wipGet = k => (ls.get(WIP, null) || {})[k] || '';
+const wipSet = (k, v) => { const o = ls.get(WIP, null) || {}; if (v) o[k] = v; else delete o[k]; ls.set(WIP, o); };
+const wipBind = (el, k) => { if (!el) return; const old = wipGet(k); if (old) el.value = old; el.addEventListener('input', () => wipSet(k, el.value)); };
 const keepDrop = () => { try { localStorage.removeItem(KEEP); } catch(e) {} };
 function keepBack(name){ const k = ls.get(KEEP, null); keepDrop(); if (!k || !name || k.u !== name) return;
   if (Array.isArray(k.quick) && k.quick.length) ls.set('rpg_quick', k.quick);
   if (Array.isArray(k.q) && k.q.length) ls.set('rpg_quick_q', k.q);
   if (k.draft) ls.set('rpg_diary_draft', k.draft);
   if (k.draftOld) ls.set('rpg_diary_draft_old', k.draftOld);
+  if (k.wip) ls.set(WIP, k.wip);
   ls.set('rpg_quick_mig', true); }
 function wipeMe(keep){
-  if (keep) { const u = ls.get('rpg_user', ''), quick = ls.get('rpg_quick', []), q = ls.get('rpg_quick_q', []), draft = ls.get('rpg_diary_draft', null), draftOld = ls.get('rpg_diary_draft_old', null);
-    if (u && (quick.length || q.length || draft || draftOld)) ls.set(KEEP, {u, quick, q, draft, draftOld}); }
+  if (keep) { const u = ls.get('rpg_user', ''), quick = ls.get('rpg_quick', []), q = ls.get('rpg_quick_q', []), draft = ls.get('rpg_diary_draft', null), draftOld = ls.get('rpg_diary_draft_old', null), wip = ls.get(WIP, null);
+    if (u && (quick.length || q.length || draft || draftOld || (wip && Object.keys(wip).length))) ls.set(KEEP, {u, quick, q, draft, draftOld, wip}); }
   READ.clear();   // 읽은 약관 기억도 사람마다 새로(2026-11-20 프로그래머)
   setToken('');
   ME = null; HOME = null; RES = null; DAYS = null; GENDER = null; ASKED = false; PENDING = null; CHANGED = false; LOOSE_OPEN = false; CUR = 'town';
   SP = null; BREAD = null; BOPEN = null; BROUNDS = 0; BSTART = null; BDONE = []; BAPP = new Set(); BAPPTODAY = 0; clearInterval(PTIMER);
-  for (const k of ['rpg_last','rpg_seen','rpg_tab','rpg_bopen','rpg_pray_start','rpg_fw_kind','rpg_quick','rpg_quick_q','rpg_quick_old','rpg_quick_mig','rpg_diary_draft','rpg_diary_draft_old']) { try { localStorage.removeItem(k); } catch(e) {} }
+  for (const k of ['rpg_last','rpg_seen','rpg_tab','rpg_bopen','rpg_pray_start','rpg_fw_kind','rpg_quick','rpg_quick_q','rpg_quick_old','rpg_quick_mig','rpg_diary_draft','rpg_diary_draft_old',WIP]) { try { localStorage.removeItem(k); } catch(e) {} }
   document.querySelectorAll('.sheet,.ov,.doc').forEach(x => x.remove());
   try { window.Native && Native.wipe && Native.wipe(); } catch(e) {}
 }
@@ -1235,13 +1241,17 @@ window.evCheck = async n => {
 window.evMemo = n => {
   const it = EVITEMS[n], box = document.querySelectorAll('#evList .memo')[n]; if (!it || !box) return;
   box.outerHTML = `<div class="memoed"><textarea id="mmT" rows="4" placeholder="그때 할 말, 챙길 것">${esc(it.memo)}</textarea>
-    <div style="display:flex;gap:8px;margin-top:6px"><button class="ghost" onclick="drawEvList()">취소</button><button onclick="evMemoSave(${n})">저장</button></div></div>`;
-  const ta = document.getElementById('mmT'); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+    <div style="display:flex;gap:8px;margin-top:6px"><button class="ghost" onclick="evMemoOff(${n})">취소</button><button onclick="evMemoSave(${n})">저장</button></div></div>`;
+  const ta = document.getElementById('mmT'), key = 'memo:' + it.id, was = wipGet(key + ':was');
+  if (wipGet(key) && was !== (it.memo || '')) ta.insertAdjacentHTML('afterend', `<div class="small mute">쓰다 만 글이에요. 그사이 메모가 바뀌었어요. 지금 메모: ${esc(it.memo || '없음')}</div>`);
+  wipBind(ta, key); ta.addEventListener('input', () => wipSet(key + ':was', it.memo || '')); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
 };
+const memoWipe = id => { wipSet('memo:' + id, ''); wipSet('memo:' + id + ':was', ''); };
+window.evMemoOff = n => { const it = EVITEMS[n]; if (it) memoWipe(it.id); drawEvList(); };
 window.evMemoSave = async n => {
   const it = EVITEMS[n], ta = document.getElementById('mmT'); if (!it || !ta) return;
   try { const r = await rpc('rpg_task_memo', {p_token: token(), p_id: it.id, p_memo: ta.value});
-    if (r && r.error) toast(r.error); else { toast('메모를 저장했어요'); await drawEvList(); }
+    if (r && r.error) toast(r.error); else { memoWipe(it.id); toast('메모를 저장했어요'); await drawEvList(); }
   } catch (x) { toast('저장하지 못했어요. ' + errMsg(x)); }
 };
 
@@ -1792,10 +1802,13 @@ function openFw(k, keep){
     ${k === 'SOC' ? `<textarea id="ln" rows="2" placeholder="배운 것 (없으면 비워 두고 나중에)" style="width:100%;font:inherit;padding:12px;border:1px solid var(--line);border-radius:10px;margin-top:6px"></textarea>` : ''}
     <div class="err" id="err"></div><button id="go">적기</button>
     <h2 style="margin-top:16px">오늘 적은 것</h2><div id="ls" class="small"></div>`);
-  s.querySelectorAll('[data-t]').forEach(c => c.onclick = () => { s.querySelector('#tg').value = c.dataset.t; });
-  // 종류 고르기: 쓰던 글은 그대로 들고 간다
-  s.querySelectorAll('[data-kind]').forEach(c => c.onclick = () => { if (c.dataset.kind !== k) openFw(c.dataset.kind, s.querySelector('#tx').value); });
-  if (keep) s.querySelector('#tx').value = keep;
+  s.querySelectorAll('[data-t]').forEach(c => c.onclick = () => { s.querySelector('#tg').value = c.dataset.t; wipSet(`fw:${k}:tg`, c.dataset.t); });
+  // 종류 고르기: 쓰던 글은 그대로 들고 간다. 옮겨 갈 종류에 쓰다 만 글이 따로 있으면 섞지 않고 제자리에 둔다
+  s.querySelectorAll('[data-kind]').forEach(c => c.onclick = () => { const to = c.dataset.kind, tx = s.querySelector('#tx').value; if (to === k) return;
+    if (!tx || wipGet(`fw:${to}:tx`)) return openFw(to);
+    wipSet(`fw:${k}:tx`, ''); openFw(to, tx); });
+  if (keep) wipSet(`fw:${k}:tx`, keep);
+  for (const f of ['tx', 'ln', 'tg']) wipBind(s.querySelector('#' + f), `fw:${k}:${f}`);
   // 고치기·지우기(2026-11-17, 본인 것만 · 서버 rpg_spirit_edit·rpg_spirit_del)
   const acts = e => `<div class="small" style="margin-top:6px;text-align:right"><a href="#" data-ed="${e.id}">고치기</a> · <a href="#" data-del="${e.id}" style="color:#b33">지우기</a></div>`;
   const list = () => { const a = spOf(k);
@@ -1821,7 +1834,9 @@ function openFw(k, keep){
         + (k === 'SOC' ? `<textarea data-f="ln" rows="2" placeholder="배운 것" style="${ta}">${esc(e.learned||'')}</textarea>` : '')
         + `<div class="row" style="gap:8px;margin-top:6px"><button class="ghost" data-f="no" style="padding:8px">취소</button><button data-f="ok" style="padding:8px">저장</button></div>`;
       const f = n => box.querySelector(`[data-f="${n}"]`);
-      f('no').onclick = () => list();
+      const wipe = () => ['tx', 'ln', 'tg'].forEach(n => wipSet(`ed:${e.id}:${n}`, ''));
+      ['tx', 'ln', 'tg'].forEach(n => wipBind(f(n), `ed:${e.id}:${n}`));
+      f('no').onclick = () => { wipe(); list(); };
       f('ok').onclick = async () => {
         const tx = f('tx').value.trim(); if (!tx) return toast('적을 것을 넣어 주세요');
         const args = {p_token: token(), p_id: e.id, p_text: tx};
@@ -1829,7 +1844,7 @@ function openFw(k, keep){
         if (k === 'SOC') args.p_learned = f('ln').value.trim();
         try { const r = await rpc('rpg_spirit_edit', args);
           if (r.error) return toast(r.error);
-          await spiritDay(); list(); toast('고쳤어요');
+          wipe(); await spiritDay(); list(); toast('고쳤어요');
         } catch(err) { toast(errMsg(err)); }
       };
     });
@@ -1837,11 +1852,12 @@ function openFw(k, keep){
     s.querySelectorAll('[data-l]').forEach(c => c.onclick = () => {
       const box = c.parentElement;
       box.innerHTML = `<input placeholder="배운 것"><button style="margin-top:4px;padding:8px">적기</button>`;
+      wipBind(box.querySelector('input'), 'ln:' + c.dataset.l);
       box.querySelector('input').focus();
       box.querySelector('button').onclick = async () => {
         const v = box.querySelector('input').value.trim(); if (!v) return;
         const r = await rpc('rpg_spirit_learned', {p_token: token(), p_id: c.dataset.l, p_learned: v}).catch(e => ({error: errMsg(e)}));
-        if (r && r.ok) { await spiritDay(); list(); toast('배운 것 적었어요'); } else toast(r && r.error || '저장하지 못했어요.' + AGAIN);
+        if (r && r.ok) { wipSet('ln:' + c.dataset.l, ''); await spiritDay(); list(); toast('배운 것 적었어요'); } else toast(r && r.error || '저장하지 못했어요.' + AGAIN);
       };
     }); };
   list();
@@ -1854,6 +1870,7 @@ function openFw(k, keep){
     try { const r = await rpc('rpg_spirit_add', args);
       if (r.error) { err.textContent = r.error; return; }
       s.querySelector('#tx').value = ''; if (k === 'SOC') s.querySelector('#ln').value = '';
+      ['tx', 'ln', 'tg'].forEach(f => wipSet(`fw:${k}:${f}`, ''));
       await spiritDay(); list(); toast(k + ' 적었어요'); load();
     } catch(e) { err.textContent = errMsg(e); }
   };
