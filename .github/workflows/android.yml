@@ -552,7 +552,8 @@ jobs:
           # 앱 안 화면에서 글을 돌려 보고 답을 찍는다(시험용 판만 바깥에서 볼 수 있다)
           cat > page.py <<'PY'
           import json, sys, urllib.request, websocket
-          t = [x for x in json.load(urllib.request.urlopen('http://127.0.0.1:9222/json', timeout=10)) if x.get('type') == 'page'][0]
+          try: t = [x for x in json.load(urllib.request.urlopen('http://127.0.0.1:9222/json', timeout=10)) if x.get('type') == 'page'][0]
+          except (OSError, IndexError, ValueError): sys.exit(7)   # 화면이 아직 대답할 준비가 안 됨 → js()가 다시 묻는다
           w = websocket.create_connection(t['webSocketDebuggerUrl'], suppress_origin=True, timeout=20)
           w.send(json.dumps({'id': 1, 'method': 'Runtime.evaluate', 'params': {'expression': sys.argv[1], 'returnByValue': True}}))
           while True:
@@ -561,7 +562,7 @@ jobs:
           PY
           cat > aitest.sh <<'AITEST'
           P=app.liferpg; BAD=0
-          js() { adb forward tcp:9222 localabstract:webview_devtools_remote_$(adb shell pidof $P | tr -d '\r') >/dev/null; python3 page.py "$1"; }
+          js() { for J in 1 2 3 4 5 6; do adb forward tcp:9222 localabstract:webview_devtools_remote_$(adb shell pidof $P | tr -d '\r') >/dev/null; python3 page.py "$1"; [ $? = 7 ] || return 0; sleep 3; done; }
           ok() { if [ "$2" = "$3" ]; then echo "✅ $1 ($2)"; else echo "❌ $1 · 바란 것 $3 · 나온 것 $2"; BAD=1; fi; }
           front() { adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 3; keep; }
           # 시험 줄은 화면에 손으로 넣은 것이라, 폰이 앱을 닫았다 켜면 없어진다. 그 까닭이 기록에 있을 때만 다시 넣고 이어 간다
