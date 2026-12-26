@@ -571,7 +571,8 @@ jobs:
             [ $ROWED = 0 ] || [ "$(js "document.getElementById('duetN')?1:0")" = 1 ] && return
             echo "⚠ 첫 화면이 새로 불림"; adb logcat -d -b main,system,events | grep -aE "Killing [0-9]+:$P/|am_(kill|proc_died|crash|anr).*$P|(lowmemorykiller|lmkd).*(Kill|kill)|webview.*sandboxed_process.*(died|Killing)|Killing.*sandboxed_process" | tail -8 | cut -c1-230 | tee why.txt
             grep -qE "in dying proc com.google.android|lowmemorykiller|lmkd" why.txt || { echo "❌ 까닭이 폰 탓으로 안 보임"; BAD=1; }
-            js "$ROW" >/dev/null
+            # 폰이 막 다시 켠 앱은 한동안 대답이 없다. 줄이 정말 들어갈 때까지 넣는다
+            for K in 1 2 3 4 5 6; do js "$ROW" >/dev/null; [ "$(js "document.getElementById('duetN')?1:0")" = 1 ] && break; sleep 5; done
           }
           duet() { adb shell am start -W -n com.anthropic.aibo/x.Main "$@" >/dev/null; sleep 3; front; }
           top() { adb shell dumpsys activity activities | grep -m1 topResumedActivity | sed 's/.* u0 //;s/ .*//' | tr -d '\r'; }
@@ -600,13 +601,13 @@ jobs:
           for i in 1 2 3 4 5 6; do adb shell am kill $P; sleep 3; [ -z "$(adb shell pidof $P)" ] && break; done; echo "   앱이 꺼짐: $([ -z "$(adb shell pidof $P)" ] && echo 예 || echo 아니오)"
           adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $P/.MainActivity >/dev/null; sleep 8; ok '폰이 앱을 닫았다 켜도 옛것이 안 열림' "$(js "String(PENDING)")" null
           fi
-          front; js "$ROW" >/dev/null; ROWED=1
+          front; js "$ROW" >/dev/null; ROWED=1; keep
           if [ $PART = 1 ]; then
           ok '앱이 없을 때 아이콘 자리' "$(js "[...document.querySelectorAll('.aib')].map(b=>b.querySelector('img')?1:0).join('')")" 0000
-          ok '알림 읽기가 꺼졌을 때' "$(js "$SEE")" '|숫자 켜기'
+          keep; ok '알림 읽기가 꺼졌을 때' "$(js "$SEE")" '|숫자 켜기'
           fi
           for f in fake-*.apk; do adb install -r $f; done; adb shell pm grant com.anthropic.aibo android.permission.POST_NOTIFICATIONS
-          keep; js "$ROW" >/dev/null
+          keep; js "$ROW" >/dev/null; keep
           if [ $PART = 1 ]; then
           ok '깔린 앱의 진짜 아이콘' "$(js "[...document.querySelectorAll('.aib')].map(b=>b.querySelector('img')&&b.querySelector('img').src.length>500?1:0).join('')")" 1111
           adb shell cmd notification allow_listener $P/app.recordkit.fin.FinNotice; sleep 4
