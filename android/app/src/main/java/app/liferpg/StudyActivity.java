@@ -34,7 +34,7 @@ public class StudyActivity extends Activity {
     private boolean needLogin;             // 로그인이 끊겨 있음(다시 열 때 또 받아 본다)
     private int failed;                    // 0 = 정상, 1 = 방금 못 불러옴, 2 = 오류 안내가 떠 있음
     private long loadedAt;
-    private ValueCallback<Uri[]> picked;   // 사이트가 녹음 고르기를 열었을 때
+    private ValueCallback<Uri[]> picked;   // 사이트가 녹음·사진·PDF 고르기를 열었을 때
 
     static Intent screen(Context c) { return new Intent(c, StudyActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); }
 
@@ -107,9 +107,12 @@ public class StudyActivity extends Activity {
                 if (picked != null) picked.onReceiveValue(null);
                 picked = cb;
                 // 삼성 녹음 파일(m4a)이 폰에 따라 영상으로 적혀 있기도 해 둘 다 보인다
+                // 책은 사진·PDF를 여러 장 고른다(사이트가 image/*를 청한다)
+                boolean book = String.join(",", p.getAcceptTypes()).contains("image/");
                 Intent i = new Intent(Intent.ACTION_GET_CONTENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE)
-                        .putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"audio/*", "video/mp4"});
-                try { startActivityForResult(Intent.createChooser(i, "녹음 고르기"), PICK); }
+                        .putExtra(Intent.EXTRA_MIME_TYPES, book ? new String[]{"image/*", "application/pdf"} : new String[]{"audio/*", "video/mp4"})
+                        .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
+                try { startActivityForResult(Intent.createChooser(i, book ? "사진·PDF 고르기" : "녹음 고르기"), PICK); }
                 catch (Exception e) { picked = null; return false; }
                 return true;
             }
@@ -141,10 +144,13 @@ public class StudyActivity extends Activity {
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
         if (request != PICK || picked == null) return;
-        Uri u = result == RESULT_OK && data != null ? data.getData() : null;
-        ClipData c = u == null && result == RESULT_OK && data != null ? data.getClipData() : null;
-        if (c != null && c.getItemCount() > 0) u = c.getItemAt(0).getUri();
-        picked.onReceiveValue(u == null ? null : new Uri[]{u});
+        Uri[] all = null;
+        ClipData c = result == RESULT_OK && data != null ? data.getClipData() : null;
+        if (c != null && c.getItemCount() > 0) {
+            all = new Uri[c.getItemCount()];
+            for (int n = 0; n < all.length; n++) all[n] = c.getItemAt(n).getUri();
+        } else if (result == RESULT_OK && data != null && data.getData() != null) all = new Uri[]{data.getData()};
+        picked.onReceiveValue(all);
         picked = null;
     }
 
