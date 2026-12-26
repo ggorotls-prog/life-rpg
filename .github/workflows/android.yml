@@ -732,6 +732,8 @@ jobs:
           ok '기상 알람: 울리는 동안은 잠금 위에 보이고, 끄면 숨고, 화면을 껐다 켜도 숨어 있음' "$A $(hs)" '1숨음 1보임 1보임 1숨음 1숨음'
           al wake WakeAlarm; A=$(hs); js "LifeRoom.wakeUp();1" life-room >/dev/null; sleep 6; A="$A $(hs)"; onoff
           ok '기상 알람: 「일어났어요」를 눌러도 숨음' "$A $(hs)" '1보임 1숨음 1숨음'
+          al wake WakeAlarm; A=$(hs); sleep 610; onoff; adb logcat -d -s ActivityManager | grep -a alarm_off | tail -2 | cut -c1-200; adb shell cmd notification list | grep "|$P|7203|"
+          ok '기상 알람: 아무도 안 끄고 10분이 지나 저절로 멈춰도 숨음' "$A $(hs)" '1보임 1숨음'
           nopin; ok '잠금을 풀면 건강 기록이 그대로 있음' "$(hs)" 보임
           fi
           if [ $PART = 3 ]; then
