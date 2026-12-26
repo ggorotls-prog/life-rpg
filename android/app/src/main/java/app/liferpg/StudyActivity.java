@@ -31,6 +31,9 @@ public class StudyActivity extends Activity {
     private static final int PICK = 9;
     private FrameLayout root;
     private WebView web;
+    private boolean needLogin;             // 로그인이 끊겨 있음(다시 열 때 또 받아 본다)
+    private int failed;                    // 0 = 정상, 1 = 방금 못 불러옴, 2 = 오류 안내가 떠 있음
+    private long loadedAt;
     private ValueCallback<Uri[]> picked;   // 사이트가 녹음 고르기를 열었을 때
 
     static Intent screen(Context c) { return new Intent(c, StudyActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); }
@@ -38,6 +41,7 @@ public class StudyActivity extends Activity {
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);   // 긴 녹음을 올리는 중 화면이 꺼지지 않게
         root = new FrameLayout(this);
         root.setBackgroundColor(Color.parseColor("#f6f5f1"));
         web = new WebView(this);
@@ -70,14 +74,22 @@ public class StudyActivity extends Activity {
             @Override
             public void onReceivedHttpError(WebView v, WebResourceRequest req, WebResourceResponse res) {
                 String path = String.valueOf(req.getUrl().getPath());
-                if (res.getStatusCode() == 401 && path.startsWith("/api/") && !path.startsWith("/api/login")) WorkApp.SignIn.again(StudyActivity.this, web);
+                if (res.getStatusCode() == 401 && path.startsWith("/api/") && !path.startsWith("/api/login")) { needLogin = true; signIn(); }
             }
 
             @Override
             public void onReceivedError(WebView v, WebResourceRequest req, WebResourceError err) {
                 if (!req.isForMainFrame()) return;
+                failed = 1;
                 v.loadDataWithBaseURL(null, "<meta name=viewport content='width=device-width'><body style='font-family:sans-serif;background:#f6f5f1;color:#333;text-align:center;padding:35vh 24px 0'>"
                         + "인터넷이 안 돼요.<br>연결을 확인하고 다시 열어 주세요.<p><a href='" + URL + "'>다시 열기</a>", "text/html", "utf-8", null);
+            }
+
+            @Override
+            public void onPageFinished(WebView v, String url) {
+                if (url == null || !url.startsWith(Work.BASE)) { if (failed == 1) failed = 2; return; }
+                loadedAt = System.currentTimeMillis();
+                if (failed == 2) { failed = 0; v.clearHistory(); }   // 뒤로 가기가 오류 안내로 돌아가지 않게
             }
 
             @Override
@@ -102,7 +114,27 @@ public class StudyActivity extends Activity {
                 return true;
             }
         });
-        web.loadUrl(URL);
+        // 폰이 화면을 다시 만들었으면 보던 기록으로
+        String was = saved == null ? null : saved.getString("url");
+        web.loadUrl(was != null && was.startsWith(URL) ? was : URL);
+    }
+
+    private void signIn() { if (web != null) WorkApp.SignIn.again(this, web, () -> needLogin = false); }
+
+    // 다시 열 때: 로그인이 끊겨 있으면 또 받아 보고, 30분 지났으면 지성 첫 화면일 때만 새로 불러온다(기록 화면에서는 올리던 녹음이 끊긴다)
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (web == null || loadedAt == 0) return;
+        if (needLogin) { signIn(); return; }
+        String u = web.getUrl();
+        if (picked == null && System.currentTimeMillis() - loadedAt > 30 * 60_000 && (URL.equals(u) || (URL + "#").equals(u))) web.reload();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        if (web != null && web.getUrl() != null) out.putString("url", web.getUrl());
     }
 
     @Override

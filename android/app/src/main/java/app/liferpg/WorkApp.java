@@ -143,15 +143,17 @@ public final class WorkApp {
             }).start();
         }
 
-        private static long lastAgain;
+        private static volatile long lastAgain;
 
         // 지성 기록(같은 사이트 /study)에서 로그인이 끊겨 있을 때: 새로 받아 보던 주소 그대로 다시 연다. 20초에 한 번만(계속 401이면 되풀이하지 않게)
-        static void again(Activity a, WebView web) {
+        static void again(Activity a, WebView web, Runnable done) {
             if (web == null || System.currentTimeMillis() - lastAgain < 20_000) return;
             lastAgain = System.currentTimeMillis();
             Context c = a.getApplicationContext();
             new Thread(() -> {
-                if (fetch(c)) a.runOnUiThread(() -> { if (!a.isDestroyed()) web.reload(); });
+                boolean got = fetch(c);
+                if (!got) lastAgain = 0;   // 못 받았으면(인터넷 끊김 등) 다음에 바로 다시 해 볼 수 있게
+                a.runOnUiThread(() -> { if (got && !a.isDestroyed()) { done.run(); web.reload(); } });
             }).start();
         }
 
