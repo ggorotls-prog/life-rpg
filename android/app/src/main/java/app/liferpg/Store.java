@@ -56,7 +56,7 @@ final class Store {
         try { ac.getSystemService(android.app.NotificationManager.class).cancelAll(); } catch (Exception ignored) {}
         app.recordkit.fin.FinWidget.refresh(ac);
     }
-    // all = 다른 사람이 로그인했거나 탈퇴했을 때(적다 만 글까지 전부). 로그아웃만 하면 재정·건강 로그인 열쇠와 장부 사본만
+    // all = 탈퇴했거나 다른 사람이 로그인했을 때
     static void wipeWeb(Context c, boolean all) {
         Context ac = c.getApplicationContext();
         try {
@@ -65,14 +65,18 @@ final class Store {
             cm.flush();
         } catch (Exception ignored) {}
         String records = "https://ggorotls-prog.github.io";
-        if (all) for (String site : new String[]{records, app.recordkit.work.Api.BASE, app.recordkit.spirit.Net.BASE}) wipeSite(ac, site, "localStorage.clear()");
-        else wipeSite(ac, records, "for(const k of ['life_token','life_token_op','fin_session','fin_token','fin_cache'])localStorage.removeItem(k)");
+        if (all) {
+            // 이 폰 설정인 「취침 잠금 켬」만 남긴다
+            wipeSite(ac, records, "for(const k of Object.keys(localStorage))if(k!=='life_lock_on')localStorage.removeItem(k)");
+            // 업무 화면이 기억해 둔 앞사람 이름·목록·적다 만 글(그 화면의 로그아웃이 지우는 것과 같다). 영성 화면은 사람마다 따로 두어 그대로 둔다
+            wipeSite(ac, app.recordkit.work.Api.BASE, "for(const k of Object.keys(localStorage))if(k.startsWith('cache:'))localStorage.removeItem(k)");
+        } else wipeSite(ac, records, "for(const k of ['life_token','life_token_op','fin_session','fin_token','fin_cache'])localStorage.removeItem(k)");
         AiWidget.draw(ac);
         try { app.recordkit.work.Work.refresh(ac); } catch (Exception ignored) {}   // 업무 기록 위젯도 비운 상태로 다시 그림
     }
 
-    // 그 주소의 빈 화면을 잠깐 열어(인터넷은 안 씀) 그 안에서 지운다(2026-12-27).
-    // 전에 쓰던 WebStorage.deleteOrigin은 이 저장소(localStorage)를 안 지워, 재정·건강 로그인 열쇠가 남고 다음 사람에게 앞사람 장부가 열렸다
+    // 그 주소의 빈 화면을 잠깐 열어(인터넷은 안 쓴다) 그 안에서 지운다(2026-12-27).
+    // 전에 쓰던 WebStorage.deleteOrigin은 이 저장소(localStorage)를 지우지 않아, 로그아웃해도 재정·건강 로그인 열쇠가 남고 다음 사람에게 앞사람 장부가 열렸다
     private static void wipeSite(Context ac, String site, String js) {
         try {
             android.webkit.WebView w = new android.webkit.WebView(ac);
