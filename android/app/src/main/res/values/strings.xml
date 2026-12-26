@@ -3,7 +3,6 @@
     <!-- 라이프 RPG 포인트 색(남색, 2026-11-12) -->
     <color name="brand">#3B5B8C</color>
     <string name="write_short">할 일 적기</string>
-    <string name="claude_short">클로드에게</string>
     <string name="widget_desc">오늘 일정과 할 일 · 건강·재정·영성</string>
     <string name="ai_widget_desc">GPT · 코드 · 피클 · 듀엣 바로 열기</string>
 </resources>

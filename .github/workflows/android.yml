@@ -670,24 +670,6 @@ jobs:
           js "Native.wipe()" >/dev/null; ok '로그아웃만 하면 안 적은 것·적다 만 글이 남음' "$(left)" '1|1|1'
           js "Native.wipeAll()" >/dev/null; ok '다른 사람이 로그인하면 둘 다 지워지고 본 알림 표시는 남음' "$(left)" '0|0|1'
           ok '앞사람 알림도 치워짐' "$(asks)" 0
-          # 「클로드에게」(2026-12-26): 원핸드로 여는 적기 창 → 보내기 → 못 보내면 글이 남고 급히 적기로. 가짜 열쇠라 서버는 늘 거절한다
-          cw() { for i in 1 2 3 4; do adb shell rm -f /sdcard/c.xml; adb shell uiautomator dump /sdcard/c.xml >/dev/null 2>&1; adb shell cat /sdcard/c.xml > c.xml 2>/dev/null; grep -q "$1" c.xml && break; sleep 2; done; }
-          ct() { python3 -c "import re,sys;m=re.search(r'text=\"'+sys.argv[1]+r'\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',open('c.xml',encoding='utf-8').read());a=list(map(int,m.groups()));print((a[0]+a[2])//2,(a[1]+a[3])//2)" "$1"; }
-          cs() { adb shell "run-as $P cat shared_prefs/claude_ask.xml" 2>/dev/null; }
-          ok '원핸드 바로가기 목록에 클로드에게가 있음' "$(adb shell dumpsys shortcut | grep -q 'id=claude' && echo 1)" 1
-          js "Native.setToken('')" >/dev/null; adb shell am start -W -n $P/.ClaudeAsk >/dev/null; sleep 4; ok '로그인 전에는 적기 창 대신 첫 화면' "$(top)" "$P/.MainActivity"
-          js "Native.setToken('TESTTOKEN');Native.claudeAllow(false)" >/dev/null; adb shell am start -W -n $P/.ClaudeAsk >/dev/null; sleep 4; ok '주인이 아니면 적기 창이 안 열림' "$(top)" "$P/.MainActivity"
-          js "Native.claudeAllow(true)" >/dev/null; adb shell input keyevent KEYCODE_HOME; sleep 2
-          adb shell am start -W -n $P/.ClaudeAsk --es q SPOOF --es ctx SPOOF >/dev/null; sleep 3; cw 시키기; adb exec-out screencap -p > shot-claude-ask.png || true
-          ok '원핸드 길로 적기 창이 바로 뜨고, 남이 넣은 글은 안 보임' "$(top) $(grep -c '시키기' c.xml) $(grep -c SPOOF c.xml)" "$P/.ClaudeAsk 1 0"
-          adb shell input text claudetest; sleep 1; adb shell input keyevent KEYCODE_HOME; sleep 2; adb shell am start -W -n $P/.ClaudeAsk >/dev/null; sleep 3; cw claudetest; ok '안 보내고 나가도 적던 글이 남음' "$(grep -c claudetest c.xml)" 1
-          adb shell cmd uimode night yes >/dev/null; sleep 4; adb shell cmd uimode night no >/dev/null; sleep 4; cw claudetest; ok '어두운 화면으로 바뀌어 창이 다시 만들어져도 적던 글이 남음' "$(top) $(grep -c claudetest c.xml)" "$P/.ClaudeAsk 1"
-          adb shell input tap $(ct 시키기); sleep 12; ok '못 보내면 글이 폰에 남고 알림이 뜸' "$(cs | grep -c 'claudetest.*실패') $(adb shell cmd notification list | grep -c 'claude_ask')" '1 1'
-          front; js "$ROW" >/dev/null; sleep 3; ok '서버 목록을 못 받으면 갔는지 모르니 옮기지 않고 남김' "$(js "clLocal().length+'|'+quickList().length")" '1|0'
-          js "clFix()" >/dev/null; sleep 1; ok '못 보낸 글은 급히 적기로 옮겨지고 폰 줄은 빔' "$(js "quickList().map(x=>x.t).join()+'|'+clLocal().length")" 'claudetest|0'
-          js "Native.setToken('TESTTOKEN');Native.claudeOpen('QTEST','CTX','r1')" >/dev/null; sleep 4; cw QTEST; ok '답하기로 열면 물음이 보임' "$(top) $(grep -c QTEST c.xml)" "$P/.ClaudeAsk 1"; adb exec-out screencap -p > shot-claude-reply.png || true
-          adb shell am start -W -n $P/.ClaudeAsk >/dev/null; sleep 3; cw 시키기; ok '답하기 창이 떠 있을 때 원핸드로 열면 옛 물음이 안 붙음' "$(top) $(grep -c QTEST c.xml)" "$P/.ClaudeAsk 0"
-          adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1; front; js "Native.wipeAll()" >/dev/null; sleep 2; ok '다른 사람이 로그인하면 클로드에게 적던 것도 지워짐' "$(cs | grep -c 'name=')" 0
           fi
           if [ $PART = 2 ]; then
           # 잠금화면 앞: 지켜보기 · 다시 켜기 · 아무 글도 안 보이나

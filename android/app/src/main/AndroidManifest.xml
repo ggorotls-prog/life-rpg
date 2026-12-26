@@ -205,17 +205,6 @@
             android:taskAffinity=""
             android:windowSoftInputMode="stateAlwaysVisible|adjustResize"
             android:theme="@style/WorkQuickAdd" />
-        <!-- 「클로드에게」 적기 창(2026-12-26). exported라 One hand 제스처에서 바로 열 수 있다. 다른 앱이 넣은 글은 읽지 않는다 -->
-        <activity
-            android:name=".ClaudeAsk"
-            android:exported="true"
-            android:launchMode="singleTask"
-            android:label="클로드에게"
-            android:excludeFromRecents="true"
-            android:taskAffinity=""
-            android:configChanges="orientation|screenSize|keyboardHidden"
-            android:windowSoftInputMode="stateAlwaysVisible|adjustResize"
-            android:theme="@style/WorkQuickAdd" />
         <!-- 잠금화면 앞 마을의 ＋ 수집 말풍선(2026-11-19): 같은 적기 창을 잠금 위에. 사진 없이 적기만 -->
         <activity
             android:name=".WorkApp$LockQuick"
