@@ -16,6 +16,10 @@ on:
         description: '원본이 바뀌었을 때만 만들기(15분 점검과 같게)'
         type: boolean
         default: false
+      health_ref:
+        description: '건강 기록 원본(life-room)의 가지(시험용, 보통 main)'
+        type: string
+        default: 'main'
       work_ref:
         description: '업무 기록 원본(greenjui-calls)의 가지(시험용, 보통 main)'
         type: string
@@ -113,6 +117,7 @@ jobs:
           KIT_SPIRIT_KEY: ${{ secrets.KIT_SPIRIT_KEY }}
           SPIRIT_REF: ${{ inputs.spirit_ref || 'main' }}
           REL_REF: ${{ inputs.rel_ref || 'main' }}
+          HEALTH_REF: ${{ inputs.health_ref || 'main' }}
           KIT_HEALTH_KEY: ${{ secrets.KIT_HEALTH_KEY }}
           KIT_FIN_KEY: ${{ secrets.KIT_FIN_KEY }}
           KIT_REL_KEY: ${{ secrets.KIT_REL_KEY }}
@@ -123,7 +128,7 @@ jobs:
             echo "$key" > "$k"; chmod 600 "$k"
             GIT_SSH_COMMAND="ssh -i $k -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new" git clone -q --filter=blob:none "$@" "git@github.com:ggorotls-prog/$repo.git" "$dir" || rc=$?
             rm -f "$k"; return $rc; }
-          kit "$KIT_HEALTH_KEY" life-room android/ext/life-room
+          kit "$KIT_HEALTH_KEY" life-room android/ext/life-room -b "$HEALTH_REF"
           kit "$KIT_FIN_KEY" faith-budget android/ext/faith-budget
           echo "healthkit=$(git -C android/ext/life-room log -1 --format=%H -- android/healthkit)" >> "$GITHUB_OUTPUT"
           echo "finkit=$(git -C android/ext/faith-budget log -1 --format=%H -- android/finkit)" >> "$GITHUB_OUTPUT"
@@ -717,6 +722,17 @@ jobs:
           T=$(adb shell dumpsys activity activities | grep -oE '#[0-9]+ type=standard A=[0-9]+:app.liferpg.spirit' | head -1 | grep -oE '[0-9]+' | head -1); O=$(adb shell pidof $P | tr -d '\r'); adb shell kill -9 $O; sleep 4
           adb shell am task focus $T; sleep 10; echo "   작업 $T · 앱 번호 $O → $(adb shell pidof $P | tr -d '\r') · 맨 위 $(top)"
           ok '영성: 위젯의 탭으로 열리고, 최근 앱에서 되살리면 또 열리지 않음' "$A $(nav tab= personal-record)" '그것 처음'
+          # 기상 알람이 끝나면 건강 기록이 잠금 뒤로 숨나(2026-12-26 룡). 앱을 비워 첫 화면 지켜보기를 끈다(켜져 있으면 첫 화면이 덮어 못 가린다). 앞 글자 1 = 폰이 잠겨 있음
+          adb shell pm clear $P >/dev/null; adb shell pm grant $P android.permission.POST_NOTIFICATIONS; adb shell appops set $P SYSTEM_ALERT_WINDOW allow
+          al() { adb shell am broadcast -a app.recordkit.health.$1 -n $P/app.recordkit.health.$2 >/dev/null; sleep 6; }
+          hs() { echo "$(adb shell dumpsys trust | grep -o 'deviceLocked=1' | head -1 | tr -dc 1)$([ "$(top)" = "$P/.HealthActivity" ] && echo 보임 || echo 숨음)"; }
+          onoff() { adb shell input keyevent KEYCODE_SLEEP; sleep 6; adb shell input keyevent KEYCODE_WAKEUP; sleep 4; }
+          adb shell am start -W -n $P/.HealthActivity >/dev/null; sleep 8; adb shell locksettings set-pin 1234 >/dev/null; sleep 1; onoff; A=$(hs)
+          al wake WakeAlarm; A="$A $(hs)"; onoff; A="$A $(hs)"; al alarm_off MomentAction; A="$A $(hs)"; onoff
+          ok '기상 알람: 울리는 동안은 잠금 위에 보이고, 끄면 숨고, 화면을 껐다 켜도 숨어 있음' "$A $(hs)" '1숨음 1보임 1보임 1숨음 1숨음'
+          al wake WakeAlarm; A=$(hs); js "LifeRoom.wakeUp();1" life-room >/dev/null; sleep 6; A="$A $(hs)"; onoff
+          ok '기상 알람: 「일어났어요」를 눌러도 숨음' "$A $(hs)" '1보임 1숨음 1숨음'
+          nopin; ok '잠금을 풀면 건강 기록이 그대로 있음' "$(hs)" 보임
           fi
           if [ $PART = 3 ]; then
           adb shell cmd notification allow_listener $P/app.recordkit.fin.FinNotice; adb shell appops set $P SYSTEM_ALERT_WINDOW allow; adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity --ez lock_front_on true >/dev/null; sleep 8; js "$ROW" >/dev/null
