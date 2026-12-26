@@ -668,6 +668,9 @@ public class MainActivity extends Activity {
         // 👥 이웃 = 관계 기록 앱 그 자체(RelApp.Screen, 2026-11-16)
         @JavascriptInterface public void openRel() { open(RelApp.screen(MainActivity.this)); }
 
+        // 📖 지성 기록(2026-12-26)
+        @JavascriptInterface public void openStudy() { open(StudyActivity.screen(MainActivity.this)); }
+
         // 업무 기록 화면(요청받은 일·확인·새 할 일) = 업무 기록 앱 그 자체(WorkApp.Screen)
         @JavascriptInterface public void openTodo() { open(WorkApp.screen(MainActivity.this, false)); }
 

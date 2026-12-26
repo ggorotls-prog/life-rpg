@@ -190,6 +190,14 @@
 
         <!-- 📋 업무 기록 = 업무 기록 앱 그 자체(2026-11-16). 원본 한 벌 workkit, 설정은 업무 기록 앱 manifest와 같게 -->
         <activity
+            android:name=".StudyActivity"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity="app.liferpg.study"
+            android:label="지성 기록"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode" />
+        <activity
             android:name=".WorkApp$Screen"
             android:exported="false"
             android:launchMode="singleTask"

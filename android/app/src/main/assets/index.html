@@ -164,6 +164,9 @@ body.kb .home2 .qk{margin:auto -12px 0;border-radius:14px 14px 0 0}   /* 자판�
 .dkb b.out{color:#1F6F54}.dkb b.in{color:#1B62B5}
 .dki{width:100%;text-align:center;padding:3px 2px 6px;font-size:12px;font-weight:700;cursor:pointer}
 .dki .ic{display:block;font-size:20px;line-height:1.2}.dki small{display:block;font-weight:500;font-size:10px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dki .warn{color:#c8553d;font-weight:700}
+/* 버튼이 여섯(지성까지, 2026-12-26)이면 좁은 폰에서도 재정 ＋−와 아래 글이 칸 안에 들어가게 */
+.dock:has(>.dk:nth-child(6)){column-gap:3px;padding-left:5px;padding-right:5px}.dock:has(>.dk:nth-child(6))>.dk{padding-left:0;padding-right:0}
+.dock:has(>.dk:nth-child(6)) .dkb{gap:2px}.dock:has(>.dk:nth-child(6)) .dkb b{width:28px}.dock:has(>.dk:nth-child(6)) .dki{padding-left:0;padding-right:0}.dock:has(>.dk:nth-child(6)) .dki small{letter-spacing:-.5px}
 /* 맨 아래 AI 줄(2026-12-25 룡): GPT · 코드 · 피클 · 듀엣. .dock 안의 둘째 줄이라 잠금 구멍 계산(fitBubbles)·자판 숨김이 그대로 맞는다 */
 .dock:has(.ai){flex-wrap:wrap}.ai{flex:0 0 100%;display:flex;gap:4px}
 body:not(.kb) .home2:has(+ .dock .ai){padding-bottom:calc(162px + env(safe-area-inset-bottom))}
@@ -829,6 +832,7 @@ window.openMenu = () => {
     + (has('건강') ? it('🏠', '건강 기록', 'openHome()') : '')
     + (has('재정') ? it('👛', '재정 기록 (장부)', 'openLedger()') : '')
     + (has('관계') && N.openRel ? it('👥', '관계 기록', 'openRel()') : '')
+    + (ME && ME.owner && N.openStudy ? it('📖', '지성 기록', 'Native.openStudy()') : '')
     + it('📱', '켜야 할 것', 'setupView()') + it('⚙', '설정', 'openSettings()'));
 };
 window.repTap = (e, k) => { if (!e.checked) { setReport(k, false); return true; }
@@ -1342,6 +1346,7 @@ function town(res, h){
       `<b class="in" onclick="openWalletKind('수입')">＋</b><b class="out" onclick="openWalletKind('지출')">−</b>`) : '',
     has('업무') && N.openTodo ? dockBtn('💼', '업무', '할 일', 'Native.openTodo()', N.openMeet ? meetBub(N) : '') : '',
     has('관계') ? dockBtn('👥', '관계', '통화·메모', 'openRel()') : '',
+    ME && ME.owner && N.openStudy ? dockBtn('📖', '지성', h.study_due ? '떠올릴 것 '+h.study_due : '책·강의', 'Native.openStudy()') : '',
     has('업무') && N.openTodo ? '' : dockBtn('📋', '오늘', '일정', 'openToday()')
   ].join('');
   const ai = aiRow();

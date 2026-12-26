@@ -704,6 +704,11 @@ jobs:
           T=$(adb shell dumpsys activity activities | grep -oE '#[0-9]+ type=standard A=[0-9]+:app.liferpg.spirit' | head -1 | grep -oE '[0-9]+' | head -1); O=$(adb shell pidof $P | tr -d '\r'); adb shell kill -9 $O; sleep 4
           adb shell am task focus $T; sleep 10; echo "   작업 $T · 앱 번호 $O → $(adb shell pidof $P | tr -d '\r') · 맨 위 $(top)"
           ok '영성: 위젯의 탭으로 열리고, 최근 앱에서 되살리면 또 열리지 않음' "$A $(nav tab= personal-record)" '그것 처음'
+          # 📖 지성 기록(2026-12-26): 로그인 전이면 그 화면의 로그인 창, 뒤로 가면 첫 화면. 버튼은 주인에게만 보임
+          front; js "$ROW" >/dev/null; js "Native.openStudy();1" android_asset >/dev/null; sleep 12
+          ok '지성: 지성 기록 화면이 열림' "$(top) $(js "location.pathname+' '+(document.body.innerText.includes('Google')?'로그인':'글 없음')" /study)" "$P/.StudyActivity /study 로그인"
+          adb exec-out screencap -p > shot-ai-study.png || true
+          adb shell input keyevent KEYCODE_BACK; sleep 4; ok '지성: 뒤로 가면 첫 화면' "$(top)" "$P/.MainActivity"
           # 기상 알람이 끝나면 건강 기록이 잠금 뒤로 숨나(2026-12-26 룡). 앱을 비워 첫 화면 지켜보기를 끈다(켜져 있으면 첫 화면이 덮어 못 가린다). 앞 글자 1 = 폰이 잠겨 있음
           adb shell pm clear $P >/dev/null; adb shell pm grant $P android.permission.POST_NOTIFICATIONS; adb shell appops set $P SYSTEM_ALERT_WINDOW allow
           al() { adb shell am broadcast -a app.recordkit.health.$1 -n $P/app.recordkit.health.$2 >/dev/null; sleep 6; }
