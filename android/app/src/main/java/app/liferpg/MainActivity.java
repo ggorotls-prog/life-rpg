@@ -182,6 +182,9 @@ public class MainActivity extends Activity {
                     }
                     lockTypeOff();   // 구멍 밖을 누르면 다시 막는다(자판도 내림)
                 }
+                // 버튼 줄에서 쓸어 올려 푼 것은 버튼을 누른 것이 아니다 → 풀기만(2026-12-26)
+                if (e.getActionMasked() == android.view.MotionEvent.ACTION_UP
+                        && Math.hypot(e.getX() - tapX, e.getY() - tapY) > 3 * android.view.ViewConfiguration.get(getContext()).getScaledTouchSlop()) tapX = Float.NaN;
                 return super.dispatchTouchEvent(e);
             }
         };
@@ -223,8 +226,8 @@ public class MainActivity extends Activity {
         if (web == null || !loaded || web.getWidth() == 0) return;
         boolean hint = lockHint != null && x >= lockHint.getLeft() && x <= lockHint.getRight() && y >= lockHint.getTop() && y <= lockHint.getBottom();
         if (Float.isNaN(x) || hint) { dropTap(); return; }
-        double w = web.getWidth();
-        web.evaluateJavascript("window.lockTap ? lockTap(" + (x - web.getLeft()) / w + "," + (y - web.getTop()) / w + ") : ''", v -> {
+        double w = web.getWidth();   // 판과 웹 화면은 같은 자리에 겹쳐 있어, 판 안에서 잰 값이 그대로 웹 화면 안의 자리다(286판은 상태 표시줄 높이를 또 빼서 「코드」를 누르면 윗줄 「건강」이 열렸다)
+        web.evaluateJavascript("window.lockTap ? lockTap(" + x / w + "," + y / w + ") : ''", v -> {
             if (v != null && v.length() > 2) Diag.log(this, "잠금 위에서 버튼 누름 " + v);
         });
     }

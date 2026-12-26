@@ -478,6 +478,12 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    env:
+      PART: ${{ matrix.part }}
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
@@ -571,16 +577,36 @@ jobs:
           ROW="load=()=>{}; ME={owner:true,packs:{}}; document.getElementById('app').style.display='none'; document.getElementById('town').style.display=''; document.getElementById('town').innerHTML='<div class=\"home2\"></div><div class=\"dock\">'+'<div class=\"dk\"><div class=\"dkb\"><b>+</b></div><div class=\"dki\"><span class=\"ic\">👛</span>재정<small>오늘</small></div></div>'.repeat(5)+aiRow()+'</div>'; duetDraw(); 1"
           SEE="document.getElementById('duetN').textContent+'|'+document.getElementById('duetS').textContent"
           adb install -r app-debug.apk; adb shell pm grant $P android.permission.POST_NOTIFICATIONS
+          # 셋으로 나눠 함께 돈다(2026-12-26, 기다리는 시간 줄이기): 1 = AI 줄·위젯·사람 바뀜, 2 = 잠금 앞 지켜보기·다시 켜기, 3 = 잠금 위 버튼·적던 글
+          note() { adb shell cmd notification list | grep -c "|$P|41|"; }; svc() { adb shell dumpsys activity services $P/.LockFront | grep -c -m1 "isForeground=true"; }
+          lk() { adb shell locksettings set-pin 1234 >/dev/null; sleep 1; adb shell input keyevent KEYCODE_SLEEP; sleep 5; adb shell input keyevent KEYCODE_WAKEUP; sleep 5; for i in 1 2 3; do adb shell rm -f /sdcard/l.xml; adb shell uiautomator dump /sdcard/l.xml >/dev/null 2>&1; adb shell cat /sdcard/l.xml > l.xml 2>/dev/null; grep -q '잠금 풀기' l.xml && break; sleep 2; done; }
+          xy() { js "(()=>{const r=document.querySelectorAll('$1')[$2].getBoundingClientRect();return [(r.left+r.right)/2,innerHeight-r.top-r.height*${3:-0.5}].map(v=>Math.round(v*devicePixelRatio)).join(' ')})()"; }
+          lt() { set -- $(xy "$@"); adb shell input tap $1 $((BOT - $2)); sleep 3; }   # 셋째 = 버튼의 위에서 얼마쯤(0.1 = 위쪽 끝)
+          pin() { adb shell input text 1234; sleep 1; adb shell input keyevent KEYCODE_ENTER; sleep 5; }
+          nopin() { adb shell input keyevent KEYCODE_WAKEUP; sleep 1; adb shell locksettings clear --old 1234 >/dev/null; sleep 1; adb shell wm dismiss-keyguard; sleep 4; }   # 버튼을 안 누르고 푼 것(지문처럼)
+          asks() { adb shell cmd notification list | grep "|$P|" | grep -vc "|41|"; }
+          if [ $PART = 1 ]; then
           # 위젯에서 기록을 누르고 다 열리기 전에 나가면, 나중에 옛것이 열리지 않나(로그인 전이라 누른 것이 기다리는 채로 있다)
-          adb shell am start -W -n $P/.MainActivity --es open home >/dev/null; for i in $(seq 10); do sleep 3; [ "$(js "String(PENDING)")" = home ] && break; done; echo "   첫 화면이 읽히기까지 $((i*3))초쯤"; ok '위젯에서 누른 것이 기다리는 중' "$(js "String(PENDING)")" home
+          w1() { adb logcat -b events -c; adb shell am start -W -n $P/.MainActivity --es open home >/dev/null; for i in 1 2 3 4; do sleep 3; [ "$(js "String(PENDING)")" = home ] && return; done; }
+          w1
+          if [ "$(js "String(PENDING)")" != home ]; then
+            # 가상 폰이 켜진 직후 색·글꼴을 바꾸며 화면을 다시 만들면(relaunch) 누른 것이 버려진다. 그 기록이 있을 때만 한 번 더 해 본다
+            echo "⚠ 기다리는 것이 없음. 그때의 기록:"; adb logcat -d -b events | grep -aE "wm_|configuration_changed" | cut -c1-210 | tail -40 | tee why1.txt
+            if grep -aE "relaunch" why1.txt | grep -q "$P"; then adb shell am force-stop $P; sleep 5; w1; fi
+          fi
+          ok '위젯에서 누른 것이 기다리는 중' "$(js "String(PENDING)")" home
           adb shell input keyevent KEYCODE_HOME; sleep 3; ok '바로 나가면 버림' "$(js "String(PENDING)")" null
           for i in 1 2 3 4 5 6; do adb shell am kill $P; sleep 3; [ -z "$(adb shell pidof $P)" ] && break; done; echo "   앱이 꺼짐: $([ -z "$(adb shell pidof $P)" ] && echo 예 || echo 아니오)"
           adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $P/.MainActivity >/dev/null; sleep 8; ok '폰이 앱을 닫았다 켜도 옛것이 안 열림' "$(js "String(PENDING)")" null
+          fi
           front; js "$ROW" >/dev/null; ROWED=1
+          if [ $PART = 1 ]; then
           ok '앱이 없을 때 아이콘 자리' "$(js "[...document.querySelectorAll('.aib')].map(b=>b.querySelector('img')?1:0).join('')")" 0000
           ok '알림 읽기가 꺼졌을 때' "$(js "$SEE")" '|숫자 켜기'
+          fi
           for f in fake-*.apk; do adb install -r $f; done; adb shell pm grant com.anthropic.aibo android.permission.POST_NOTIFICATIONS
           keep; js "$ROW" >/dev/null
+          if [ $PART = 1 ]; then
           ok '깔린 앱의 진짜 아이콘' "$(js "[...document.querySelectorAll('.aib')].map(b=>b.querySelector('img')&&b.querySelector('img').src.length>500?1:0).join('')")" 1111
           adb shell cmd notification allow_listener $P/app.recordkit.fin.FinNotice; sleep 4
           duet; ok '말 없음' "$(js "duetDraw();$SEE")" '|'
@@ -629,16 +655,24 @@ jobs:
           ok '주인도 끄면 없어짐(줄 · 목록)' "$(js "ME={owner:true,packs:{}};ls.set(AION,'off');$CNT") $(inlist)" '0 0'
           js "localStorage.removeItem(AION)" >/dev/null
           js "$ROW" >/dev/null; ok '주인이 다시 들어오면 바로 셈' "$(js "$SEE")" '4|'
+          # 한 폰에서 다른 사람이 로그인하면 앞사람의 「안 적은 것」과 영성 ＋에 적다 만 글을 지우나. 같은 사람이 로그아웃만 한 것이면 남는다(2026-12-26)
+          D=$(printf '<?xml version="1.0" encoding="utf-8" standalone="yes" ?>\n<map><string name="voice">DRAFTTEST</string></map>\n' | base64 -w0)
+          adb shell "run-as $P sh -c 'echo $D | base64 -d > shared_prefs/spirit_draft.xml'"
+          left() { sleep 3; echo "$(adb shell "run-as $P cat shared_prefs/fin_pending.xml" | grep -c 'name="list".*50000')|$(adb shell "run-as $P cat shared_prefs/spirit_draft.xml" | grep -c DRAFTTEST)|$(adb shell "run-as $P cat shared_prefs/fin_pending.xml" | grep -c 'name="seen"')"; }
+          adb shell "cmd notification post -t '신한은행' bank9 '출금 70,000원 시험가게 잔액 100,000원'" >/dev/null; sleep 6; ok '앞사람의 「기록할까요?」 알림이 떠 있음' "$([ "$(asks)" -ge 1 ] && echo 1)" 1
+          js "Native.wipe()" >/dev/null; ok '로그아웃만 하면 안 적은 것·적다 만 글이 남음' "$(left)" '1|1|1'
+          js "Native.wipeAll()" >/dev/null; ok '다른 사람이 로그인하면 둘 다 지워지고 본 알림 표시는 남음' "$(left)" '0|0|1'
+          ok '앞사람 알림도 치워짐' "$(asks)" 0
+          fi
+          if [ $PART = 2 ]; then
           # 잠금화면 앞: 「누르면 잠금 풀기」 글이 건물 아이콘을 가리지 않나
           adb shell cmd notification disallow_listener $P/app.recordkit.fin.FinNotice; adb shell appops set $P SYSTEM_ALERT_WINDOW allow; adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity --ez lock_front_on true >/dev/null; sleep 8; js "$ROW" >/dev/null
-          note() { adb shell cmd notification list | grep -c "|$P|41|"; }; svc() { adb shell dumpsys activity services $P/.LockFront | grep -c -m1 "isForeground=true"; }
           for i in $(seq 15); do [ "$(note)" = 1 ] && break; sleep 2; done   # 폰은 지켜보기 알림을 10초쯤 늦게 띄운다
           ok '견줌: 알림 읽기가 꺼진 폰에서는 지켜보기 알림이 보임' "$(svc) $(note)" '1 1'; adb shell cmd notification allow_listener $P/app.recordkit.fin.FinNotice
           for i in 1 2 3 4; do sleep 5; [ "$(note)" = 0 ] || echo "   $((i*5))초: 보임"; done; ok '잠금 앞 지켜보기는 돌고 알림은 안 보임' "$(svc) $(note)" '1 0'; adb shell dumpsys notification | sed -n '/[Ss]nooz/,$p' | grep -m2 "$P|41|" | cut -c1-160
           adb install -r app-debug.apk >/dev/null; sleep 20; ok '새 판을 깐 뒤에도' "$(svc) $(note)" '1 0'
           adb shell setprop debug.rb 1; adb shell svc power reboot; for i in $(seq 90); do sleep 2; [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")$(adb shell getprop debug.rb 2>/dev/null | tr -d "\r")" = 1 ] && break; done; sleep 45   # 표시(debug.rb)는 정말 다시 켜졌을 때만 사라진다
           ok '폰을 다시 켠 뒤에도' "$(adb shell getprop debug.rb | tr -d "\r")$(svc) $(note)" '1 0'
-          lk() { adb shell locksettings set-pin 1234 >/dev/null; sleep 1; adb shell input keyevent KEYCODE_SLEEP; sleep 5; adb shell input keyevent KEYCODE_WAKEUP; sleep 5; for i in 1 2 3; do adb shell rm -f /sdcard/l.xml; adb shell uiautomator dump /sdcard/l.xml >/dev/null 2>&1; adb shell cat /sdcard/l.xml > l.xml 2>/dev/null; grep -q '잠금 풀기' l.xml && break; sleep 2; done; }
           lk; ok '다시 켠 뒤 앱을 안 열어도 잠금화면 앞에 뜸' "$(top) $(grep -c '잠금 풀기' l.xml) $(adb shell appops get $P SYSTEM_ALERT_WINDOW | grep -o 'allow' | head -1)" "$P/.MainActivity 1 allow"
           adb shell input keyevent KEYCODE_WAKEUP; sleep 1; adb shell locksettings clear --old 1234 >/dev/null; sleep 1; adb shell wm dismiss-keyguard; sleep 3
           adb shell cmd notification disallow_listener $P/app.recordkit.fin.FinNotice; sleep 3; ok '알림 읽기를 꺼도 지켜보기는 돎' "$(svc)" 1; adb shell cmd notification allow_listener $P/app.recordkit.fin.FinNotice; sleep 3
@@ -656,11 +690,12 @@ jobs:
           good = (lo >= ih or hi <= il) and lo >= ai
           print('✅' if good else '❌', f'잠금 풀기 글 자리(바닥에서 {lo:.0f}~{hi:.0f}) · 건물 아이콘 {il}~{ih} · AI 줄 위 {ai}'); sys.exit(0 if good else 1)
           PY
+          fi
+          if [ $PART = 3 ]; then
+          adb shell cmd notification allow_listener $P/app.recordkit.fin.FinNotice; adb shell appops set $P SYSTEM_ALERT_WINDOW allow; adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity --ez lock_front_on true >/dev/null; sleep 8; js "$ROW" >/dev/null
+          lk; js "$ROW" >/dev/null; sleep 1
           # 잠금 위에서 버튼을 누르고 풀면 그 버튼이 열리나(2026-12-26 룡 「코드눌러서 해제하면 코드뜨도록」)
           BOT=$(python3 -c "import re;print(max(int(v) for v in re.findall(r'package=\"app.liferpg\"[^>]*bounds=\"\[\d+,\d+\]\[\d+,(\d+)\]\"',open('l.xml',encoding='utf-8').read())))")
-          lt() { set -- $(js "(()=>{const r=document.querySelectorAll('$1')[$2].getBoundingClientRect();return [(r.left+r.right)/2,innerHeight-(r.top+r.bottom)/2].map(v=>Math.round(v*devicePixelRatio)).join(' ')})()"); adb shell input tap $1 $((BOT - $2)); sleep 3; }
-          pin() { adb shell input text 1234; sleep 1; adb shell input keyevent KEYCODE_ENTER; sleep 5; }
-          nopin() { adb shell input keyevent KEYCODE_WAKEUP; sleep 1; adb shell locksettings clear --old 1234 >/dev/null; sleep 1; adb shell wm dismiss-keyguard; sleep 4; }   # 버튼을 안 누르고 푼 것(지문처럼)
           lt .aib 1; adb exec-out screencap -p > shot-ai-pin.png || true; pin; ok '잠금 위에서 코드를 누르고 풀면 코드가 뜸' "$(top)" com.anthropic.claude/x.Main
           lk; keep; lt .aib 2; pin; ok '이어서 피클을 누르고 풀면 피클이 뜸' "$(top)" com.pickle.client/x.Main
           lk; keep; js "window.HIT=0;document.querySelector('.dki').setAttribute('onclick','window.HIT++')" >/dev/null; lt .dki 0; pin; ok '건물 버튼도 풀면 그 버튼이 눌림' "$(top) $(js 'window.HIT')" "$P/.MainActivity 1"
@@ -668,6 +703,24 @@ jobs:
           lk; keep; lt .aib 1; A=$(js "LOCKGO?1:0"); adb shell input keyevent KEYCODE_BACK; sleep 2; ok '누르고 그만두면 버림' "$A $(js "LOCKGO?1:0")" '1 0'
           nopin; ok '그 뒤에 풀어도 안 열림' "$(top)" "$P/.MainActivity"
           lk; keep; lt .aib 1; adb shell input keyevent KEYCODE_SLEEP; sleep 5; nopin; ok '누르고 화면이 꺼졌다가 풀어도 안 열림' "$(top)" "$P/.MainActivity"
+          # 상태 표시줄이 두꺼운 폰(2026-12-26 룡 「코드를 누르고 잠금해제하는데 왜 건강기록이 열려?」): 286판은 그 높이를 두 번 빼서 윗줄 버튼이 열렸다. 가상 폰은 얇아서 안 걸렸다
+          adb shell cmd overlay enable --user 0 com.android.internal.display.cutout.emulation.tall; sleep 8; ROWED=0; front; js "$ROW" >/dev/null; sleep 1; lk; js "$ROW" >/dev/null; sleep 1
+          for i in 1 2 3; do adb shell rm -f /sdcard/l.xml; adb shell uiautomator dump /sdcard/l.xml >/dev/null 2>&1; adb shell cat /sdcard/l.xml > l.xml; grep -q '잠금 풀기' l.xml && break; sleep 2; done
+          BOT=$(python3 -c "import re;print(max(int(v) for v in re.findall(r'package=\"app.liferpg\"[^>]*bounds=\"\[\d+,\d+\]\[\d+,(\d+)\]\"',open('l.xml',encoding='utf-8').read())))")
+          TOP=$(js "Math.round($BOT/devicePixelRatio-innerHeight)"); echo "   상태 표시줄 높이 $TOP"
+          ok '견줌: 옛 셈이면 코드를 눌러도 다른 버튼' "$(js "(()=>{const b=document.querySelectorAll('.aib')[1],r=b.getBoundingClientRect(),e=document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2-$TOP);return b.contains(e)?'같음':'다름'})()")" 다름
+          lt .aib 1; pin; ok '두꺼운 상태 표시줄: 코드를 누르고 풀면 코드가 뜸' "$(top)" com.anthropic.claude/x.Main
+          lk; keep; lt .aib 1 0.08; pin; ok '코드의 위쪽 끝을 눌러도 코드' "$(top)" com.anthropic.claude/x.Main
+          lk; keep; set -- $(xy .aib 1); adb shell input swipe $1 $((BOT - $2)) $1 $((BOT - $2 - 700)) 250; sleep 3; pin; ok '버튼 줄에서 쓸어 올려 풀면 풀리기만' "$(top)" "$P/.MainActivity"
+          # 진짜 첫 화면의 모든 버튼(☰ · 건물 · ＋ · AI)을 하나씩: 위·가운데·아래 어디를 눌러도 그 버튼으로 세나
+          ROWED=0; js "RES={charShown:1}; HOME={today:'2026-12-26',name:'시험',tasks:[]}; town(RES,HOME); 1" >/dev/null; lk; adb exec-out screencap -p > shot-ai-tall.png || true
+          S='#town .dock [onclick]:not(#fbub),#town .menu2'; N=$(js "document.querySelectorAll('$S').length"); GOOD=0; BADS=''
+          for n in $(seq 0 $((N - 1))); do case $((n % 3)) in 0) f=0.12;; 1) f=0.5;; *) f=0.88;; esac
+            lt "$S" $n $f; r=$(js "(()=>{const b=document.querySelectorAll('$S')[$n];return LOCKGO&&LOCKGO.b===b?'맞음':(b.textContent.trim().slice(0,8)+' → '+(LOCKGO?LOCKGO.b.textContent.trim().slice(0,8):'없음'))})()")
+            if [ "$r" = 맞음 ]; then GOOD=$((GOOD + 1)); else BADS="$BADS [$r]"; fi; adb shell input keyevent KEYCODE_BACK; sleep 1; done
+          [ "${N:-0}" -ge 8 ] || BADS="$BADS [버튼이 $N개뿐]"; ok "진짜 첫 화면의 버튼 $N개를 누른 대로 셈" "$GOOD$BADS" "$N"
+          nopin; adb shell cmd overlay disable --user 0 com.android.internal.display.cutout.emulation.tall; sleep 8; front; js "$ROW" >/dev/null; sleep 1
+          ok '한참 떠났다 오면 옛것은 버리고, 그 뒤 허락을 켜러 다녀온 것은 이어서 엶' "$(js "GONE=Date.now()-36e5; window._gateGo=()=>1; onNative('resume'); const a1=window._gateGo?1:0; window._gateGo=()=>1; onNative('resume'); const a2=window._gateGo?1:0; window._gateGo=null; a1+'|'+a2")" '0|1'
           adb logcat -d -s LockFront ActivityTaskManager | grep -i "blocked" | tail -3 | cut -c1-200
           # 급히 적기: ＋를 안 누른 글이 남고, 적는 중에는 첫 화면을 다시 그리지 않나(2026-12-26)
           adb shell settings put secure show_ime_with_hard_keyboard 1; front; ROWED=0
@@ -679,12 +732,8 @@ jobs:
           ok '자판을 내리면 다시 그리고 적던 글은 남음' "$(js "(Q0===document.getElementById('qIn'))+'|'+document.getElementById('qIn').value")" 'false|hello'
           ok '＋를 누른 뒤에는 칸이 빔' "$(js "qAdd(); town(RES,HOME); document.getElementById('qIn').value+'|'+quickList()[0].t")" '|hello'
           ok '일정 창에 적던 할 일도 남음' "$(js "ls.set('rpg_gate_skip_업무',true); EVREG.t={id:1,title:'시험 일정',begin:Date.now()+36e5,end:Date.now()+72e5}; openEv('t'); (()=>{const i=document.getElementById('evIn'); i.value='컵 챙기기'; i.dispatchEvent(new Event('input')); closeSheet(); openEv('t'); const v=document.getElementById('evIn').value; closeSheet(); return v})()")" '컵 챙기기'
-          # 한 폰에서 다른 사람이 로그인하면 앞사람의 「안 적은 것」과 영성 ＋에 적다 만 글을 지우나. 같은 사람이 로그아웃만 한 것이면 남는다(2026-12-26)
-          D=$(printf '<?xml version="1.0" encoding="utf-8" standalone="yes" ?>\n<map><string name="voice">DRAFTTEST</string></map>\n' | base64 -w0)
-          adb shell "run-as $P sh -c 'echo $D | base64 -d > shared_prefs/spirit_draft.xml'"
-          left() { sleep 3; echo "$(adb shell "run-as $P cat shared_prefs/fin_pending.xml" | grep -c 'name="list".*50000')|$(adb shell "run-as $P cat shared_prefs/spirit_draft.xml" | grep -c DRAFTTEST)|$(adb shell "run-as $P cat shared_prefs/fin_pending.xml" | grep -c 'name="seen"')"; }
-          js "Native.wipe()" >/dev/null; ok '로그아웃만 하면 안 적은 것·적다 만 글이 남음' "$(left)" '1|1|1'
-          js "Native.wipeAll()" >/dev/null; ok '다른 사람이 로그인하면 둘 다 지워지고 본 알림 표시는 남음' "$(left)" '0|0|1'
+          js "Native.wipeAll()" >/dev/null; sleep 12; ok '다른 사람이 로그인해도 잠금 앞 지켜보기는 돌고 알림은 안 보임' "$(svc) $(note)" '1 0'
+          fi
           adb logcat -d -b crash > crash-ai.txt || true
           if grep -q "Process: $P" crash-ai.txt; then cat crash-ai.txt; BAD=1; fi
           exit $BAD
@@ -704,7 +753,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
-          name: screenshots-ai
+          name: screenshots-ai-${{ matrix.part }}
           path: shot-*.png
 
   # main에서 만들고 가상 폰 확인까지 통과하면, APK를 사이트(app/)에 올린다.

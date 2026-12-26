@@ -50,6 +50,9 @@ final class Store {
         // 이미 본 알림 표시(seen)는 남긴다: 지우면 아직 떠 있는 옛 알림을 다시 훑어 다음 사람 목록에 또 담는다
         ac.getSharedPreferences("spirit_draft", Context.MODE_PRIVATE).edit().clear().apply();
         ac.getSharedPreferences("fin_pending", Context.MODE_PRIVATE).edit().remove("list").apply();
+        // 앞사람의 「금액 · 가게 / 기록할까요?」 같은 알림도 치우고, 재정 위젯의 「안 적은 것」 수도 다시 그린다
+        try { ac.getSystemService(android.app.NotificationManager.class).cancelAll(); } catch (Exception ignored) {}
+        app.recordkit.fin.FinWidget.refresh(ac);
     }
     static void wipeWeb(Context c) {
         Context ac = c.getApplicationContext();
