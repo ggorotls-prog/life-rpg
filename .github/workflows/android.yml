@@ -572,7 +572,7 @@ jobs:
           SEE="document.getElementById('duetN').textContent+'|'+document.getElementById('duetS').textContent"
           adb install -r app-debug.apk; adb shell pm grant $P android.permission.POST_NOTIFICATIONS
           # 위젯에서 기록을 누르고 다 열리기 전에 나가면, 나중에 옛것이 열리지 않나(로그인 전이라 누른 것이 기다리는 채로 있다)
-          adb shell am start -W -n $P/.MainActivity --es open home >/dev/null; sleep 9; ok '위젯에서 누른 것이 기다리는 중' "$(js "String(PENDING)")" home
+          adb shell am start -W -n $P/.MainActivity --es open home >/dev/null; for i in $(seq 10); do sleep 3; [ "$(js "String(PENDING)")" = home ] && break; done; echo "   첫 화면이 읽히기까지 $((i*3))초쯤"; ok '위젯에서 누른 것이 기다리는 중' "$(js "String(PENDING)")" home
           adb shell input keyevent KEYCODE_HOME; sleep 3; ok '바로 나가면 버림' "$(js "String(PENDING)")" null
           for i in 1 2 3 4 5 6; do adb shell am kill $P; sleep 3; [ -z "$(adb shell pidof $P)" ] && break; done; echo "   앱이 꺼짐: $([ -z "$(adb shell pidof $P)" ] && echo 예 || echo 아니오)"
           adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $P/.MainActivity >/dev/null; sleep 8; ok '폰이 앱을 닫았다 켜도 옛것이 안 열림' "$(js "String(PENDING)")" null
@@ -618,7 +618,7 @@ jobs:
           pk() { wx; adb shell input tap $(at 피클); sleep 4; [ "$(top)" = com.pickle.client/x.Main ] && echo 열림 || echo '안 열림'; }
           adb uninstall com.pickle.client >/dev/null; duet --ei n 1; adb install -r fake-com.pickle.client.apk >/dev/null; sleep 2
           ok '견줌: 새로 깔고 첫 화면을 안 그리면 위젯은 옛 갈 곳' "$(pk)" '안 열림'
-          front; js "aiRow()" >/dev/null; sleep 1; ok '첫 화면을 그리면 위젯이 새로 깐 앱을 엶' "$(pk)" 열림; front
+          front; js "aiRow()" >/dev/null; sleep 1; ok '첫 화면을 그리면 위젯이 새로 깐 앱을 엶' "$(pk)" 열림; duet --ei n 0
           # 주인이 아니면 줄도 없고 세지도 않는다
           ROWED=0; js "ME={owner:false,packs:{}}; aiRow()" >/dev/null; adb logcat -c; duet --ei n 4
           ok '주인이 아니면 안 셈' "$(js "aiRow()+'|'+Native.duetCount()")$(adb logcat -d -s LifeRpgDuet | grep -c 'count 4')" '|00'
