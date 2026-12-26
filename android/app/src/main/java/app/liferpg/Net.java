@@ -53,6 +53,23 @@ final class Net {
         }
     }
 
+    // 「클로드에게」(2026-12-26): 서버 함수 claude-ask 하나만 부른다. 클로드 열쇠는 서버에 있다
+    static Result claudeAsk(String json) throws Exception {
+        HttpURLConnection c = (HttpURLConnection) new URL(SB + "/functions/v1/claude-ask").openConnection();
+        c.setConnectTimeout(15_000);
+        c.setReadTimeout(40_000);   // 서버가 클로드 답을 25초까지 기다린다
+        c.setRequestMethod("POST");
+        c.setDoOutput(true);
+        c.setRequestProperty("apikey", SB_KEY);
+        c.setRequestProperty("Content-Type", "application/json");
+        try {
+            try (OutputStream o = c.getOutputStream()) { o.write(json.getBytes(StandardCharsets.UTF_8)); }
+            return read(c);
+        } finally {
+            c.disconnect();
+        }
+    }
+
     // 로그인 열쇠가 더는 안 맞음(서버가 'auth'로 거절)
     static boolean authFailed(Result r) {
         return r != null && r.status >= 400 && r.body != null && r.body.contains("\"auth\"");

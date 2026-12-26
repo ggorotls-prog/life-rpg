@@ -132,6 +132,11 @@ select{width:100%;font:inherit;padding:11px;border:1px solid var(--line);border-
 .tdl,#qList{overflow-y:auto;overscroll-behavior:contain}.tdl{min-height:0}#qList{max-height:30vh}
 /* 2026-12-15 룡 「다음 일정·오늘 할 일을 위로, 급히 적기는 아래 버튼 위로」: 급히 적기를 맨 아래로 민다. ☰은 다음 일정 머리줄 오른쪽 */
 .home2 .qk{margin-top:auto}
+/* 클로드에게(2026-12-26): 시킨 일 칸. 급히 적기 바로 위, 길면 칸 안에서 스크롤, 자판이 뜨면 숨김 */
+.home2>.clbox{margin-top:auto;padding:4px 12px;max-height:32vh;overflow-y:auto;overscroll-behavior:contain}.home2>.clbox+.qk{margin-top:0}.home2>.clbox[style*="none"]+.qk{margin-top:auto}body.kb .home2>.clbox{display:none}
+.clx{padding:8px 0}.clx+.clx{border-top:1px solid #e4e2db}.clh{display:flex;gap:8px;align-items:baseline;font-size:14px}.clh b{flex:none;color:var(--brand)}.clh span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#6b6a64}
+.clr{white-space:pre-line;overflow-wrap:anywhere;font-size:14px;line-height:1.5;margin-top:4px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;overflow:hidden}.clq{font-size:14px;font-weight:700;margin-top:6px;overflow-wrap:anywhere}
+.clb{display:flex;gap:8px;margin-top:8px}.clb b{padding:8px 14px;border-radius:10px;font-size:14px;background:var(--brand);color:#fff;cursor:pointer}.clb b.off{background:#f0eee8;color:#1f1f1d}
 /* 설정 ☰: 동그라미 안에 넣어 화면 오른쪽 위 구석에 붙임(2026-12-15 룡). 첫 칸 머리줄은 그 자리만큼 비운다 */
 .menu2{position:fixed;top:calc(8px + env(safe-area-inset-top));right:10px;z-index:30;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.97);box-shadow:0 2px 8px rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;font-size:19px;line-height:1;color:var(--ink);cursor:pointer}
 .home2 .sec.top{padding-right:40px}.home2>.glass.small:first-child{padding-right:44px}
@@ -516,7 +521,7 @@ function wipeMe(keep){
   setToken('');
   ME = null; HOME = null; RES = null; DAYS = null; GENDER = null; ASKED = false; PENDING = null; CHANGED = false; LOOSE_OPEN = false; CUR = 'town';
   SP = null; BREAD = null; BOPEN = null; BROUNDS = 0; BSTART = null; BDONE = []; BAPP = new Set(); BAPPTODAY = 0; clearInterval(PTIMER);
-  for (const k of ['rpg_last','rpg_seen','rpg_tab','rpg_bopen','rpg_pray_start','rpg_fw_kind','rpg_quick','rpg_quick_q','rpg_quick_old','rpg_quick_mig','rpg_diary_draft','rpg_diary_draft_old',WIP,'rpg_ai']) { try { localStorage.removeItem(k); } catch(e) {} }
+  for (const k of ['rpg_last','rpg_seen','rpg_tab','rpg_bopen','rpg_pray_start','rpg_fw_kind','rpg_quick','rpg_quick_q','rpg_quick_old','rpg_quick_mig','rpg_diary_draft','rpg_diary_draft_old',WIP,'rpg_ai','rpg_claude_seen']) { try { localStorage.removeItem(k); } catch(e) {} }
   document.querySelectorAll('.sheet,.ov,.doc').forEach(x => x.remove());
   try { window.Native && Native.wipe && Native.wipe(); } catch(e) {}
 }
@@ -1039,7 +1044,7 @@ const quickList = () => ls.get(QK, []);
 // 적은 것·지운 것·옮긴 것을 모두 DB rpg_quick_notes에 남긴다(2026-12-15 룡 「급히 적은 것도 현장에서 나온 일, 내가 놓친 일일 수 있어 추후에 쓸 수 있다」 · 「db에 남겨」).
 // 바뀐 것은 폰 안 줄(rpg_quick_q)에 모았다가 올린다. 인터넷이 없거나 실패하면 다음에 다시 올린다(id마다 마지막 상태 하나)
 const QQ = 'rpg_quick_q';
-const qWhen = id => { const n = parseInt(id, 36); return n > 1e12 ? n : Date.now(); };
+const qWhen = id => { const n = parseInt(id, 36); return n > 1e12 && n < 1e13 ? n : Date.now(); };
 let QSYNC = 0, QFAIL = 0;
 const qUser = () => ls.get('rpg_user', '');
 async function qFlush(){
@@ -1295,6 +1300,58 @@ const AI = [['gpt', 'GPT'], ['code', '코드'], ['pickle', '피클'], ['duet', '
 const AION = 'rpg_ai';
 const aiOn = () => !!ME && (ls.get(AION, '') || (ME.owner ? 'on' : 'off')) === 'on';
 window.aiSet = v => { ls.set(AION, v ? 'on' : 'off'); town(RES, HOME); openSettings(); };
+// ── 클로드에게(2026-12-26 룡 「입력하자마자 바로 실행까지 이어지는 버튼」): 시킨 일의 진행·결과를 첫 화면 한 칸에. 룡 계정에만 ──
+// 못 보낸 글은 급히 적기로 옮긴다. 클로드가 「급히 적기에 남길 줄」로 보낸 것도 여기서 폰 목록에 넣는다(서버에는 이미 있음)
+const CSEEN = 'rpg_claude_seen', CLATE = 600000, CSPLIT = '\n\n[이어서 룡이 한 답]\n';
+let CL = [], CPULL = 0, CTIMER = 0;
+const clOn = () => !!(ME && ME.owner && window.Native && Native.claudeOpen);
+const clLocal = () => { try { return JSON.parse(Native.claudeItems()) || []; } catch(e) { return []; } };
+const clSaid = x => String(x.body || '').split(CSPLIT).pop();
+const clRun = x => x.state !== '끝' && x.state !== '실패';
+const clGet = id => CL.find(x => x.id === id);
+function clToQuick(rows){ const a = quickList(), has = new Set(a.map(x => x.id)), add = rows.filter(x => !has.has(x.id));
+  if (add.length) { ls.set(QK, add.concat(a)); drawQuick(); } }
+function clFix(){   // 폰에 남은 줄: 못 보낸 것은 급히 적기로, 보내다 끊긴 것은 같은 번호로 다시
+  let n = 0;
+  for (const x of clLocal()) {
+    if (x.s === '실패') { const q = {id: (Date.now() + n++).toString(36), t: x.t}; clToQuick([q]); qPush(q, '열림'); Native.claudeDrop(x.id);
+      rpc('rpg_claude_dismiss', {p_token: token(), p_id: x.id}).catch(() => {}); CL = CL.filter(y => y.id !== x.id);
+      toast(`클로드에게 못 시켰어요(${x.e || '인터넷'}). 급히 적기에 남겼어요`); }
+    else if (Date.now() - x.at > 90000) Native.claudeResend(x.id);
+  }
+}
+async function clPull(now){
+  if (!clOn() || !token() || (!now && Date.now() - CPULL < 8000)) return; CPULL = Date.now();
+  clearTimeout(CTIMER);
+  try { const r = await rpc('rpg_claude_list', {p_token: token()});
+    if (Array.isArray(r)) { CL = r.filter(x => /^[\w-]+$/.test(x.id));
+      const seen = ls.get(CSEEN, []), rows = CL.flatMap(x => x.memos || []).filter(m => !seen.includes(m.id));
+      if (rows.length) { clToQuick(rows.map(m => ({id: m.id, t: m.t}))); ls.set(CSEEN, seen.concat(rows.map(m => m.id)).slice(-200)); } } } catch(e) {}
+  clFix(); clDraw();
+  if (!document.hidden && (clLocal().length || CL.some(x => clRun(x) && Date.now() - x.at < CLATE))) CTIMER = setTimeout(() => clPull(true), 5000);
+}
+function clRows(){
+  if (!clOn()) return '';
+  const wait = clLocal().filter(x => x.s !== '실패' && !clGet(x.id)).map(x => ({id: x.id, body: x.t, state: '보내는 중', at: x.at}));
+  return wait.concat(CL).map(x => {
+    const run = clRun(x), late = run && Date.now() - x.at > CLATE;
+    const st = late ? '결과가 안 왔어요' : x.state === '보내는 중' ? '보내는 중' : run ? '클로드가 하는 중' : x.state === '실패' ? '못 했어요' : '다 했어요';
+    const say = late ? '클로드 앱에서 확인해 주세요' : x.state === '실패' ? x.error || '' : x.result || '';
+    return `<div class="clx${run && !late ? ' run' : ''}"><div class="clh"><b>${st}</b><span>${esc(clSaid(x).split('\n')[0])}</span></div>
+      ${say ? `<div class="clr" onclick="clMore('${x.id}')">${esc(say)}</div>` : ''}${x.question ? `<div class="clq">${esc(x.question)}</div>` : ''}
+      ${run && !late ? '' : `<div class="clb">${x.question ? `<b onclick="clReply('${x.id}')">답하기</b>` : ''}${late ? `<b onclick="Native.aiOpen('code')">클로드 앱 열기</b>` : ''}<b class="off" onclick="clGone('${x.id}')">치우기</b></div>`}</div>`; }).join('');
+}
+function clDraw(){ const b = document.getElementById('clBox'); if (!b) return; const h = clRows(); b.innerHTML = h; b.style.display = h ? '' : 'none'; }
+window.clMore = id => { const x = clGet(id); if (!x || !x.result) return;
+  const s = sheet(`<h3>클로드가 한 일</h3><div class="small mute">${esc(clSaid(x))}</div><div style="white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0;user-select:text;-webkit-user-select:text">${esc(x.result)}</div>
+    <button id="clCopy">복사</button>`);
+  s.querySelector('#clCopy').onclick = () => { Native.claudeCopy(x.result); toast('복사했어요'); }; };
+window.clReply = id => { if (qLocked()) return; const x = clGet(id); if (!x) return;
+  Native.claudeOpen(x.question, `[앞서 시킨 일]\n${clSaid(x).slice(0, 500)}\n\n[그때 결과]\n${(x.result || '').slice(0, 600)}\n\n[클로드가 물은 것]\n${x.question.slice(0, 250)}`); };
+window.clNew = () => { if (!qLocked()) Native.claudeOpen('', ''); };
+window.clGone = async id => { CL = CL.filter(x => x.id !== id); clDraw(); try { await rpc('rpg_claude_dismiss', {p_token: token(), p_id: id}); } catch(e) { toast(errMsg(e)); clPull(true); } };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) clPull(true); });
+
 function aiRow(){
   const N = window.Native || {};
   if (!N.aiOpen || !ME) return '';
@@ -1350,12 +1407,13 @@ function town(res, h){
     <b class="menu2" onclick="openMenu()" aria-label="설정">☰</b>
     <div class="glass evs"><div class="sec top">다음 일정${ME && ME.pending ? `<span onclick="openJoins()" style="background:#c8553d;color:#fff;border-radius:10px;padding:2px 8px;font-size:12px">📮 신청 ${ME.pending}</span>` : '<span></span>'}</div>${evHtml}</div>
     ${has('업무') ? `<div class="glass evs td">${todayPeek(h)}</div>` : ''}
-    <div class="glass qk" id="qkBox"><div class="sec">⚡ 급히 적기</div>
+    <div class="glass clbox" id="clBox" style="display:none"></div>
+    <div class="glass qk" id="qkBox"><div class="sec">⚡ 급히 적기${clOn() ? '<span role="button" onclick="clNew()" style="padding:4px 0 4px 16px;margin-top:-4px;margin-bottom:-4px">클로드에게 ›</span>' : ''}</div>
       <div id="qList">${quickRows()}</div>
       <div class="qin" id="qbub"><input id="qIn" placeholder="바로 적기" enterkeyhint="done" onkeydown="if(event.key==='Enter')qAdd()"><b onclick="qAdd()">＋</b></div></div>
   </div>
   <div class="dock">${dock}${ai}</div>`;
-  duetDraw();
+  duetDraw(); clDraw(); clPull();
   wipBind(document.getElementById('qIn'), 'quick');   // ＋를 안 누른 글도 화면이 꺼지거나 다른 앱에 다녀와도 남게(2026-12-26)
   for (const [q, y] of keep) { const b = document.querySelector(q); if (b) b.scrollTop = y; }
   requestAnimationFrame(fitBubbles);
