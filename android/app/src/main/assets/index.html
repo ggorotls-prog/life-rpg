@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>마이 라이프</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+<!-- 글꼴은 인터넷에서 온다. media=print로 불러 두고 다 오면 켠다: 그냥 부르면 인터넷이 느릴 때 글꼴이 올 때까지 첫 화면(급히 적기까지)이 멈춘다(2026-12-27 점검) -->
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
 <style>
 :root{--bg:#f6f5f1;--card:#fff;--ink:#1f1f1d;--mute:#6b6a64;--line:#e4e2db;--brand:#3b5b8c;--brand2:#e8eef7;--ok:#2f7d5b;--gray:#b9b7af}
 *{box-sizing:border-box}
@@ -16,16 +17,6 @@ h2{font-size:15px;font-weight:600;margin:0 0 10px;color:var(--mute)}
 .mute{color:var(--mute)}.small{font-size:13px}
 .bar{height:8px;background:#eeece6;border-radius:5px;overflow:hidden;flex:1}
 .bar>i{display:block;height:100%;background:var(--brand);border-radius:5px;transition:width .6s}
-.avatar{width:58px;height:58px;border-radius:50%;background:var(--brand2);color:var(--brand);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:22px;flex:none}
-.lv{font-size:28px;font-weight:700;color:var(--brand)}
-.stat{display:grid;grid-template-columns:42px 1fr 64px;align-items:center;gap:8px;margin:9px 0;font-size:14px}
-.stat .n{text-align:right;color:var(--mute);font-size:13px}
-.stat.off{color:var(--gray)}.stat.off .bar>i{background:#ddd}
-.today li{list-style:none;padding:7px 0;border-bottom:1px solid #f0eee8;display:flex;gap:8px;font-size:14px}
-.today li:last-child{border:0}.today ul{margin:0;padding:0}
-.today .xp{margin-left:auto;color:var(--ok);font-weight:600}
-.today .not{color:var(--gray)}
-.pill{display:inline-block;background:var(--brand2);color:var(--brand);border-radius:20px;padding:3px 10px;font-size:12px;margin:2px 4px 2px 0}
 .banner{background:#eef6f1;color:#245c43;border-radius:10px;padding:10px 12px;font-size:14px;margin-bottom:12px}
 input{width:100%;font:inherit;padding:12px;border:1px solid var(--line);border-radius:10px;margin:6px 0;background:#fff}
 button{font:inherit;border:0;background:var(--brand);color:#fff;border-radius:10px;padding:12px 16px;width:100%;font-weight:600}
@@ -48,26 +39,13 @@ details summary{cursor:pointer;color:var(--brand)}
 .doc .db h4{margin:16px 0 2px;font-size:14px}.doc .db ul{margin:0;padding-left:20px}.doc .db p{margin:10px 0}
 .doc .df{padding:10px 16px 18px;border-top:1px solid var(--line);background:#fff}
 button:disabled{opacity:.4}
-.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:9;padding:24px}
-.ov .card{width:100%;max-width:360px;text-align:center}
-.big{font-size:44px;font-weight:800;color:var(--brand);margin:6px 0}
 .toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#1f1f1d;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:10;opacity:0;transition:opacity .3s;pointer-events:none}.toast.on{pointer-events:auto}
 .toast.on{opacity:1}
-svg text{font-family:inherit}
-.foot{text-align:center;font-size:12px;color:var(--gray);margin-top:14px}
-body.tabs{padding-bottom:84px}
-.nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;z-index:5}
-.nav b{flex:1;text-align:center;padding:12px 0 14px;font-size:14px;color:var(--mute);font-weight:600}
-.nav b.on{color:var(--brand)}
-.mini{display:flex;align-items:center;gap:10px;margin-bottom:12px}
-.mini .lv{font-size:22px}
-.town{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 12px;text-align:center;position:relative;min-height:138px}
 .tile:active{transform:scale(.97)}
 .tile .ic{font-size:44px;line-height:1.1}
 .tile .nm{font-weight:700;margin-top:6px;font-size:16px}
 .tile .st{font-size:12px;color:var(--mute);margin-top:4px;line-height:1.4}
-.tile .got{position:absolute;top:8px;right:8px;background:#eef6f1;color:var(--ok);font-size:11px;font-weight:700;border-radius:10px;padding:2px 7px}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:8;display:flex;align-items:flex-end}
 .sheet .in{background:var(--bg);width:100%;max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 16px 28px}
 .sheet h3{margin:0 0 12px;font-size:18px}
@@ -79,8 +57,6 @@ body.tabs{padding-bottom:84px}
 .seg button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
 select{width:100%;font:inherit;padding:11px;border:1px solid var(--line);border-radius:10px;background:#fff;margin:6px 0}
 .task{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px}
-.task .ck{width:30px;height:30px;border-radius:50%;border:2px solid var(--brand);flex:none;background:#fff}
-.task .tt{flex:1;font-size:14px}
 .town3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}
 .tile.sm{min-height:0;padding:10px 6px}.tile.sm .ic{font-size:30px}.tile.sm .nm{font-size:14px;margin-top:2px}.tile.sm .st{font-size:11px}
 .today2 .trow{display:flex;align-items:flex-start;gap:8px;padding:8px 0;border-bottom:1px solid #f0eee8;font-size:14px}
@@ -104,12 +80,8 @@ select{width:100%;font:inherit;padding:11px;border:1px solid var(--line);border-
 .tbar b.warn{color:#b26a00}.tbar b.ok{color:#2f5d50}
 .nowline{display:flex;align-items:center;gap:6px;color:#d62d1c;font-size:11px;font-weight:700;margin:2px 0}
 .nowline::after{content:"";flex:1;height:1px;background:#d62d1c}
-.reward{position:fixed;left:50%;top:38%;transform:translate(-50%,0);font-size:34px;font-weight:800;color:var(--ok);z-index:12;pointer-events:none;animation:rw 1.4s ease-out forwards}
-@keyframes rw{0%{opacity:0;transform:translate(-50%,20px) scale(.8)}20%{opacity:1;transform:translate(-50%,0) scale(1.1)}100%{opacity:0;transform:translate(-50%,-60px) scale(1)}}
 /* 마을 그림·건물 이름표·말풍선·hud CSS는 2026-12-15 첫 화면 개편 때 뺐다(.home2·.dock으로) */
 .glass{background:rgba(255,255,255,.95);border-radius:14px;box-shadow:0 2px 6px rgba(0,0,0,.12);padding:8px 12px;margin-bottom:8px}
-.glass.lvb{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px}
-.glass.lvb b{color:var(--brand);font-size:18px}
 .glass.evs{padding:4px 12px}
 .evl{display:flex;gap:8px;align-items:center;padding:5px 0;font-size:14px;font-weight:600}
 .evl+.evl{border-top:1px solid #eeece6}
@@ -137,7 +109,6 @@ select{width:100%;font:inherit;padding:11px;border:1px solid var(--line);border-
 .home2 .sec.top{padding-right:40px}.home2>.glass.small:first-child{padding-right:44px}
 .home2 .sec{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--mute);padding:4px 0 2px}.home2 .sec>span{margin-left:auto;font-weight:600;color:var(--brand)}
 .home2 .sec .ask{background:#fde7e3;color:#c8553d;border-radius:10px;padding:1px 8px;font-size:11px}
-.meic{font-size:22px;line-height:1}
 .qin{display:flex;gap:6px}.qin input{flex:1;min-width:0;font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#fff}
 .qin b{width:42px;display:flex;align-items:center;justify-content:center;border-radius:10px;background:var(--brand);color:#fff;font-size:22px;cursor:pointer}
 .home2 .qrow .ck{width:28px;height:28px}.qrow .ckw{padding:6px;margin:-6px;flex:none;cursor:pointer}
@@ -146,7 +117,6 @@ select{width:100%;font:inherit;padding:11px;border:1px solid var(--line);border-
 .evck .ck.on{background:var(--ok);border-color:var(--ok)}
 .evx{flex:none;align-self:flex-start;padding:2px 6px;color:#9a978f;font-size:14px;cursor:pointer;white-space:nowrap}.evx.sure{color:#d62d1c;font-weight:700}
 .qrow .tx,.today2 .tx[onclick]{cursor:pointer}.qx{flex:none;padding:2px 10px;color:#d62d1c;font-size:17px;font-weight:700;cursor:pointer}
-.qgo{padding:2px 10px;color:var(--brand);font-size:18px;cursor:pointer}
 .qx.qtm{color:var(--brand);font-weight:400;padding:2px 8px}
 .evc{font-size:11px;font-weight:600;color:var(--brand);background:var(--brand2);border-radius:10px;padding:1px 8px;white-space:nowrap}.evc:empty{display:none}.evc.all{color:var(--ok);background:#e3f1ea}
 .evl.late .tt{color:#d62d1c}.evl.late .nm{color:#d62d1c;font-weight:600}
@@ -180,25 +150,12 @@ body:not(.kb) .home2:has(+ .dock .ai){padding-bottom:calc(162px + env(safe-area-
 <body>
 <div id="town"></div>
 <div id="app"><div class="card mute">불러오는 중…</div></div>
-<div class="nav" id="nav" style="display:none"><b id="t-town" onclick="tab('town')">🏘️ 마을</b><b id="t-app" onclick="tab('app')">📊 상태창</b></div>
 <div id="toast" class="toast"></div>
 <script>
-// ===== 규칙 (설계안 2판, 2026-11-12 룡 컨펌) =====
-// 단위 하나: 영역마다 기록한 날 하루 = 10. 재정·관계는 하루 25, 한 주 70까지(주 3일이면 가득).
-// 영역 레벨: 다음 레벨까지 10 × (지금 레벨 + 1). 누적 = 5L² + 5L − 10.
-// 캐릭터 레벨 = (영역 레벨 합 + 가장 낮은 영역 × 2) ÷ (영역 수 + 2). 고르게 클수록 빨리 오름.
-// 한 번 닿은 레벨은 내려가지 않음(서버 rpg_players.peaks). 벌칙·끊김 표시 없음.
-const AREAS = ['일','관계','재정','건강','지성','영성'];
-const WEEKLY = {'재정':1,'관계':1};
-const READY = {'지성':'지성 기록이 생기면 시작돼요'}; // 아직 수집 통로가 없는 영역
-const BADGE_DAYS = [10,30,100,200,365,500,1000,2000,3650];
-const SEASON0 = '2026-11-09'; // 첫 시즌 시작(월), 13주씩
-
 // ===== 날짜 =====
 const D = s => { const [y,m,d] = s.split('-').map(Number); return Date.UTC(y,m-1,d); };
 const S = t => new Date(t).toISOString().slice(0,10);
 const add = (s,n) => S(D(s)+n*864e5);
-const monday = s => { const w = (new Date(D(s)).getUTCDay()+6)%7; return add(s,-w); };
 const md = s => (+s.slice(5,7))+'/'+(+s.slice(8,10));
 
 // ===== 서버 =====
@@ -226,7 +183,7 @@ const ls = { get(k,d){ try { const v = localStorage.getItem(k); return v ? JSON.
 
 // 첫 화면에서는 급히 적기 입력 줄 바로 위에 띄운다(2026-12-23 룡: 입력 줄을 덮지 않게). 칸 안이라 잠금 위에서도 「되돌리기」가 눌린다
 function toast(m){ const t = document.getElementById('toast'), q = document.getElementById('qbub'), r = q && q.getBoundingClientRect();
-  t.style.bottom = r && r.height && !document.querySelector('.sheet,.ov,.doc') ? Math.max(window.innerHeight - r.top + 6, document.body.classList.contains('kb') ? 0 : 110) + 'px' : '';
+  t.style.bottom = r && r.height && !document.querySelector('.sheet,.doc') ? Math.max(window.innerHeight - r.top + 6, document.body.classList.contains('kb') ? 0 : 110) + 'px' : '';
   t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2400); }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 // 오류 글(2026-11-17): 무엇을 하면 되는지까지 말한다. 서버 영어 오류는 그대로 보여 주지 않는다
@@ -240,175 +197,22 @@ function errMsg(e){
   return '잘 안 됐어요.' + AGAIN;
 }
 
-// ===== 계산 =====
-const cum = L => 5*L*L + 5*L - 10;
-function levelOf(xp){ let L = 1; while (cum(L+1) <= xp) L++; const need = 10*(L+1), into = xp - cum(L); return {L, into, need, f: L + into/need}; }
-
-// 연 기록만 계산·화면에 넣는다(2026-11-17): 영역 → 확장팩. 지성은 확장팩이 없어 기록이 있을 때만
-const PACK_OF = {'일':'업무','관계':'관계','재정':'재정','건강':'건강','영성':'영성'};
-const opened = a => !PACK_OF[a] || has(PACK_OF[a]);
-function compute(data){
-  const today = data.today, byArea = {};
-  AREAS.forEach(a => byArea[a] = {}); // 날짜 → {항목: 개수}
-  for (const [d,a,i,n] of data.rows) { if (!byArea[a]) continue; (byArea[a][d] = byArea[a][d] || {})[i] = n; }
-  const wk0 = monday(today), m28 = add(today,-27), p28 = add(today,-55);
-  const res = {today, areas:{}};
-  for (const a of AREAS) {
-    const days = Object.keys(byArea[a]).sort();
-    const r = {a, days, open: opened(a), ready: opened(a) && (!READY[a] || days.length > 0)};
-    let xp = 0, todayXp = 0;
-    if (WEEKLY[a]) {
-      const wk = {}; days.forEach(d => { const k = monday(d); wk[k] = (wk[k]||0) + 1; });
-      for (const k in wk) xp += Math.min(70, 25*wk[k]);
-      if (byArea[a][today]) { const n = wk[wk0]||0; todayXp = Math.min(70,25*n) - Math.min(70,25*(n-1)); }
-    } else { xp = 10*days.length; if (byArea[a][today]) todayXp = 10; }
-    r.xp = xp; r.todayXp = todayXp; r.lv = levelOf(xp);
-    r.week = days.filter(d => d >= wk0).length;
-    r.d28 = days.filter(d => d >= m28).length;
-    r.p28 = days.filter(d => d >= p28 && d < m28).length;
-    r.shape = WEEKLY[a] ? Math.min(1, r.d28/12) : r.d28/28;
-    r.todayItems = byArea[a][today] || null;
-    r.total = days.length;
-    r.next = BADGE_DAYS.find(b => b > r.total) || null;
-    r.prevB = [...BADGE_DAYS].reverse().find(b => b <= r.total) || 0;
-    res.areas[a] = r;
-  }
-  const act = AREAS.filter(a => res.areas[a].ready);
-  const fs = act.map(a => res.areas[a].lv.f), mn = fs.length ? Math.min(...fs) : 0;   // 연 기록이 아직 없으면 0
-  res.char = fs.length ? (fs.reduce((x,y) => x+y, 0) + 2*mn) / (act.length + 2) : 1;
-  res.minArea = act.length > 1 ? act.reduce((m,a) => res.areas[a].lv.f < res.areas[m].lv.f ? a : m, act[0]) : null;
-  res.todayXp = act.reduce((s,a) => s + res.areas[a].todayXp, 0);
-  res.totalXp = act.reduce((s,a) => s + res.areas[a].xp, 0);
-  // 고른 주: 그 주(월~일)에 시작된 영역이 모두 한 번 이상
-  const season = Math.floor((D(today) - D(SEASON0)) / (91*864e5));
-  const sStart = add(SEASON0, season*91);
-  res.season = season + 1; res.seasonStart = sStart; res.seasonEnd = add(sStart, 90);
-  let bal = 0, balNow = false;
-  for (let w = sStart; w <= today; w = add(w,7)) {
-    const ok = act.length && act.every(a => res.areas[a].days.some(d => d >= w && d < add(w,7)));
-    if (ok) { bal++; if (w === wk0) balNow = true; }
-  }
-  res.balWeeks = bal; res.balNow = balNow;
-  res.weekIdx = Math.floor((D(today) - D(sStart)) / (7*864e5)) + 1;
-  return res;
-}
-
-// 한 번 닿은 값은 안 내려감
-function applyPeaks(res, peaks){
-  peaks = peaks || {};
-  res.charShown = Math.max(res.char, +peaks.char || 0);
-  for (const a of AREAS) { const r = res.areas[a]; r.lvShown = Math.max(r.lv.L, +peaks[a] || 0); }
-  const out = {char: +res.char.toFixed(3)};
-  AREAS.forEach(a => out[a] = res.areas[a].lv.L);
-  return out;
-}
-
-// ===== 화면 =====
-const ITEM = {'할 일 끝냄':'할 일 끝냄','기상':'기상','취침':'취침','운동':'운동','식단':'식단','오운완':'오운완','묵상':'묵상','SOC':'SOC','감사':'감사','칭찬':'칭찬','순종':'순종','깨달음':'깨달음','일기':'일기','가정 장부':'가정 장부','기업 장부':'기업 장부','통화':'통화','메모':'메모','카톡 1:1':'카톡 1:1'};
-function itemsText(it){ return Object.entries(it).map(([k,n]) => (ITEM[k]||k) + (n > 1 ? ' '+n : '')).join(' · '); }
-
-function radar(res){
-  const act = AREAS.filter(a => res.areas[a].open), cx = 110, cy = 105, R = 78;
-  const pt = (i, r) => { const t = -Math.PI/2 + i*2*Math.PI/act.length; return [cx + r*Math.cos(t), cy + r*Math.sin(t)]; };
-  const ring = k => act.map((_,i) => pt(i, R*k).join(',')).join(' ');
-  const shape = act.map((a,i) => pt(i, R*Math.max(.04, res.areas[a].ready ? res.areas[a].shape : 0)).join(',')).join(' ');
-  const labels = act.map((a,i) => { const [x,y] = pt(i, R+16); return `<text x="${x}" y="${y+4}" text-anchor="middle" font-size="12" fill="${res.areas[a].ready?'#6b6a64':'#b9b7af'}">${a}</text>`; }).join('');
-  return `<svg viewBox="0 0 220 210" width="100%" style="max-width:280px;display:block;margin:0 auto">
-    ${[.33,.66,1].map(k => `<polygon points="${ring(k)}" fill="none" stroke="#e4e2db"/>`).join('')}
-    <polygon points="${shape}" fill="rgba(59,91,140,.18)" stroke="#3b5b8c" stroke-width="2"/>${labels}</svg>`;
-}
-
-let RES = null, DAYS = null;
-function render(res, data){
-  RES = res;
-  const cl = Math.floor(res.charShown), cp = res.charShown - cl;
-  const last = ls.get('rpg_last', null);
-  let banner = '';
-  if (last && last.date < add(res.today,-1) && res.totalXp > last.xp)
-    banner = `<div class="banner">${md(last.date)} 뒤로 쌓인 것: +${res.totalXp - last.xp} EXP</div>`;
-  const stats = AREAS.map(a => { const r = res.areas[a];
-    if (!r.open) return '';   // 안 연 기록은 안 보임(2026-11-17)
-    if (!r.ready) return `<div class="stat off"><span>${a}</span><div class="bar"><i style="width:0"></i></div><span class="n">준비 중</span></div>`;
-    return `<div class="stat"><span>${a}</span><div class="bar"><i style="width:${Math.round(r.lv.into/r.lv.need*100)}%"></i></div><span class="n">Lv ${r.lvShown}</span></div>`; }).join('');
-  const todayList = AREAS.map(a => { const r = res.areas[a];
-    if (!r.open) return '';
-    if (!r.ready) return `<li class="not">· ${a} — ${READY[a]}</li>`;
-    if (!r.todayItems) return `<li class="not">· ${a} <span style="margin-left:auto" class="small">이번 주 ${r.week}일</span></li>`;
-    return `<li><span>✓ ${a} · ${esc(itemsText(r.todayItems))}</span><span class="xp">${r.todayXp ? '+'+r.todayXp : '가득'}</span></li>`; }).join('');
-  const cmp = AREAS.filter(a => res.areas[a].ready).map(a => { const r = res.areas[a], d = r.d28 - r.p28;
-    return `<span class="pill">${a} ${r.d28}일${d ? (d > 0 ? ' ▲'+d : ' ▽'+(-d)) : ''}</span>`; }).join('');
-  const badges = AREAS.filter(a => res.areas[a].ready).map(a => { const r = res.areas[a];
-    const pct = r.next ? Math.round((r.total - r.prevB)/(r.next - r.prevB)*100) : 100;
-    return `<div class="stat"><span>${a}</span><div class="bar"><i style="width:${pct}%;background:#c9a227"></i></div><span class="n">${r.total}${r.next ? '/'+r.next : ''}일</span></div>`; }).join('');
-  const myName = (data.name||'').replace(/#\d+$/,'');   // 안에서 붙은 번호(닉네임#2)는 내 화면에서는 떼고 보인다(2026-11-18)
-  document.getElementById('app').innerHTML = `
-    ${banner}
-    <div class="card">
-      <div class="row"><div class="avatar">${esc((myName||'나').slice(0,1))}</div>
-        <div style="flex:1"><div class="row"><span class="lv">Lv ${cl}</span><span class="mute small">${esc(myName)}</span></div>
-        <div class="row" style="margin-top:6px"><div class="bar"><i style="width:${Math.round(cp*100)}%"></i></div><span class="small mute">${Math.round(cp*100)}%</span></div></div></div>
-      <div class="small mute" style="margin-top:10px">고르게 기를수록 빨리 올라요${res.minArea ? ` · 지금 가장 작은 칸: <b>${res.minArea}</b>` : ''}</div>
-    </div>
-    <div class="card today"><h2>오늘 나아간 것 <span class="small" style="float:right">+${res.todayXp} EXP</span></h2><ul>${todayList}</ul></div>
-    <div class="card"><h2>능력치</h2>${stats}</div>
-    <div class="card"><h2>최근 4주 모양</h2>${AREAS.filter(a => res.areas[a].open).length >= 3 ? radar(res) : ''}<div style="margin-top:8px">${cmp}</div>
-      <div class="small mute" style="margin-top:6px">▲▽ = 그 전 4주와 비교한 기록한 날</div></div>
-    <div class="card"><h2>시즌 ${res.season} · ${res.weekIdx}/13주 <span class="small" style="float:right">${md(res.seasonStart)}~${md(res.seasonEnd)}</span></h2>
-      <div class="small">고른 주(모든 칸 한 번 이상): <b>${res.balWeeks}주</b>${res.balNow ? ' · 이번 주 ✓' : ''} <span class="mute">· 배지 1·4·8·12주</span></div></div>
-    <div class="card"><h2>누적 배지 (기록한 날)</h2>${badges}</div>
-    <div class="foot">첫 화면에서 적은 것도 각 기록 앱에 똑같이 쌓여요<br>
-      <span onclick="openSettings()" style="text-decoration:underline">⚙ 설정</span> · <span onclick="logout()" style="text-decoration:underline">로그아웃</span>${window.Native ? ' · 버전 '+Native.version() : ''}</div>`;
-  // levelUps(res, cl);   // 2026-12-15 룡 「RPG 요소 의미 없다, 레벨 빼자」: 레벨 업 창·영역 Lv 알림을 띄우지 않는다
-  ls.set('rpg_last', {date: res.today, xp: res.totalXp});
-  const wOk = p => !(ME && ME.need_consent && !ME.owner) && has(p);   // 동의 전이면 위젯 버튼도 모두 숨김(2026-11-18)
-  if (window.Native && Native.setSummary) Native.setSummary(JSON.stringify({
-    lv: cl, pct: Math.round(cp*100), today: res.today,
-    on: AREAS.map(a => res.areas[a].ready ? (res.areas[a].todayItems ? 1 : 0) : -1), names: AREAS, xp: res.todayXp,
-    packs: {home: wOk('건강'), wallet: wOk('재정'), father: wOk('영성'), work: wOk('업무')} }));   // 위젯: 안 연 기록 버튼은 숨김
-}
-
-function levelUps(res, cl){
-  const seen = ls.get('rpg_seen', null), now = {char: cl};
-  AREAS.forEach(a => now[a] = res.areas[a].lvShown);
-  ls.set('rpg_seen', now);
-  if (!seen) return;
-  if (cl > (seen.char||0)) {
-    const o = document.createElement('div'); o.className = 'ov';
-    o.innerHTML = `<div class="card"><div class="mute">레벨 업</div><div class="big">Lv ${cl}</div><div class="small mute">여러 칸을 고르게 기른 만큼 올랐어요</div><button style="margin-top:14px">좋아요</button></div>`;
-    o.onclick = () => o.remove(); document.body.appendChild(o); return;
-  }
-  const up = AREAS.filter(a => res.areas[a].lvShown > (seen[a]||0));
-  if (up.length) toast(up.map(a => a+' Lv '+res.areas[a].lvShown).join(' · ') + ' 올랐어요');
-}
-
+let READY = false;   // 첫 화면을 한 번이라도 불러왔나
+// 불러오기가 겹칠 때(돌아오자마자 완료를 누름 등) 늦게 온 옛 답은 버린다: 방금 완료한 할 일이 되살아나거나, 로그아웃한 뒤 앞사람 첫 화면이 다시 뜨던 것(2026-12-27 점검)
+let LOADN = 0, LOADED = 0;   // 부른 차례 · 화면에 넣은 마지막 차례
 async function load(){
   // 열쇠가 비어 있음: 앱(자바)은 「로그인 풀림」 답을 받는 순간 열쇠부터 비운다(MainActivity·Daily). 그래서 여기서도 접어 둔다(직접 로그아웃이면 이미 다 지워져 접을 것이 없다)
   if (!token()) { if (document.getElementById('sg_go')) return; return loginView(true); }   // 가입 중(처리방침 보고 돌아옴)이면 적던 것 그대로
-
+  const n = ++LOADN;
   try {
-    // 날짜 기록(rpg_days)은 2026-12-15부터 첫 화면에 쓰지 않는다(레벨·상태창을 뺌). 이것만 실패하면(시간 초과·끊김) 첫 화면은 그대로 띄운다(2026-12-24 점검). 로그인 풀림은 전처럼 로그인 화면으로
-    let daysOk = true;
-    const isAuth = e => e && e.body && (e.body.message === 'auth' || e.body === 'auth');
-    let [data, home, gd, me] = await Promise.all([rpc('rpg_days', {p_token: token()}).catch(e => { if (isAuth(e)) throw e; daysOk = false; return null; }), rpc('rpg_home', {p_token: token()}),
-      Promise.resolve(null),   // 성별(rpg_gender)은 더 묻지 않는다(2026-12-15)
-      rpc('rpg_me', {p_token: token()}).catch(() => null)]);
-    const before = RES ? RES.totalXp : null;
-    if (!data || !Array.isArray(data.rows)) daysOk = false;
-    if (daysOk) DAYS = data; else data = DAYS || {name: home.name, today: home.today, peaks: {}, rows: []};   // 못 받았으면 앞에 받은 것, 그것도 없으면 빈 것
-    if (me && !me.error) { ME = me; qFill(me.name); }   // 계산 전에: 연 기록만 계산에 넣는다
-    const res = compute(data), peaks = applyPeaks(res, data.peaks);
-    HOME = home; if (gd && !gd.failed) GENDER = gd.gender || null;
-    render(res, data);
-    town(res, home);
-    tab('town');   // 2026-12-15 룡 「RPG 요소 모두 빼기」: 📊 상태창 탭(영역 Lv·EXP)과 아래 탭 줄을 뺐다. 첫 화면 하나만
-    // 「✓ 기록됨」 튀어오르는 글은 뺐다(2026-12-15 룡 「RPG 요소 모두 빼기」)
-    // 2026-12-07 룡 「응」: 저장 실패를 말없이 넘기지 않는다. 앱을 켠 동안 한 번만, 앞 알림이 사라진 뒤에
-    const peakFail = () => { if (window._peakFailShown) return; window._peakFailShown = true; };   // 레벨을 화면에서 뺐으므로(2026-12-15) 저장 실패 알림도 띄우지 않는다
-    if (daysOk) rpc('rpg_save_peaks', {p_token: token(), p_peaks: peaks}).then(r => { if (r && r.error) peakFail(); }).catch(peakFail);   // 못 받은 날은 최고 기록을 서버에 쓰지 않는다
-    // 성별이 비었으면 앱을 켠 뒤 한 번만, 열린 창이 없을 때 묻는다(쓰던 창을 덮지 않게)
+    const [home, me] = await Promise.all([rpc('rpg_home', {p_token: token()}), rpc('rpg_me', {p_token: token()}).catch(() => null)]);
+    if (n < LOADED) return; LOADED = n;
+    if (me && !me.error) { ME = me; qFill(me.name); }
+    HOME = home; READY = true;
+    town(home);
+    showTown();
     // 기존 사용자: 동의 창을 먼저(쓸 기록 고르기 + 동의, 2026-11-16 법무사 「이미 쓰는 사람도 같은 동의」)
     if (ME && ME.need_consent && !ME.owner && !document.querySelector('.sheet')) { consentView(); return; }
-    // 캐릭터(성별) 묻기는 뺐다(2026-12-15 룡 「RPG 요소 모두 빼기」)
     // 성별을 더 받지 않는다는 것을 한 번 알린다(2026-12-15 법무팀: 처리방침 9절 「바뀌면 앱에서 먼저 알림」)
     if (ME && !ls.get('rpg_notice_gender', false) && !document.querySelector('.sheet')) { ls.set('rpg_notice_gender', true);
       sheet(`<h3>알려 드려요</h3><div>2026년 12월 15일부터 성별을 더 받지 않아요. 캐릭터가 없어져서 쓸 곳이 없어졌어요.</div>
@@ -419,19 +223,18 @@ async function load(){
     if (!ls.get('rpg_setup_seen', false) && !document.querySelector('.sheet')) setupView();
     else if (!document.querySelector('.sheet')) permDrop();
   } catch(e) {
+    if (n < LOADED) return;
     if (e && e.body && (e.body.message === 'auth' || e.body === 'auth')) { return loginView(true); }   // 로그인이 풀림(만료·비밀번호 바꿈): 못 올린 급히 적기·쓰던 일기는 같은 사람이 다시 들어올 때까지 둔다
-    if (!RES) document.getElementById('app').innerHTML = `<div class="card">불러오지 못했어요.<br>${esc(errMsg(e))}<br><br><button onclick="load()">다시</button></div>`;
+    if (!READY) document.getElementById('app').innerHTML = `<div class="card">불러오지 못했어요.<br>${esc(errMsg(e))}<br><br><button onclick="load()">다시</button></div>`;
     else toast('새로 못 불러왔어요. 아래로 당겨 다시 해 주세요');
   }
 }
 
 function loginView(keep){
   wipeMe(keep === true);   // 로그인 화면 = 아무도 안 들어온 상태: 앞사람 것은 남기지 않는다(2026-11-18). keep = 로그인이 저절로 풀린 때(아래 wipeMe)
-  document.getElementById('nav').style.display = 'none';
   document.getElementById('town').innerHTML = '';
   fitBubbles();   // 잠금 판 구멍도 없앤다
   document.getElementById('app').style.display = '';
-  document.body.classList.remove('tabs');
   const wait = waitNick();
   document.getElementById('app').innerHTML = `<div class="card"><h2 style="color:var(--ink);font-size:18px">마이 라이프</h2>
     ${wait ? `<div class="banner" id="waitb">⏳ <b>${esc(wait)}</b> 가입 승인 기다리는 중이에요. 승인되면 알려 드릴게요.</div>` : ''}
@@ -516,37 +319,23 @@ function wipeMe(keep){
   if (keep) { const u = ls.get('rpg_user', ''), quick = ls.get('rpg_quick', []), q = ls.get('rpg_quick_q', []), draft = ls.get('rpg_diary_draft', null), draftOld = ls.get('rpg_diary_draft_old', null), wip = ls.get(WIP, null), ai = ls.get('rpg_ai', '');
     if (u && (ai || quick.length || q.length || draft || draftOld || (wip && Object.keys(wip).length))) ls.set(KEEP, {u, quick, q, draft, draftOld, wip, ai}); }
   READ.clear();   // 읽은 약관 기억도 사람마다 새로(2026-11-20 프로그래머)
-  setToken('');
-  ME = null; HOME = null; RES = null; DAYS = null; GENDER = null; ASKED = false; PENDING = null; CHANGED = false; LOOSE_OPEN = false; CUR = 'town';
-  SP = null; BREAD = null; BOPEN = null; BROUNDS = 0; BSTART = null; BDONE = []; BAPP = new Set(); BAPPTODAY = 0; clearInterval(PTIMER);
+  setToken(''); LOADED = ++LOADN;   // 부르던 것의 답은 받지 않는다
+  ME = null; HOME = null; READY = false; PENDING = null; CHANGED = false; LOOSE_OPEN = false;
+  SP = null; BREAD = null; BOPEN = null; BROUNDS = 0; BSTART = null; BDONE = []; BAPP = new Set(); BAPPTODAY = 0;
   for (const k of ['rpg_last','rpg_seen','rpg_tab','rpg_bopen','rpg_pray_start','rpg_fw_kind','rpg_quick','rpg_quick_q','rpg_quick_old','rpg_quick_mig','rpg_diary_draft','rpg_diary_draft_old',WIP,'rpg_ai']) { try { localStorage.removeItem(k); } catch(e) {} }
-  document.querySelectorAll('.sheet,.ov,.doc').forEach(x => x.remove());
+  document.querySelectorAll('.sheet,.doc').forEach(x => x.remove());
   try { window.Native && Native.wipe && Native.wipe(); } catch(e) {}
 }
 window.appBack = () => {
   if (document.getElementById('docView')) { closeDoc(); return true; }   // 약관 전문이 열려 있으면 그것만 닫음
   if (document.getElementById('consentSheet')) return false;   // 동의 창은 뒤로 가기로 안 닫힘(앱만 나감). 동의하거나 로그아웃해야 닫힘
   if (document.querySelector('.sheet')) { closeSheet(); return true; }
-  const o = document.querySelector('.ov'); if (o) { o.remove(); return true; }
-  if (CUR !== 'town' && document.getElementById('nav').style.display !== 'none') { tab('town'); return true; }
   return false;
 };
 
 // ===== 마을: 아이콘으로 바로 기록 (2단계, 2026-11-12 룡) =====
 // 기록은 기존 앱과 같은 표에 쌓인다: 집 = 건강 기록, 지갑 = 재정 기록, 퀘스트 = 업무 기록, 아빠 집 = 영성 기록 앱을 연다.
-let HOME = null, CUR = ls.get('rpg_tab', 'town');
-// 캐릭터 성별(rpg_players.gender, 2026-11-16 룡): 처음 열 때 한 번 묻고 DB에 남긴다. 상태창 맨 아래 「캐릭터 바꾸기」로 다시 고른다
-let GENDER = null, ASKED = false;
-const meEmoji = () => GENDER === '여' ? '🧍‍♀️' : GENDER === '남' ? '🧍‍♂️' : '🧍';
-window.askGender = () => sheet(`<h3>내 캐릭터</h3><div class="mute small" style="margin-bottom:12px">마을에 서 있을 캐릭터를 골라 주세요</div>
-  <div class="row" style="gap:10px"><button style="flex:1;font-size:18px;padding:16px 0" onclick="setGender('남')">🧍‍♂️ 남자</button>
-  <button style="flex:1;font-size:18px;padding:16px 0" onclick="setGender('여')">🧍‍♀️ 여자</button></div>`);
-window.setGender = async g => {
-  try { const r = await rpc('rpg_gender', {p_token: token(), p_set: g}); if (r && r.error) return toast(r.error); GENDER = r.gender; }
-  catch(e) { return toast(errMsg(e)); }
-  document.querySelectorAll('.sheet').forEach(s => s.remove());
-  const me = document.querySelector('.meic'); if (me) me.textContent = meEmoji();
-};
+let HOME = null;
 // ===== 가입 신청·동의·확장팩 (2026-11-16 룡, 법무사 3차 · 동의 문구 = 시안\가입 동의 문구 초안.md 1판) =====
 // 확장팩 = 기록마다 룡이 열어 줌. 열린 것만 마을에 건물. 동의는 연 기록 것만. DB: rpg_join_request·rpg_me·rpg_pack_*·rpg_consent_set·rpg_leave
 let ME = null;
@@ -925,16 +714,13 @@ window.packDecide = async (m, k, ok) => {
     toast(ok ? '열었어요' : '거절했어요'); CHANGED = true; openJoins(); } catch(e) { toast(errMsg(e)); }
 };
 
-function tab(t){
-  CUR = t; ls.set('rpg_tab', t);
-  document.getElementById('town').style.display = t === 'town' ? '' : 'none';
-  document.getElementById('app').style.display = t === 'app' ? '' : 'none';
-  document.getElementById('t-town').className = t === 'town' ? 'on' : '';
-  document.getElementById('t-app').className = t === 'app' ? 'on' : '';
+// #app = 로그인·불러오기 화면, #town = 첫 화면
+function showTown(){
+  document.getElementById('town').style.display = '';
+  document.getElementById('app').style.display = 'none';
   scrollTo(0, 0);
-  if (t === 'town') requestAnimationFrame(fitBubbles);   // 숨어 있던 동안 못 잰 잠금 판 구멍을 다시
+  requestAnimationFrame(fitBubbles);   // 숨어 있던 동안 못 잰 잠금 판 구멍을 다시
 }
-function reward(txt){ const r = document.createElement('div'); r.className = 'reward'; r.textContent = txt; document.body.appendChild(r); setTimeout(() => r.remove(), 1500); }
 const won = n => Number(n).toLocaleString('ko-KR') + '원';
 const FACE = {1:'😫', 2:'😐', 3:'😄'};
 
@@ -983,10 +769,10 @@ window.meetSave = (key, begin) => {
   const title = document.querySelector('.sheet').dataset.t || '미팅';
   Native.planMeet(key, title, String(st), String(en));
   loadPlans(); closeSheet(); toast('🎙 ' + hm(st) + '에 녹음 시작을 알려 드릴게요 · ' + MLEN + '분');
-  if (RES && HOME) town(RES, HOME);
+  if (HOME) town(HOME);
 };
-window.meetOff = key => { Native.unplanMeet(key); loadPlans(); closeSheet(); toast('녹음 알림을 껐어요'); if (RES && HOME) town(RES, HOME); };
-window.openToday = () => { if (has('업무') && gate('업무', openToday)) return; const s = sheet(todayCard(HOME, RES) + TAIL); s.id = 'todaySheet'; fillEvCounts(); };
+window.meetOff = key => { Native.unplanMeet(key); loadPlans(); closeSheet(); toast('녹음 알림을 껐어요'); if (HOME) town(HOME); };
+window.openToday = () => { if (has('업무') && gate('업무', openToday)) return; const s = sheet(todayCard(HOME) + TAIL); s.id = 'todaySheet'; fillEvCounts(); };
 // 👥 이웃 = 관계 기록 그 자체(2026-11-16, 원본 한 벌 relkit): 통화 기록·사람·메모. 앱이 아니면(브라우저) 안내만
 window.openRel = () => { if (gate('관계', openRel)) return; const N = window.Native || {}; if (N.openRel) N.openRel(); else toast('관계 기록은 앱에서 열려요'); };
 // 말풍선이 화면 밖으로 나가면 안으로 당긴다(오른쪽 끝 금고 등). 꼬리는 건물 쪽에 그대로 둔다
@@ -1004,7 +790,7 @@ let KB_H = 0;
 // 급히 적기를 적는 중(자판이 떠 있음)이면 첫 화면을 다시 그리지 않고 기다린다: 서버 답이 와도 적던 글자가 끊기지 않게(2026-12-26). 자판이 내려가거나 다른 곳을 누르면 그린다
 let TOWN_LATE = false;
 const qTyping = () => document.body.classList.contains('kb') && !!document.activeElement && document.activeElement.id === 'qIn';
-const townLate = () => setTimeout(() => { if (TOWN_LATE && RES && HOME) town(RES, HOME); }, 400);
+const townLate = () => setTimeout(() => { if (TOWN_LATE && HOME) town(HOME); }, 400);
 document.addEventListener('focusout', e => { if (e.target.id === 'qIn') townLate(); });
 const kbChk = () => { const h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
   if (h > KB_H) KB_H = h; const on = KB_H - h > 150;
@@ -1030,9 +816,6 @@ function fitBubbles(){
   const hole = (id, fn) => { if (!N[fn]) return; try { const q = shown && document.getElementById(id), r = q && q.getBoundingClientRect();
     if (r && r.bottom > 0 && r.top < lim) N[fn](r.left, Math.max(r.top, 0), r.right, Math.min(r.bottom, lim), window.innerWidth); else N[fn](0, 0, 0, 0, 0); } catch (e) {} };
   hole('qkBox', 'lockHole');
-  { const g = shown && document.querySelector('#qkBox .qgo'), bx = shown && document.getElementById('qkBox');   // → 칸은 구멍에서 뺀다(잠금을 안 풀고 할 일로 옮기지 않게)
-    if (g && bx && N.lockHole) { const r = bx.getBoundingClientRect(), gl = g.getBoundingClientRect().left;
-      if (r.bottom > 0 && r.top < lim) try { N.lockHole(r.left, Math.max(r.top, 0), Math.min(r.right, gl), Math.min(r.bottom, lim), window.innerWidth); } catch (e) {} } }   // 2026-12-15 룡 「삭제가 안 되네」: 입력 줄만 뚫으면 ○가 잠금 판에 막힘 → 급히 적기 칸 전체
   if (N.spiritAdd && N.lockHole2) { try { const q = shown && document.getElementById('fbub'), r = q && q.getBoundingClientRect();   // 아빠 집 ＋는 버튼 줄 안이라 자르지 않는다
     if (r) N.lockHole2(r.left, r.top, r.right, r.bottom, window.innerWidth); else N.lockHole2(0, 0, 0, 0, 0); } catch (e) {} }   // 아빠 집 ＋: 말로 적는 창이 있는 새 앱만
 }
@@ -1110,24 +893,6 @@ window.qTap = (id, el) => {
 };
 // 잠금 위에서는 시간·할 일로를 막는다(잠금을 안 풀고 업무 기록에 넣지 않게. 삭제·체크는 됨)
 const qLocked = () => { if (typeof LOCKED !== 'undefined' && LOCKED) { toast('잠금을 풀고 눌러 주세요'); return true; } return false; };
-window.qToTask = id => {
-  if (qLocked()) return;
-  const x = quickList().find(q => q.id === id); if (!x) return;
-  const s = sheet(`<h3>할 일로 옮길까요?</h3><div>${esc(x.t)}</div><div class="small mute" style="margin-top:6px">업무 기록에 날짜 없는 할 일로 들어가요(날짜는 하루 마무리에서). 급히 적기에서는 지워요.</div>
-    <div style="display:flex;gap:8px;margin-top:14px"><button class="ghost" id="no">아니요</button><button id="yes">옮기기</button></div>`);
-  s.querySelector('#no').onclick = closeSheet;
-  const y = s.querySelector('#yes');
-  y.onclick = async () => {
-    y.disabled = true;   // 두 번 눌러 두 개 생기지 않게
-    if (!y.dataset.doubt) await qPull(true);   // 하루 마무리가 이미 옮겼으면 또 만들지 않는다(점검 🟡). 답이 끊긴 뒤에는 서버가 알아본다
-    if (!y.dataset.doubt && !quickList().some(q => q.id === id)) { closeSheet(); toast('하루 마무리에서 이미 정리했어요'); return; }   // 답이 끊긴 뒤 다시 누른 것이면 서버에 다시 보낸다(서버가 같은 줄인지 알아본다)
-    try { const r = await rpcOpt('rpg_task_add', {p_token: token(), p_title: x.t, p_no_due: true}, {p_quick: id})   /* 2026-12-19 룡 「적어뒀다가 그냥 할일로 넣어야 하는 경우… 날짜 없이」 */;
-      if (r && r.error) { toast(r.error); y.disabled = false; return; }
-      qPush(x, '할 일로 옮김', r && r.id); ls.set(QK, quickList().filter(q => q.id !== id));   // 들어간 뒤 바로 지운다(다시 불러오기가 실패해도 두 번 안 옮기게)
-      CHANGED = true; closeSheet(); toast('할 일로 옮겼어요 · 날짜 없음');
-    } catch (e) { toast('저장하지 못했어요. ' + errMsg(e)); y.disabled = false; y.dataset.doubt = 1; }   // 답만 끊긴 것일 수 있다: 다시 누르면 서버가 같은 줄인지 알아본다
-  };
-};
 // 🕒: 날짜·시간을 골라 그 시간의 할 일로 넣는다(2026-12-20 룡 「급히적고 시간아이콘 누르면 시간추가가능하도록」). 그날 오늘 할 일에 🔔 시간으로 뜬다
 window.qToTime = id => {
   if (qLocked()) return;
@@ -1269,7 +1034,7 @@ window.evMemoSave = async n => {
 
 // ── 오늘 할 일(룡 답 5번 ①): 오늘 것(하루 → 알림 시각) 먼저, 지난 할 일은 맨 아래 「지난 할 일 n」으로 접는다. 고르는 기준은 「오늘」 창과 같다 ──
 let LATE_OPEN = false;
-window.lateToggle = () => { LATE_OPEN = !LATE_OPEN; town(RES, HOME);
+window.lateToggle = () => { LATE_OPEN = !LATE_OPEN; town(HOME);
   const l = LATE_OPEN && document.querySelector('.tdl .late'); if (l) l.parentNode.scrollTop = l.offsetTop - l.parentNode.offsetTop; };   // 펼친 줄이 바로 보이게
 function todayPeek(h){
   if (!has('업무')) return '';
@@ -1299,7 +1064,7 @@ const AI = [['gpt', 'GPT', '대화'], ['code', '코드', '작업'], ['pickle', '
 // AI 줄은 기본이 꺼짐, ⚙ 설정에서 켜면 나온다(2026-12-25 룡 「아내는 ai를 안써서 … 기본설정은 꺼져있고 키면 나오는걸로 내껀 켜둬」). 주인은 따로 끄지 않는 한 켜짐
 const AION = 'rpg_ai';
 const aiOn = () => !!ME && (ls.get(AION, '') || (ME.owner ? 'on' : 'off')) === 'on';
-window.aiSet = v => { ls.set(AION, v ? 'on' : 'off'); town(RES, HOME); openSettings(); };
+window.aiSet = v => { ls.set(AION, v ? 'on' : 'off'); town(HOME); openSettings(); };
 function aiRow(){
   const N = window.Native || {};
   if (!N.aiOpen || !ME) return '';
@@ -1317,11 +1082,10 @@ function duetDraw(){
   s.textContent = c === -1 ? '숫자 켜기' : c < -1 ? '확인 중' : '';   // 확인 중 = 켜져 있는데 폰이 아직 안 붙임(붙으면 저절로 바뀐다)
   s.onclick = c === -1 ? e => { e.stopPropagation(); Native.permOpen('finNotice'); } : null;
 }
-function town(res, h){
+function town(h){
   if (qTyping() && !PENDING) { TOWN_LATE = true; return; }
   TOWN_LATE = false;
   loadPlans();
-  const cl = Math.floor(res.charShown), cp = res.charShown - cl;
   const hh = h.health;
   const homeSt = !hh ? '연결 안 됨'
     : hh.need === 'bed_yesterday' ? '어젯밤 잔 시각'
@@ -1369,7 +1133,7 @@ function town(res, h){
   qFlush();   // 못 올린 급히 적기가 있으면 올린다
   qPull();    // 서버에서 닫힌 급히 적기는 폰에서도 지운다
   const ts = document.getElementById('todaySheet');
-  if (ts) { ts.querySelector('.in').innerHTML = todayCard(h, res) + TAIL; fillEvCounts(); }
+  if (ts) { ts.querySelector('.in').innerHTML = todayCard(h) + TAIL; fillEvCounts(); }
   if (PENDING) { const p = PENDING; PENDING = null; openFrom(p); }
 }
 // 위젯 버튼(🏠 👛 ⛪)·알림으로 열렸을 때: 불러온 뒤 그 창을 연다.
@@ -1382,7 +1146,7 @@ window.openFrom = k => {
   const f = FROM[k];
   if (!ME) { PENDING = k; return; }   // 내 정보를 아직 못 불러옴: 버리지 않고 다음에 불러올 때 연다
   if (!f || (ME.need_consent && !ME.owner) || !has(f[0])) return;
-  tab('town');
+  showTown();
   f[1]();
 };
 
@@ -1392,7 +1156,7 @@ let LOOSE_OPEN = false;
 const hm = ms => { const d = new Date(ms + 9*3600e3); return String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0'); };
 function tagOf(name){ for (const t of ['룡','월','영']) if ((name||'').includes(t)) return t; return null; }
 function others(title, tag){ if (!tag) return false; const c = title.indexOf(' - '); if (c <= 0 || c > 12) return false; const w = title.slice(0,c); return !w.includes(tag) && !w.includes('가족') && !w.includes('모두'); }
-function todayCard(h, res){
+function todayCard(h){
   const t0 = h.today, me = h.name, rows = [], asked = [], loose = [];
   let calNote = '';
   if (window.Native && Native.calendar) {
@@ -1430,7 +1194,7 @@ function todayCard(h, res){
   if (!rows.length) body += '<div class="small mute" style="padding:8px 0">오늘은 비어 있어요</div>';
   const askedHtml = asked.length ? `<div class="thead warn">요청받은 일 <span>${asked.length}</span></div>` + asked.map(r =>
     `<div class="trow"><span class="tm"></span><button class="ck" onclick="Native.openTodo ? Native.openTodo() : 0" aria-label="업무 기록에서"></button><div class="tx">${esc(r.title)}<div class="small ${r.late?'red':'mute'}">${esc(r.sub)}</div></div></div>`).join('') : '';
-  const looseHtml = loose.length ? `<div class="thead" onclick="LOOSE_OPEN=!LOOSE_OPEN;town(RES,HOME)">적어 둔 일 <span>${loose.length} ${LOOSE_OPEN?'▲':'▼'}</span></div>` +
+  const looseHtml = loose.length ? `<div class="thead" onclick="LOOSE_OPEN=!LOOSE_OPEN;town(HOME)">적어 둔 일 <span>${loose.length} ${LOOSE_OPEN?'▲':'▼'}</span></div>` +
     (LOOSE_OPEN ? loose.map(r => `<div class="trow"><span class="tm"></span><button class="ck" onclick="doneTask('${r.id}', true)" aria-label="완료"></button><div class="tx" onclick="tTap('${r.id}', this)">${esc(r.title)}</div></div>`).join('') : '') : '';
   const dw = '일월화수목금토'[new Date(D(t0)).getUTCDay()];
   // 업무 기록 위젯의 핵심 줄(2026-11-12 룡): ＋ 할 일 · 맡기기 · 요청받은 일 · 확인할 일
@@ -1518,7 +1282,7 @@ async function save(fn, args, okMsg, extra){
   try { const r = extra ? await rpcOpt(fn, Object.assign({p_token: token()}, args), extra) : await rpc(fn, Object.assign({p_token: token()}, args));
     if (r && r.error) { toast(r.error); return r; }
     if (r && r.need) return r;
-    closeSheet(); if (okMsg) toast(okMsg); await load(); return r;
+    CHANGED = false; closeSheet(); if (okMsg) toast(okMsg); await load(); return r;   // 창을 닫으며 또 받지 않게(바로 아래에서 받는다)
   } catch(e) { toast('저장하지 못했어요. ' + errMsg(e)); return null; }
 }
 
@@ -1601,17 +1365,6 @@ window.openWalletHere = () => {
     finally { busy = false; go.disabled = false; }
   };
   draw();
-};
-
-// 📜 퀘스트 = 업무 기록(내가 나에게 준 할 일 중 오늘까지인 것). 누르면 완료
-window.openQuest = () => {
-  const t = HOME.tasks;
-  const s = sheet(`<h3>📜 오늘의 퀘스트</h3>
-    ${t.length ? t.map(x => `<div class="task"><button class="ck" data-id="${x.id}" aria-label="완료"></button>
-      <div class="tt">${x.important ? '⭐ ' : ''}${esc(x.title)}<div class="small mute">${x.company ? esc(x.company)+' · ' : ''}${x.due ? md(x.due)+'까지' : ''}</div></div></div>`).join('')
-      : '<div class="mute">오늘까지인 내 할 일이 없어요</div>'}
-    <div class="small mute" style="margin-top:8px">새 할 일 적기·요청받은 일은 업무 기록 앱에서</div>`);
-  s.querySelectorAll('.ck').forEach(b => b.onclick = () => { b.style.background = 'var(--brand)'; save('rpg_task_done', {p_id: b.dataset.id}, '완료'); });
 };
 
 // ⛪ 아빠 집 = 영성 기록 앱을 연다(묵상·가정예배·일기는 그 앱에서. 대신 쓰지 않는다)
@@ -1728,38 +1481,6 @@ async function openBible(jump){
   if (jump === true && BOPEN) { const r = [...s.querySelectorAll('.bk')].find(x => x.dataset.b === BOPEN); if (r) setTimeout(() => r.scrollIntoView({block: 'start'}), 50); }
 }
 let CHANGED = false; // 통독 체크를 바꿨으면 창을 닫을 때 다시 불러온다(+EXP)
-
-// 🕊 기도 시작·끝(2026-11-12 룡). 시작 시각은 이 폰에 둔다(앱을 꺼도 이어서 셈)
-const prayStart = () => +(ls.get('rpg_pray_start', 0) || 0);
-const prayMin = () => spOf('기도').reduce((s, e) => s + (+((e.body||'').match(/· (\d+)분/)||[])[1] || 0), 0);
-const hhmm = ms => { const d = new Date(ms + 9*3600e3); return String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0'); };
-let PTIMER = null;
-async function openPrayer(){
-  clearInterval(PTIMER);
-  let week = null; try { week = (await rpc('rpg_prayer_week', {p_token: token()})).week; } catch(e) {}
-  const st = prayStart();
-  const today = spOf('기도').map(e => `<div class="task" style="display:block">${esc(e.body||'')}</div>`).join('') || '<span class="mute">아직 없어요</span>';
-  const s = sheet(`<h3>🕊 기도</h3>
-    <div id="clk" style="font-size:46px;font-weight:800;text-align:center;color:var(--brand);margin:8px 0">${st ? '' : '00:00'}</div>
-    <div class="small mute" style="text-align:center;margin-bottom:12px">${st ? hhmm(st)+'에 시작' : '오늘 '+prayMin()+'분'+(week !== null ? ' · 이번 주 '+week+'분' : '')}</div>
-    ${st ? `<button id="end">기도 끝</button><button class="ghost" id="cancel" style="margin-top:8px">취소(적지 않음)</button>` : `<button id="start">기도 시작</button>`}
-    <h2 style="margin-top:16px">오늘 기도</h2><div class="small">${today}</div>`);
-  if (st) {
-    const tick = () => { const sec = Math.floor((Date.now() - st)/1000); const el = s.querySelector('#clk');
-      if (!el) return clearInterval(PTIMER); el.textContent = String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0'); };
-    tick(); PTIMER = setInterval(tick, 1000);
-    s.querySelector('#end').onclick = async () => {
-      const end = Date.now(), min = Math.max(1, Math.round((end - st)/60000));
-      try { const r = await rpc('rpg_prayer_save', {p_token: token(), p_start: hhmm(st), p_end: hhmm(end), p_minutes: min});
-        if (r.error) { toast(r.error); return; }
-        ls.set('rpg_pray_start', 0); clearInterval(PTIMER); await spiritDay(); toast('기도 '+min+'분 적었어요'); closeSheet(); load();
-      } catch(e) { toast('저장하지 못했어요. ' + errMsg(e)); }
-    };
-    s.querySelector('#cancel').onclick = () => { ls.set('rpg_pray_start', 0); clearInterval(PTIMER); closeSheet(); toast('기도 시간을 지웠어요'); };
-  } else {
-    s.querySelector('#start').onclick = () => { ls.set('rpg_pray_start', Date.now()); openPrayer(); };
-  }
-}
 
 // 📖 묵상
 async function openMeditation(){
@@ -1974,9 +1695,9 @@ function openDiary(oldMode){
     finally { busy = false; go.disabled = false; }
   };
 }
-// 잠금 위(2026-12-20 룡 「급히 적기는 잠금 안 풀어도」): 자판 입력은 급히 적기 칸 안에서만. 칸 밖(→ 포함)으로 옮겨 간 포커스는 바로 푼다(Tab 키로 다른 단추에 닿지 않게)
+// 잠금 위(2026-12-20 룡 「급히 적기는 잠금 안 풀어도」): 자판 입력은 급히 적기 칸 안에서만. 칸 밖으로 옮겨 간 포커스는 바로 푼다(Tab 키로 다른 단추에 닿지 않게)
 let LOCKED = false;
-document.addEventListener('focusin', e => { const t = e.target; if (LOCKED && t && t.blur && (!t.closest('#qkBox') || t.closest('.qgo'))) t.blur(); });
+document.addEventListener('focusin', e => { const t = e.target; if (LOCKED && t && t.blur && !t.closest('#qkBox')) t.blur(); });
 // 잠금 위에서 버튼을 누르고 풀면 그 버튼이 열린다(2026-12-26 룡 「코드눌러서 해제하면 코드뜨도록」). 아래 버튼 두 줄과 ☰만: 할 일 체크처럼 바뀌는 것·일정 글은 전처럼 잠금만 푼다(실수로 완료되지 않게)
 // x·y = 웹 화면 폭을 1로 본 자리. 안 풀고 그만두면('nogo') 버리고, 누른 지 1분이 지나면 열지 않는다
 let LOCKGO = null, GONE = 0;
@@ -1991,7 +1712,7 @@ window.onNative = ev => {
   if (ev === 'nogo') { LOCKGO = null; return; }
   if (ev === 'gone') { PENDING = null; GONE = Date.now(); return; }   // 누르고 바로 나감: 불러온 뒤에 뒤에서 열리지 않게
   // 잠금화면 위에 뜰 때: 열려 있던 창을 다 닫고 마을로(잠금을 안 푼 사람에게 적던 글·보고서가 보이지 않게)
-  if (ev === 'lock') { LOCKED = true; document.querySelectorAll('.sheet,.ov,.doc').forEach(x => x.remove()); try { if (CUR !== 'town' && document.getElementById('nav').style.display !== 'none') tab('town'); } catch (e) {} requestAnimationFrame(fitBubbles); return; }
+  if (ev === 'lock') { LOCKED = true; document.querySelectorAll('.sheet,.doc').forEach(x => x.remove()); requestAnimationFrame(fitBubbles); return; }
   if (ev === 'duet') { duetDraw(); return; }
   if (ev === 'resume') { if (GONE && Date.now() - GONE > 600000) window._gateGo = null; GONE = 0;   // 설정에 갔다가 한참 뒤에 돌아오면 예전에 누른 건물을 열지 않는다(2026-12-26)
     duetDraw(); load(); const ss = document.getElementById('setupSheet'); if (ss) setupView(ss.dataset.pack, window._gateGo); return; }
