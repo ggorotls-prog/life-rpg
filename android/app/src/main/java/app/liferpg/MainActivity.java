@@ -479,9 +479,9 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> { if (!app.recordkit.rel.GoogleAuth.open(MainActivity.this, pick)) tellGoogle("{\"error\":\"구글 화면을 열지 못했어요. 다시 눌러 주세요.\"}"); });
         }
         // 로그아웃·탈퇴(2026-11-18): 앞사람 것을 이 폰에서 모두 지운다(Store.wipeUser). 쿠키·웹 저장소는 화면 줄(UI)에서
-        @JavascriptInterface public void wipe() { Store.wipePrefs(getApplicationContext(), false); runOnUiThread(() -> Store.wipeWeb(getApplicationContext())); }
+        @JavascriptInterface public void wipe() { Store.wipePrefs(getApplicationContext(), false); runOnUiThread(() -> Store.wipeWeb(getApplicationContext(), false)); }
         // 탈퇴했거나 다른 사람이 로그인했을 때: 아직 못 보낸 할 일까지 지운다
-        @JavascriptInterface public void wipeAll() { Store.wipePrefs(getApplicationContext(), true); closeOthers(); runOnUiThread(() -> Store.wipeWeb(getApplicationContext())); }
+        @JavascriptInterface public void wipeAll() { Store.wipePrefs(getApplicationContext(), true); closeOthers(); runOnUiThread(() -> Store.wipeWeb(getApplicationContext(), true)); }
         // 따로 열려 있는 기록 화면(건강·재정·업무 등)도 닫는다(2026-12-25): 남아 있으면 다음 사람에게 앞사람 화면이 그대로 나온다.
         // 「로그아웃」을 누른 때·탈퇴·다른 사람이 로그인한 때만. wipe()는 로그인 화면이 뜰 때마다 불리므로(저절로 풀린 때도) 거기서는 닫지 않는다(적던 글이 사라진다)
         @JavascriptInterface public void closeOthers() {
