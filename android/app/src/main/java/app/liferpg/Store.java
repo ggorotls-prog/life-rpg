@@ -62,7 +62,6 @@ final class Store {
             cm.flush();
             android.webkit.WebStorage.getInstance().deleteOrigin("https://ggorotls-prog.github.io");
         } catch (Exception ignored) {}
-        Widget.draw(ac);
         AiWidget.draw(ac);
         try { app.recordkit.work.Work.refresh(ac); } catch (Exception ignored) {}   // 업무 기록 위젯도 비운 상태로 다시 그림
     }
@@ -70,8 +69,4 @@ final class Store {
     // 맨 아래 AI 줄을 보이는 사람(룡)의 폰인가(2026-12-25). 아니면 듀엣 알림을 세지 않는다. 로그아웃하면 지운다
     boolean aiRow() { return p.getBoolean("aiRow", false); }
     void setAiRow(boolean v) { p.edit().putBoolean("aiRow", v).apply(); }
-
-    // {lv, pct, today, on:[1/0/-1 × 6], names:[...], xp, packs:{home,wallet,father,work}}
-    String summary() { return p.getString("summary", ""); }
-    void setSummary(String json) { p.edit().putString("summary", json == null ? "" : json).apply(); }
 }

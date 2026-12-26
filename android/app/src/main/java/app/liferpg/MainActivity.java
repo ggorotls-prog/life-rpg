@@ -470,7 +470,6 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String token() { return Store.get(MainActivity.this).token(); }
         @JavascriptInterface public void setToken(String t) {
             Store.get(MainActivity.this).setToken(t);
-            Widget.draw(getApplicationContext());
         }
         @JavascriptInterface public String version() { return BuildConfig.VERSION_NAME; }
         // 첫 화면이 지금 앞에 있나(잠금 위 포함). 누른 것이 늦게 처리될 때 화면이 묻는다(index.html 「늦은 누름」)
@@ -493,11 +492,6 @@ public class MainActivity extends Activity {
             } catch (Exception ignored) {}
         }
 
-        // 📱 켜야 할 것(2026-11-17): 알림이 켜져 있는지 · 이 앱 알림 설정 화면
-        @JavascriptInterface public boolean notifyOn() { return Updater.notificationsOn(MainActivity.this); }
-        @JavascriptInterface public void openNotify() {
-            open(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
-        }
         // 📱 켜야 할 것 한 벌(Perms): 그 기록들에 필요한 것 목록 · 한 번에 켜기 · 하나만 켜기
         @JavascriptInterface public String perms(String packs) { return Perms.json(MainActivity.this, packs); }
         @JavascriptInterface public void permsGo(String ids) { runOnUiThread(() -> MainActivity.this.permsGo(ids)); }
@@ -520,12 +514,6 @@ public class MainActivity extends Activity {
         // 🏠 집: 건강 기록 화면 그 자체를 이 앱 안에서 연다(HealthActivity). 돌아오면 onNative('resume')로 다시 불러와 +EXP
         @JavascriptInterface public void openHealth() { MainActivity.this.openHealth(); }
 
-        // 화면이 계산한 요약 → 위젯
-        @JavascriptInterface public void setSummary(String json) {
-            Store.get(MainActivity.this).setSummary(json);
-            Widget.draw(getApplicationContext());
-        }
-
         @JavascriptInterface public void rpc(String fn, String json, String cb) {
             new Thread(() -> {
                 int status;
@@ -543,13 +531,6 @@ public class MainActivity extends Activity {
             }).start();
         }
 
-        @JavascriptInterface public boolean battery() {
-            PowerManager pm = getSystemService(PowerManager.class);
-            return pm == null || pm.isIgnoringBatteryOptimizations(getPackageName());
-        }
-        @JavascriptInterface public void openBattery() {
-            open(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName())));
-        }
         // 오늘 일정: 폰 캘린더(구글 캘린더가 이미 들어와 있음). 공휴일·생일·취소는 뺀다. 권한 없으면 null
         @JavascriptInterface public String calendar(String day) {
             if (checkSelfPermission(android.Manifest.permission.READ_CALENDAR) != android.content.pm.PackageManager.PERMISSION_GRANTED) return null;
@@ -610,7 +591,7 @@ public class MainActivity extends Activity {
             try { return app.recordkit.fin.FinPending.count(getApplicationContext()); } catch (Throwable t) { return 0; }
         }
         @JavascriptInterface public boolean openWallet() {
-            open(Widget.walletIntent(MainActivity.this));
+            open(app.recordkit.fin.FinWidget.quickIntent(MainActivity.this, WalletQuickActivity.class, "지출"));
             return true;
         }
 
@@ -631,26 +612,6 @@ public class MainActivity extends Activity {
             }).start();
         }
 
-        // 묵상 이미지 공유: 사진(Pictures/라이프 RPG)에 저장하고 그 사진을 공유 창으로(카톡 등)
-        @JavascriptInterface public void shareImage(String dataUrl, String name) {
-            try {
-                byte[] png = android.util.Base64.decode(dataUrl.substring(dataUrl.indexOf(',') + 1), android.util.Base64.DEFAULT);
-                android.content.ContentValues v = new android.content.ContentValues();
-                v.put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, name);
-                v.put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/png");
-                v.put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, "Pictures/마이 라이프");
-                Uri uri = getContentResolver().insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
-                if (uri == null) throw new IllegalStateException();
-                try (java.io.OutputStream o = getContentResolver().openOutputStream(uri)) { o.write(png); }
-                Intent send = new Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, uri)
-                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                open(Intent.createChooser(send, "묵상 보내기"));
-            } catch (Exception e) {
-                js("toast('공유 창을 열지 못했어요')");
-            }
-        }
-
-        // 업무 기록의 ＋ 할 일 적기 창 / 맡기기 창(업무 기록 위젯과 같은 창)
         // 업무 기록의 ＋ 할 일 적기 창 / 맡기기 창 = 업무 기록 위젯과 같은 창. 2026-11-16부터 이 앱 안의 같은 창(원본 한 벌 workkit)
         // 잠금화면 앞 마을이면 잠금 위 적기 창(사진 없이 적기만, 2026-11-19 룡)
         @JavascriptInterface public void todoAdd() { open(lockMode ? WorkApp.lockQuick(MainActivity.this) : WorkApp.quick(MainActivity.this)); }
@@ -713,10 +674,6 @@ public class MainActivity extends Activity {
         @JavascriptInterface public int duetCount() { return AiApps.duet(getApplicationContext()); }
         @JavascriptInterface public void aiOpen(String key) {
             runOnUiThread(() -> { if (!lockMode && !AiApps.open(MainActivity.this, key)) js("toast('앱을 열지 못했어요')"); });
-        }
-
-        @JavascriptInterface public void testDaily() {
-            new Thread(() -> Daily.report(getApplicationContext())).start();
         }
     }
 

@@ -77,7 +77,7 @@ public class Daily extends BroadcastReceiver {
         try { nm.notify(2130, note); } catch (SecurityException ignored) {}
     }
 
-    // 오늘 기록이 있는 영역 → 항목 글. 로그인 안 했거나 인터넷이 안 되면 null. 위젯 불도 같이 고친다.
+    // 오늘 기록이 있는 영역 → 항목 글. 로그인 안 했거나 인터넷이 안 되면 null.
     static Map<String, String> fetchToday(Context ctx) {
         String t = Store.get(ctx).token();
         if (t.isEmpty()) return null;
@@ -95,7 +95,6 @@ public class Daily extends BroadcastReceiver {
                 String a = x.optString(1), item = x.optString(2);
                 m.put(a, m.containsKey(a) ? m.get(a) + " · " + item : item);
             }
-            Widget.markToday(ctx, day, m.keySet());
             return m;
         } catch (Exception e) {
             return null;
@@ -112,6 +111,7 @@ public class Daily extends BroadcastReceiver {
             String t = st.token();
             if (!t.isEmpty()) {
                 Net.Result r = Net.rpc("rpg_me", new JSONObject().put("p_token", t).toString());
+                if (Net.authFailed(r)) { st.setToken(""); return; }   // 다른 곳에서 로그아웃됨
                 if (r.status != 200) return;
                 JSONObject o = new JSONObject(r.body);
                 if (o.optBoolean("owner")) {
@@ -157,7 +157,7 @@ public class Daily extends BroadcastReceiver {
         try { nm.notify(id, note); } catch (SecurityException ignored) {}
     }
 
-    // ---- 15분마다: 위젯 새로 그리기 + 새 버전 알림 (2026-11-17 룡: 다른 기록 앱과 같게 1시간 → 15분) ----
+    // ---- 15분마다: 새 버전 알림 + 신청·승인 알림 (2026-11-17 룡: 다른 기록 앱과 같게 1시간 → 15분) ----
     public static class Job extends android.app.job.JobService {
         static final long EVERY = 15 * 60_000L;
         static void schedule(Context ctx) {
@@ -177,7 +177,6 @@ public class Daily extends BroadcastReceiver {
             LockFront.start(app);   // 잠금화면 앞 지켜보기가 폰에 꺼졌으면 다시 켠다(2026-12-25. 켜져 있으면 그대로)
             new Thread(() -> {
                 try {
-                    fetchToday(app);
                     Updater.notifyIfNew(app);
                     notices(app);
                 } finally { jobFinished(p, false); }
