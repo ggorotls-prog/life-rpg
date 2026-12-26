@@ -383,6 +383,7 @@ public class MainActivity extends Activity {
         super.onRequestPermissionsResult(code, perms, res);
         js("window.onNative && onNative('resume')");
         if (code == 77) {
+            if (perms.length == 0) { permQueue.clear(); return; }   // 묻는 창이 답 없이 닫힘(화면 꺼짐 등): 다음 설정 화면을 뒤에서 열지 않는다
             // 두 번 거절해 묻는 창이 더는 안 뜨는 허락이 있으면 앱 정보 → 권한을 한 번 연다(갔다 오면 다음 것으로)
             boolean blocked = false;
             for (int i = 0; i < perms.length && i < res.length; i++)
@@ -732,7 +733,11 @@ public class MainActivity extends Activity {
         // 첫 화면 위에 쌓지 않고 따로 연다(2026-12-25): 화면이 꺼질 때 첫 화면을 띄워도 열어 둔 창(캘린더·녹음 글 넣기 등)이 닫히지 않게
         if (!lockMode) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         runOnUiThread(() -> {
-            try { startActivity(i); } catch (Exception e) { try { startActivity(new Intent(Settings.ACTION_SETTINGS)); } catch (Exception ignored) {} }
+            try { startActivity(i); } catch (Exception e) {
+                // 폰 설정을 열려던 것만 설정 첫 화면으로. 다른 것을 눌렀는데 설정이 열리지 않게(2026-12-26)
+                if (i.getAction() == null || !i.getAction().startsWith("android.settings")) { js("toast('열지 못했어요')"); return; }
+                try { startActivity(new Intent(Settings.ACTION_SETTINGS)); } catch (Exception ignored) {}
+            }
         });
     }
 

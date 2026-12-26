@@ -730,6 +730,9 @@ jobs:
           lk; keep; lt .aib 1; A=$(js "LOCKGO?1:0"); adb shell input keyevent KEYCODE_BACK; sleep 2; ok '누르고 그만두면 버림' "$A $(js "LOCKGO?1:0")" '1 0'
           nopin; ok '그 뒤에 풀어도 안 열림' "$(top)" "$P/.MainActivity"
           lk; keep; lt .aib 1; adb shell input keyevent KEYCODE_SLEEP; sleep 5; nopin; ok '누르고 화면이 꺼졌다가 풀어도 안 열림' "$(top)" "$P/.MainActivity"
+          # 풀자마자 나갔는데 화면이 바빠 늦게 처리되면, 그사이 연 앱을 덮지 않나(2026-12-26)
+          lk; keep; lt .aib 1; js "setTimeout(()=>{const t=Date.now();while(Date.now()-t<9000);},1500);1" >/dev/null; sleep 2; adb shell input text 1234; sleep 1; adb shell input keyevent KEYCODE_ENTER; sleep 2; adb shell input keyevent KEYCODE_HOME; sleep 1
+          adb shell am start -W -n com.pickle.client/x.Main >/dev/null; sleep 12; ok '코드를 누르고 풀자마자 나가 피클을 열면 피클 그대로' "$(top)" com.pickle.client/x.Main
           # 상태 표시줄이 두꺼운 폰(2026-12-26 룡 「코드를 누르고 잠금해제하는데 왜 건강기록이 열려?」): 286판은 그 높이를 두 번 빼서 윗줄 버튼이 열렸다. 가상 폰은 얇아서 안 걸렸다
           adb shell cmd overlay enable --user 0 com.android.internal.display.cutout.emulation.tall; sleep 8; ROWED=0; front; js "$ROW" >/dev/null; sleep 1; lk; js "$ROW" >/dev/null; sleep 1
           for i in 1 2 3; do adb shell rm -f /sdcard/l.xml; adb shell uiautomator dump /sdcard/l.xml >/dev/null 2>&1; adb shell cat /sdcard/l.xml > l.xml; grep -q '잠금 풀기' l.xml && break; sleep 2; done

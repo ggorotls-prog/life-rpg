@@ -2045,7 +2045,10 @@ document.addEventListener('focusin', e => { const t = e.target; if (LOCKED && t 
 let LOCKGO = null, GONE = 0;
 window.lockTap = (x, y) => { const e = document.elementFromPoint(x * innerWidth, y * innerWidth), b = e && e.closest('[onclick]');
   LOCKGO = b && b.closest('#town .dock,#town .menu2') ? {b, at: Date.now()} : null; return LOCKGO ? b.getAttribute('onclick') : ''; };
-const lockGo = () => { const g = LOCKGO; if (LOCKED || !g) return; LOCKGO = null; if (Date.now() - g.at < 60000) g.b.click(); };
+// 풀자마자 다른 앱으로 나갔으면 뒤늦게 열어 그 앱을 덮지 않는다. 막 풀린 때는 폰이 첫 화면을 앞에 놓기까지 잠깐 걸려, 1.5초까지는 기다려 본다(2026-12-26)
+const lockGo = () => { const g = LOCKGO; if (LOCKED || !g) return;
+  if (window.Native && Native.here && !Native.here()) { g.t = g.t || Date.now(); if (Date.now() - g.t > 1500) LOCKGO = null; else setTimeout(lockGo, 200); return; }
+  LOCKGO = null; if (Date.now() - g.at < 60000) g.b.click(); };
 window.onNative = ev => {
   if (ev === 'unlock') { LOCKED = false; clDraw(); setTimeout(lockGo, 200); return; }   // 조금 뒤에: 풀리는 사이 다시 잠김으로 바뀌면 열지 않는다
   if (ev === 'nogo') { LOCKGO = null; return; }
