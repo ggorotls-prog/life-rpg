@@ -614,6 +614,11 @@ jobs:
           done
           duet --ei n 0; wx; ok '다 읽으면 위젯 숫자도 없어짐' "$(grep -c '새 말' w.xml)" 0
           adb exec-out screencap -p > shot-ai-widget-0.png || true; front
+          # AI 앱을 새로 깔면, 첫 화면을 볼 때 위젯도 그 앱을 여나(2026-12-26)
+          pk() { wx; adb shell input tap $(at 피클); sleep 4; [ "$(top)" = com.pickle.client/x.Main ] && echo 열림 || echo '안 열림'; }
+          adb uninstall com.pickle.client >/dev/null; duet --ei n 1; adb install -r fake-com.pickle.client.apk >/dev/null; sleep 2
+          ok '견줌: 새로 깔고 첫 화면을 안 그리면 위젯은 옛 갈 곳' "$(pk)" '안 열림'
+          front; js "aiRow()" >/dev/null; sleep 1; ok '첫 화면을 그리면 위젯이 새로 깐 앱을 엶' "$(pk)" 열림; front
           # 주인이 아니면 줄도 없고 세지도 않는다
           ROWED=0; js "ME={owner:false,packs:{}}; aiRow()" >/dev/null; adb logcat -c; duet --ei n 4
           ok '주인이 아니면 안 셈' "$(js "aiRow()+'|'+Native.duetCount()")$(adb logcat -d -s LifeRpgDuet | grep -c 'count 4')" '|00'
@@ -674,6 +679,12 @@ jobs:
           ok '자판을 내리면 다시 그리고 적던 글은 남음' "$(js "(Q0===document.getElementById('qIn'))+'|'+document.getElementById('qIn').value")" 'false|hello'
           ok '＋를 누른 뒤에는 칸이 빔' "$(js "qAdd(); town(RES,HOME); document.getElementById('qIn').value+'|'+quickList()[0].t")" '|hello'
           ok '일정 창에 적던 할 일도 남음' "$(js "ls.set('rpg_gate_skip_업무',true); EVREG.t={id:1,title:'시험 일정',begin:Date.now()+36e5,end:Date.now()+72e5}; openEv('t'); (()=>{const i=document.getElementById('evIn'); i.value='컵 챙기기'; i.dispatchEvent(new Event('input')); closeSheet(); openEv('t'); const v=document.getElementById('evIn').value; closeSheet(); return v})()")" '컵 챙기기'
+          # 한 폰에서 다른 사람이 로그인하면 앞사람의 「안 적은 것」과 영성 ＋에 적다 만 글을 지우나. 같은 사람이 로그아웃만 한 것이면 남는다(2026-12-26)
+          D=$(printf '<?xml version="1.0" encoding="utf-8" standalone="yes" ?>\n<map><string name="voice">DRAFTTEST</string></map>\n' | base64 -w0)
+          adb shell "run-as $P sh -c 'echo $D | base64 -d > shared_prefs/spirit_draft.xml'"
+          left() { sleep 3; echo "$(adb shell "run-as $P cat shared_prefs/fin_pending.xml" | grep -c 'name="list".*50000')|$(adb shell "run-as $P cat shared_prefs/spirit_draft.xml" | grep -c DRAFTTEST)|$(adb shell "run-as $P cat shared_prefs/fin_pending.xml" | grep -c 'name="seen"')"; }
+          js "Native.wipe()" >/dev/null; ok '로그아웃만 하면 안 적은 것·적다 만 글이 남음' "$(left)" '1|1|1'
+          js "Native.wipeAll()" >/dev/null; ok '다른 사람이 로그인하면 둘 다 지워지고 본 알림 표시는 남음' "$(left)" '0|0|1'
           adb logcat -d -b crash > crash-ai.txt || true
           if grep -q "Process: $P" crash-ai.txt; then cat crash-ai.txt; BAD=1; fi
           exit $BAD

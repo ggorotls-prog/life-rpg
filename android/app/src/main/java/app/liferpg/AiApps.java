@@ -95,14 +95,15 @@ final class AiApps {
     private static volatile Notice live;         // 지금 붙어 있는 알림 읽기
     static volatile Runnable onDuet;             // 숫자가 바뀌면 화면에 알린다(첫 화면이 보일 때만 걸려 있다)
 
-    /** AI 줄을 켰거나 껐을 때(⚙ 설정, 로그인한 사람이 바뀜). 켰으면 바로 한 번 센다 */
+    /** 첫 화면을 그릴 때마다 불린다. AI 줄을 막 켰으면 듀엣을 바로 한 번 세고, 위젯은 늘 다시 그린다(AI 앱을 새로 깔거나 지운 것이 위젯에도 보이게, 2026-12-26) */
     static void show(Context c, boolean v, boolean chosen) {
         AiWidget.offer(c, v, chosen);
         Store s = Store.get(c);
-        if (s.aiRow() == v) return;
-        s.setAiRow(v);
-        Notice n = live;
-        if (v && n != null) n.count();
+        if (s.aiRow() != v) {
+            s.setAiRow(v);
+            Notice n = live;
+            if (v && n != null) n.count();
+        }
         AiWidget.draw(c);
     }
 

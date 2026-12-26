@@ -44,7 +44,12 @@ final class Store {
         get(ac).p.edit().putString("token", "").remove("summary").remove("seenPending").remove("seenPacks").remove("aiRow").apply();
         for (String f : new String[]{"rpg-widget", "todohub", "todohub-notify", "todohub-widget", "todohub-cal", "rel"})
             ac.getSharedPreferences(f, Context.MODE_PRIVATE).edit().clear().apply();
-        if (all) ac.getSharedPreferences("todohub-outbox", Context.MODE_PRIVATE).edit().clear().apply();
+        if (!all) return;
+        ac.getSharedPreferences("todohub-outbox", Context.MODE_PRIVATE).edit().clear().apply();
+        // 앞사람이 영성 ＋에 적다 만 글 · 은행 알림에서 온 「안 적은 것」도 다음 사람에게 보이지 않게(2026-12-26).
+        // 이미 본 알림 표시(seen)는 남긴다: 지우면 아직 떠 있는 옛 알림을 다시 훑어 다음 사람 목록에 또 담는다
+        ac.getSharedPreferences("spirit_draft", Context.MODE_PRIVATE).edit().clear().apply();
+        ac.getSharedPreferences("fin_pending", Context.MODE_PRIVATE).edit().remove("list").apply();
     }
     static void wipeWeb(Context c) {
         Context ac = c.getApplicationContext();

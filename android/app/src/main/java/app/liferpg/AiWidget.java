@@ -29,7 +29,7 @@ public class AiWidget extends AppWidgetProvider {
         } catch (Exception ignored) {}
     }
 
-    static void draw(Context c) {
+    static synchronized void draw(Context c) {   // 한 번에 하나씩: 겹치면 옛 숫자가 나중에 그려질 수 있다
         try {
             AppWidgetManager m = AppWidgetManager.getInstance(c);
             int[] ids = m.getAppWidgetIds(new ComponentName(c, AiWidget.class));
