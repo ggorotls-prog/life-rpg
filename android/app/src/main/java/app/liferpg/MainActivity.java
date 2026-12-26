@@ -237,11 +237,11 @@ public class MainActivity extends Activity {
         if (loaded) js("window.onNative && onNative('nogo')");
     }
 
-    // 「누르면 잠금 풀기」 글은 건물 버튼 줄의 이름 위 틈에 놓는다. AI 줄이 있으면 그 줄(54)만큼 올린다(2026-12-25: 아이콘을 가렸다)
+    // 「누르면 잠금 풀기」 글은 건물 버튼 줄의 이름 위 틈에 놓는다. AI 줄이 있으면 그 줄(54)만큼 올린다(2026-12-25: 아이콘을 가렸다). 102 = 버튼 줄의 ＋·🎙보다 위(96이면 그 위쪽 끝을 덮어, 거기를 누르면 풀리기만 했다. 2026-12-26)
     private void placeHint() {
         if (lockHint == null) return;
         android.widget.FrameLayout.LayoutParams lp = (android.widget.FrameLayout.LayoutParams) lockHint.getLayoutParams();
-        lp.bottomMargin = Math.round((Store.get(this).aiRow() ? 96 + 54 : 96) * getResources().getDisplayMetrics().density);
+        lp.bottomMargin = Math.round((Store.get(this).aiRow() ? 102 + 54 : 102) * getResources().getDisplayMetrics().density);
         lockHint.setLayoutParams(lp);
     }
 
