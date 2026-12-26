@@ -1429,7 +1429,7 @@ window.openFather = async () => {
     const k = t.dataset.k;
     if (k === '묵상') return openMeditation();
     if (k === '일기') return openDiary();
-    if (k === '통독') return openBible(true);
+    if (k === '통독') return openBible(true, true);   // 이 창을 열며 방금 받았다
     if (k === '앱성경') return openSpiritApp('성경'); // 영성 기록 앱 화면에서 다음 장 본문이 열린다
   });
 };
@@ -1444,9 +1444,9 @@ const BIBLE = [['구약',[['창세기',50],['출애굽기',40],['레위기',27],
 const BIBLE_ALL = BIBLE.reduce((s, [, bs]) => s + bs.reduce((t, b) => t + b[1], 0), 0);
 let BREAD = null, BOPEN = ls.get('rpg_bopen', null);
 let BROUNDS = 0, BSTART = null, BDONE = []; // 끝낸 통독 번 수 · 이번 바퀴 시작일 · 끝낸 바퀴 기록(2026-11-16 룡)
-async function openBible(jump){
+async function openBible(jump, got){
   const s = sheet(`<h3>📚 통독</h3><div class="mute small">불러오는 중…</div>`);
-  try { await bibleLoad(); } catch(e) { s.querySelector('.in').innerHTML = '<h3>📚 통독</h3><div>'+esc(errMsg(e))+'</div>'; return; }
+  try { if (!got) await bibleLoad(); } catch(e) { s.querySelector('.in').innerHTML = '<h3>📚 통독</h3><div>'+esc(errMsg(e))+'</div>'; return; }
   const draw = () => {
     const pct = Math.round(BREAD.size / BIBLE_ALL * 1000) / 10;
     let h = `<h3>📖 종이책 통독${BROUNDS ? ` <span class="small">${BROUNDS}독</span>` : ''} <span class="small mute" style="float:right">${BSTART ? md(BSTART)+' 시작 · ' : ''}${BREAD.size} / ${BIBLE_ALL}장 · ${pct}%</span></h3>
