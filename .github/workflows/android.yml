@@ -669,6 +669,7 @@ jobs:
           cw() { for i in 1 2 3 4; do adb shell rm -f /sdcard/c.xml; adb shell uiautomator dump /sdcard/c.xml >/dev/null 2>&1; adb shell cat /sdcard/c.xml > c.xml 2>/dev/null; grep -q "$1" c.xml && break; sleep 2; done; }
           ct() { python3 -c "import re,sys;m=re.search(r'text=\"'+sys.argv[1]+r'\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',open('c.xml',encoding='utf-8').read());a=list(map(int,m.groups()));print((a[0]+a[2])//2,(a[1]+a[3])//2)" "$1"; }
           cs() { adb shell "run-as $P cat shared_prefs/claude_ask.xml" 2>/dev/null; }
+          ok '원핸드 바로가기 목록에 클로드에게가 있음' "$(adb shell dumpsys shortcut | grep -q 'id=claude' && echo 1)" 1
           js "Native.setToken('')" >/dev/null; adb shell am start -W -n $P/.ClaudeAsk >/dev/null; sleep 4; ok '로그인 전에는 적기 창 대신 첫 화면' "$(top)" "$P/.MainActivity"
           js "Native.setToken('TESTTOKEN');Native.claudeAllow(false)" >/dev/null; adb shell am start -W -n $P/.ClaudeAsk >/dev/null; sleep 4; ok '주인이 아니면 적기 창이 안 열림' "$(top)" "$P/.MainActivity"
           js "Native.claudeAllow(true)" >/dev/null; adb shell input keyevent KEYCODE_HOME; sleep 2
