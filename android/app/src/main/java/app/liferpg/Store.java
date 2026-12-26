@@ -84,8 +84,14 @@ final class Store {
             android.webkit.WebView w = new android.webkit.WebView(ac);
             w.getSettings().setJavaScriptEnabled(true);
             w.getSettings().setDomStorageEnabled(true);
+            android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+            Runnable end = w::destroy;
+            // 그사이 폰이 화면 엔진을 닫으면 이 화면도 받아 줘야 한다. 하나라도 안 받으면 안드로이드가 앱을 통째로 끈다
+            w.setWebViewClient(new android.webkit.WebViewClient() {
+                @Override public boolean onRenderProcessGone(android.webkit.WebView v, android.webkit.RenderProcessGoneDetail d) { h.removeCallbacks(end); end.run(); return true; }
+            });
             w.loadDataWithBaseURL(site + "/", "<script>" + js + "</script>", "text/html", "utf-8", null);
-            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(w::destroy, 10_000);
+            h.postDelayed(end, 10_000);
         } catch (Exception ignored) {}
     }
 
