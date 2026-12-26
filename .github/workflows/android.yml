@@ -545,7 +545,8 @@ jobs:
           javac -source 8 -target 8 -cp "$JAR" -d out src/x/*.java 2>&1 | grep -v warning || true
           "$BT/d8" --lib "$JAR" --min-api 26 --output . out/x/*.class
           for P in com.openai.chatgpt com.anthropic.claude com.pickle.client com.anthropic.aibo; do
-            LINK=""; [ $P = com.anthropic.claude ] && LINK='<intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="claude" android:host="code"/></intent-filter>'
+            case $P in com.anthropic.claude) U='android:scheme="claude" android:host="code"';; com.openai.chatgpt) U='android:scheme="com.openai.chat" android:host="codex"';; *) U="";; esac
+            LINK=""; [ -n "$U" ] && LINK="<intent-filter><action android:name=\"android.intent.action.VIEW\"/><category android:name=\"android.intent.category.DEFAULT\"/><category android:name=\"android.intent.category.BROWSABLE\"/><data $U/></intent-filter>"
             echo "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" package=\"$P\"><uses-sdk android:minSdkVersion=\"26\" android:targetSdkVersion=\"34\"/><uses-permission android:name=\"android.permission.POST_NOTIFICATIONS\"/><application android:label=\"$P\" android:icon=\"@android:drawable/sym_def_app_icon\"><activity android:name=\"x.Main\" android:exported=\"true\" android:launchMode=\"singleTask\"><intent-filter><action android:name=\"android.intent.action.MAIN\"/><category android:name=\"android.intent.category.LAUNCHER\"/></intent-filter>$LINK</activity></application></manifest>" > AndroidManifest.xml
             "$BT/aapt2" link -I "$JAR" --manifest AndroidManifest.xml -o u.apk; zip -qj u.apk classes.dex; "$BT/zipalign" -f 4 u.apk a.apk
             "$BT/apksigner" sign --ks k.jks --ks-pass pass:android --out "fake-$P.apk" a.apk
@@ -628,6 +629,7 @@ jobs:
             adb logcat -c; js "document.querySelectorAll('.aib')[$(case $k in gpt*) echo 0;; code*) echo 1;; pickle*) echo 2;; *) echo 3;; esac)].click()" >/dev/null; sleep 3
             ok "누르면 ${k%%:*} 열림" "$(top)" "${k##*:}/x.Main"
             [ ${k%%:*} = code ] && ok '코드는 코드 목록 주소로' "$(adb logcat -d -s FakeAi | grep -o 'claude://code' | head -1)" 'claude://code'
+            [ ${k%%:*} = gpt ] && ok 'GPT는 코덱스 주소로' "$(adb logcat -d -s FakeAi | grep -o 'com.openai.chat://codex/open' | head -1)" 'com.openai.chat://codex/open'
             front
           done
           # 바꿔 끼운 뒤에도 은행 알림 읽기가 전처럼 도나
@@ -644,6 +646,7 @@ jobs:
             wx; adb logcat -c; adb shell input tap $(at "${k%%:*}"); sleep 3
             ok "위젯 ${k%%:*} 누르면 열림" "$(top)" "${k##*:}/x.Main"
             [ "${k%%:*}" = 코드 ] && ok '위젯 코드도 코드 목록 주소로' "$(adb logcat -d -s FakeAi | grep -o 'claude://code' | head -1)" 'claude://code'
+            [ "${k%%:*}" = GPT ] && ok '위젯 GPT도 코덱스 주소로' "$(adb logcat -d -s FakeAi | grep -o 'com.openai.chat://codex/open' | head -1)" 'com.openai.chat://codex/open'
           done
           duet --ei n 0; wx; ok '다 읽으면 위젯 숫자도 없어짐' "$(grep -c '새 말' w.xml)" 0
           adb exec-out screencap -p > shot-ai-widget-0.png || true; front

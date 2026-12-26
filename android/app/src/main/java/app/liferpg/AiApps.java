@@ -58,7 +58,7 @@ final class AiApps {
         } catch (Exception e) { return null; }
     }
 
-    /** 그 앱을 여는 길들, 앞에서부터. 코드는 클로드 앱의 Code 화면부터 해 보고, 안 깔렸으면 플레이스토어 */
+    /** 그 앱을 여는 길들, 앞에서부터. 코드는 클로드 앱의 Code 화면, GPT는 챗GPT 앱의 코덱스 화면부터 해 보고, 안 깔렸으면 플레이스토어 */
     private static List<Intent> ways(Context c, String key) {
         List<Intent> tries = new ArrayList<>();
         String p = pkg(key);
@@ -69,6 +69,8 @@ final class AiApps {
                 tries.add(new Intent(Intent.ACTION_VIEW, Uri.parse("claude://code")).setPackage(p));
                 tries.add(new Intent(Intent.ACTION_VIEW, Uri.parse("https://claude.ai/code")).setPackage(p));
             }
+            // GPT는 챗GPT 앱의 코덱스 화면부터(2026-12-26 룡 「gpt버튼 코덱스로 가는걸로 바꿔줘」, 물은 것이 노트북에 기록으로 남게). 옛 판이라 그 주소를 모르면 챗GPT 첫 화면
+            if ("gpt".equals(key)) tries.add(new Intent(Intent.ACTION_VIEW, Uri.parse("com.openai.chat://codex/open")).setPackage(p));
             tries.add(launch);
         }
         tries.add(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + p)));
