@@ -50,28 +50,52 @@ final class Store {
         // 이미 본 알림 표시(seen)는 남긴다: 지우면 아직 떠 있는 옛 알림을 다시 훑어 다음 사람 목록에 또 담는다
         ac.getSharedPreferences("spirit_draft", Context.MODE_PRIVATE).edit().clear().apply();
         ac.getSharedPreferences("fin_pending", Context.MODE_PRIVATE).edit().remove("list").apply();
+        // 건강 알림이 쓰는 로그인 열쇠 사본(healthkit Moments): 남으면 앞사람 조 소식이 다음 사람 폰에 알림으로 온다(2026-12-27)
+        ac.getSharedPreferences("life", Context.MODE_PRIVATE).edit().remove("m_token").remove("m_feed_since").apply();
         // 앞사람의 「금액 · 가게 / 기록할까요?」 같은 알림도 치우고, 재정 위젯의 「안 적은 것」 수도 다시 그린다
         try { ac.getSystemService(android.app.NotificationManager.class).cancelAll(); } catch (Exception ignored) {}
         app.recordkit.fin.FinWidget.refresh(ac);
     }
-    static void wipeWeb(Context c) {
+    // all = 탈퇴했거나 다른 사람이 로그인했을 때
+    static void wipeWeb(Context c, boolean all) {
         Context ac = c.getApplicationContext();
         try {
             android.webkit.CookieManager cm = android.webkit.CookieManager.getInstance();
             cm.removeAllCookies(null);
             cm.flush();
-            android.webkit.WebStorage.getInstance().deleteOrigin("https://ggorotls-prog.github.io");
         } catch (Exception ignored) {}
-        Widget.draw(ac);
+        String records = "https://ggorotls-prog.github.io";
+        if (all) {
+            // 이 폰 설정인 「취침 잠금 켬」만 남긴다
+            wipeSite(ac, records, "for(const k of Object.keys(localStorage))if(k!=='life_lock_on')localStorage.removeItem(k)");
+            // 업무 화면이 기억해 둔 앞사람 이름·목록·적다 만 글(그 화면의 로그아웃이 지우는 것과 같다)
+            wipeSite(ac, app.recordkit.work.Api.BASE, "for(const k of Object.keys(localStorage))if(k.startsWith('cache:'))localStorage.removeItem(k)");
+            // 영성 화면이 인터넷 없을 때 보여 주려고 받아 둔 앞사람 기록. 쓰다 만 글은 사람마다 따로 두어 그대로 둔다
+            wipeSite(ac, app.recordkit.spirit.Net.BASE, "caches.keys().then(a=>a.forEach(k=>caches.delete(k)))");
+        } else wipeSite(ac, records, "for(const k of ['life_token','life_token_op','fin_session','fin_token','fin_cache'])localStorage.removeItem(k)");
         AiWidget.draw(ac);
         try { app.recordkit.work.Work.refresh(ac); } catch (Exception ignored) {}   // 업무 기록 위젯도 비운 상태로 다시 그림
+    }
+
+    // 그 주소의 빈 화면을 잠깐 열어(인터넷은 안 쓴다) 그 안에서 지운다(2026-12-27).
+    // 전에 쓰던 WebStorage.deleteOrigin은 이 저장소(localStorage)를 지우지 않아, 로그아웃해도 재정·건강 로그인 열쇠가 남고 다음 사람에게 앞사람 장부가 열렸다
+    private static void wipeSite(Context ac, String site, String js) {
+        try {
+            android.webkit.WebView w = new android.webkit.WebView(ac);
+            w.getSettings().setJavaScriptEnabled(true);
+            w.getSettings().setDomStorageEnabled(true);
+            android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+            Runnable end = w::destroy;
+            // 그사이 폰이 화면 엔진을 닫으면 이 화면도 받아 줘야 한다. 하나라도 안 받으면 안드로이드가 앱을 통째로 끈다
+            w.setWebViewClient(new android.webkit.WebViewClient() {
+                @Override public boolean onRenderProcessGone(android.webkit.WebView v, android.webkit.RenderProcessGoneDetail d) { h.removeCallbacks(end); end.run(); return true; }
+            });
+            w.loadDataWithBaseURL(site + "/", "<script>" + js + "</script>", "text/html", "utf-8", null);
+            h.postDelayed(end, 10_000);
+        } catch (Exception ignored) {}
     }
 
     // 맨 아래 AI 줄을 보이는 사람(룡)의 폰인가(2026-12-25). 아니면 듀엣 알림을 세지 않는다. 로그아웃하면 지운다
     boolean aiRow() { return p.getBoolean("aiRow", false); }
     void setAiRow(boolean v) { p.edit().putBoolean("aiRow", v).apply(); }
-
-    // {lv, pct, today, on:[1/0/-1 × 6], names:[...], xp, packs:{home,wallet,father,work}}
-    String summary() { return p.getString("summary", ""); }
-    void setSummary(String json) { p.edit().putString("summary", json == null ? "" : json).apply(); }
 }
