@@ -50,37 +50,20 @@ final class Store {
         // 이미 본 알림 표시(seen)는 남긴다: 지우면 아직 떠 있는 옛 알림을 다시 훑어 다음 사람 목록에 또 담는다
         ac.getSharedPreferences("spirit_draft", Context.MODE_PRIVATE).edit().clear().apply();
         ac.getSharedPreferences("fin_pending", Context.MODE_PRIVATE).edit().remove("list").apply();
-        // 건강 알림이 쓰는 로그인 열쇠 사본(healthkit Moments): 남으면 앞사람 조 소식이 다음 사람 폰에 알림으로 온다(2026-12-27)
-        ac.getSharedPreferences("life", Context.MODE_PRIVATE).edit().remove("m_token").remove("m_feed_since").apply();
         // 앞사람의 「금액 · 가게 / 기록할까요?」 같은 알림도 치우고, 재정 위젯의 「안 적은 것」 수도 다시 그린다
         try { ac.getSystemService(android.app.NotificationManager.class).cancelAll(); } catch (Exception ignored) {}
         app.recordkit.fin.FinWidget.refresh(ac);
     }
-    // all = 다른 사람이 로그인했거나 탈퇴했을 때(적다 만 글까지 전부). 로그아웃만 하면 재정·건강 로그인 열쇠와 장부 사본만
-    static void wipeWeb(Context c, boolean all) {
+    static void wipeWeb(Context c) {
         Context ac = c.getApplicationContext();
         try {
             android.webkit.CookieManager cm = android.webkit.CookieManager.getInstance();
             cm.removeAllCookies(null);
             cm.flush();
+            android.webkit.WebStorage.getInstance().deleteOrigin("https://ggorotls-prog.github.io");
         } catch (Exception ignored) {}
-        String records = "https://ggorotls-prog.github.io";
-        if (all) for (String site : new String[]{records, app.recordkit.work.Api.BASE, app.recordkit.spirit.Net.BASE}) wipeSite(ac, site, "localStorage.clear()");
-        else wipeSite(ac, records, "for(const k of ['life_token','life_token_op','fin_session','fin_token','fin_cache'])localStorage.removeItem(k)");
         AiWidget.draw(ac);
         try { app.recordkit.work.Work.refresh(ac); } catch (Exception ignored) {}   // 업무 기록 위젯도 비운 상태로 다시 그림
-    }
-
-    // 그 주소의 빈 화면을 잠깐 열어(인터넷은 안 씀) 그 안에서 지운다(2026-12-27).
-    // 전에 쓰던 WebStorage.deleteOrigin은 이 저장소(localStorage)를 안 지워, 재정·건강 로그인 열쇠가 남고 다음 사람에게 앞사람 장부가 열렸다
-    private static void wipeSite(Context ac, String site, String js) {
-        try {
-            android.webkit.WebView w = new android.webkit.WebView(ac);
-            w.getSettings().setJavaScriptEnabled(true);
-            w.getSettings().setDomStorageEnabled(true);
-            w.loadDataWithBaseURL(site + "/", "<script>" + js + "</script>", "text/html", "utf-8", null);
-            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(w::destroy, 10_000);
-        } catch (Exception ignored) {}
     }
 
     // 맨 아래 AI 줄을 보이는 사람(룡)의 폰인가(2026-12-25). 아니면 듀엣 알림을 세지 않는다. 로그아웃하면 지운다
