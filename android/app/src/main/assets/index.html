@@ -1366,7 +1366,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) clPu
 function aiRow(){
   const N = window.Native || {};
   if (!N.aiOpen || !ME) return '';
-  try { N.aiShow(aiOn(), ls.get(AION, '') === 'off'); } catch(e) {}   // 앱(자바)도 알게: 듀엣 세기 · 잠금 풀기 글 자리 · 홈 화면 위젯
+  try { N.aiShow(aiOn(), ls.get(AION, '') === 'off'); } catch(e) {}   // 앱(자바)도 알게: 듀엣 세기 · 홈 화면 위젯
   if (!aiOn()) return '';
   return `<div class="ai">${AI.map(([k, name, use]) => { if (!AI_IC[k]) try { AI_IC[k] = N.aiIcon(k); } catch(e) {}
     return `<div class="aib" role="button" aria-label="${name} 열기" onclick="Native.aiOpen('${k}')"><span class="aii">${AI_IC[k] ? `<img src="${AI_IC[k]}" alt="">` : `<span class="no">${name[0]}</span>`}${k === 'duet' ? '<b class="n" id="duetN"></b>' : ''}</span><span>${name}${k === 'duet' ? '<small id="duetS"></small>' : ''}<small class="use">${use}</small></span></div>`; }).join('')}</div>`;
@@ -2059,6 +2059,9 @@ window.onNative = ev => {
   if (ev === 'perms') { const ss = document.getElementById('setupSheet'); const pk = ss ? ss.dataset.pack : '', go = window._gateGo;
     if (pk && go && !perms([pk]).some(p => !p.on && p.pack === pk)) { closeSheet(); window._gateGo = null; go(); return; }   // 그 기록 것이 다 켜졌으면 바로 연다
     if (ss) setupView(pk, go); if (!perms(pk ? [pk] : null).some(p => !p.on)) toast('다 켰어요'); } };
+// 늦은 누름(2026-12-26 룡 「코드를 눌렀다가 나와서 바로 피클을 눌렀는데 코드가 켜지던지」): 화면이 바쁠 때 누르고 나가면, 그 누름이 나중에 처리돼 이미 연 다른 앱을 덮는다.
+// 손으로 누른 것(isTrusted)인데 첫 화면이 이미 앞에 없으면 버린다. 잠금을 풀 때 대신 눌러 주는 것(lockGo)은 손이 아니라 그대로 지나간다
+addEventListener('click', e => { try { if (e.isTrusted && window.Native && Native.here && !Native.here()) { e.stopImmediatePropagation(); e.preventDefault(); } } catch(x) {} }, true);
 let y0 = null; // 아래로 당기면 새로고침
 addEventListener('touchstart', e => { y0 = scrollY === 0 && !document.body.classList.contains('kb') ? e.touches[0].clientY : null;   // 자판 중에는 새로고침 안 함(적던 글이 지워짐)
   for (let n = e.target; n && n !== document.body; n = n.parentElement) if (n.scrollTop > 0) y0 = null; }, {passive:true});   // 칸 안 목록을 되올리는 손짓은 새로고침이 아니다(2026-12-23)

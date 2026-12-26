@@ -451,7 +451,7 @@ jobs:
             if grep -q "FATAL EXCEPTION" crash-lock.txt; then cat crash-lock.txt; exit 1; fi
             grep -q "app.liferpg/.MainActivity" locktop.txt || { echo "잠금화면 위에 마을이 안 떴어요"; exit 1; }
             echo "잠금화면 앞에 마을 뜸"
-            # 화면을 눕혀도(화면이 다시 그려져도) 잠금 위 판이 남아 있는지: 「누르면 잠금 풀기」 글자가 화면에 있어야 한다
+            # 화면을 눕혀도(화면이 다시 그려져도) 잠금 위 판이 남아 있는지: 판의 이름(「잠금 풀기」, 눈에는 안 보임)이 화면 구조에 있어야 한다
             adb shell settings put system accelerometer_rotation 0
             adb shell settings put system user_rotation 1
             sleep 4
@@ -552,7 +552,7 @@ jobs:
           # 앱 안 화면에서 글을 돌려 보고 답을 찍는다(시험용 판만 바깥에서 볼 수 있다)
           cat > page.py <<'PY'
           import json, sys, urllib.request, websocket
-          try: t = [x for x in json.load(urllib.request.urlopen('http://127.0.0.1:9222/json', timeout=10)) if x.get('type') == 'page'][0]
+          try: t = [x for x in json.load(urllib.request.urlopen('http://127.0.0.1:9222/json', timeout=10)) if x.get('type') == 'page' and (len(sys.argv) < 3 or sys.argv[2] in x.get('url', ''))][0]
           except (OSError, IndexError, ValueError): sys.exit(7)   # 화면이 아직 대답할 준비가 안 됨 → js()가 다시 묻는다
           w = websocket.create_connection(t['webSocketDebuggerUrl'], suppress_origin=True, timeout=20)
           w.send(json.dumps({'id': 1, 'method': 'Runtime.evaluate', 'params': {'expression': sys.argv[1], 'returnByValue': True}}))
@@ -562,7 +562,7 @@ jobs:
           PY
           cat > aitest.sh <<'AITEST'
           P=app.liferpg; BAD=0
-          js() { for J in 1 2 3 4 5 6; do adb forward tcp:9222 localabstract:webview_devtools_remote_$(adb shell pidof $P | tr -d '\r') >/dev/null; python3 page.py "$1"; [ $? = 7 ] || return 0; sleep 3; done; }
+          js() { for J in 1 2 3 4 5 6; do adb forward tcp:9222 localabstract:webview_devtools_remote_$(adb shell pidof $P | tr -d '\r') >/dev/null; python3 page.py "$@"; [ $? = 7 ] || return 0; sleep 3; done; }
           ok() { if [ "$2" = "$3" ]; then echo "✅ $1 ($2)"; else echo "❌ $1 · 바란 것 $3 · 나온 것 $2"; BAD=1; fi; }
           front() { adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 3; keep; }
           # 시험 줄은 화면에 손으로 넣은 것이라, 폰이 앱을 닫았다 켜면 없어진다. 그 까닭이 기록에 있을 때만 다시 넣고 이어 간다
@@ -685,7 +685,7 @@ jobs:
           adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1; front; js "Native.wipeAll()" >/dev/null; sleep 2; ok '다른 사람이 로그인하면 클로드에게 적던 것도 지워짐' "$(cs | grep -c 'name=')" 0
           fi
           if [ $PART = 2 ]; then
-          # 잠금화면 앞: 「누르면 잠금 풀기」 글이 건물 아이콘을 가리지 않나
+          # 잠금화면 앞: 지켜보기 · 다시 켜기 · 아무 글도 안 보이나
           adb shell cmd notification disallow_listener $P/app.recordkit.fin.FinNotice; adb shell appops set $P SYSTEM_ALERT_WINDOW allow; adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity --ez lock_front_on true >/dev/null; sleep 8; js "$ROW" >/dev/null
           for i in $(seq 15); do [ "$(note)" = 1 ] && break; sleep 2; done   # 폰은 지켜보기 알림을 10초쯤 늦게 띄운다
           ok '견줌: 알림 읽기가 꺼진 폰에서는 지켜보기 알림이 보임' "$(svc) $(note)" '1 1'; adb shell cmd notification allow_listener $P/app.recordkit.fin.FinNotice
@@ -700,16 +700,23 @@ jobs:
           lk; js "$ROW" >/dev/null; sleep 1
           adb exec-out screencap -p > shot-ai-lock.png || true
           for i in 1 2 3; do adb shell rm -f /sdcard/l.xml; adb shell uiautomator dump /sdcard/l.xml >/dev/null 2>&1; adb shell cat /sdcard/l.xml > l.xml; grep -q '잠금 풀기' l.xml && break; sleep 2; done
-          IC=$(js "(()=>{const r=document.querySelector('.dki .ic').getBoundingClientRect(),n=document.querySelector('.ai').getBoundingClientRect();return [innerHeight-r.bottom,innerHeight-r.top,innerHeight-n.top].map(Math.round).join(' ')})()")
-          python3 - "$IC" "$(adb shell wm density | grep -o '[0-9]*' | tail -1)" <<'PY' || BAD=1
-          import re, sys
-          x = open('l.xml', encoding='utf-8').read(); d = int(sys.argv[2]) / 160
-          h = re.search(r'text="[^"]*잠금 풀기"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x)
-          b = max(int(v) for v in re.findall(r'package="app.liferpg"[^>]*bounds="\[\d+,\d+\]\[\d+,(\d+)\]"', x))
-          lo, hi = (b - int(h[4])) / d, (b - int(h[2])) / d; il, ih, ai = map(int, sys.argv[1].split())
-          good = (lo >= ih or hi <= il) and lo >= ai
-          print('✅' if good else '❌', f'잠금 풀기 글 자리(바닥에서 {lo:.0f}~{hi:.0f}) · 건물 아이콘 {il}~{ih} · AI 줄 위 {ai}'); sys.exit(0 if good else 1)
-          PY
+          ok '잠금 위에 「누르면 잠금 풀기」 글이 안 보이고 판은 있음(2026-12-26)' "$(grep -c 'text="[^"]*잠금 풀기' l.xml) $(grep -c 'content-desc="잠금 풀기"' l.xml)" '0 1'
+          # 늦은 누름(2026-12-26 룡 「코드를 눌렀다가 나와서 바로 피클을 눌렀는데 코드가 켜지던지」): 화면이 바쁠 때 코드를 누르고 나가 피클을 열면, 뒤늦게 코드가 덮지 않나
+          BOT=$(python3 -c "import re;print(max(int(v) for v in re.findall(r'package=\"app.liferpg\"[^>]*bounds=\"\[\d+,\d+\]\[\d+,(\d+)\]\"',open('l.xml',encoding='utf-8').read())))")
+          nopin; front; js "$ROW" >/dev/null; sleep 1; set -- $(xy .aib 1)
+          late() { js "setTimeout(()=>{const t=Date.now();while(Date.now()-t<8000);},1500);1" >/dev/null; sleep 2; adb shell input tap $1 $((BOT - $2)); sleep 1; }
+          late $1 $2; sleep 10; ok '견줌: 바쁠 때 누르고 기다리면 늦게라도 코드가 열림' "$(top)" com.anthropic.claude/x.Main
+          front; js "$ROW" >/dev/null; sleep 1; late $1 $2; adb shell input keyevent KEYCODE_HOME; sleep 1; adb shell am start -W -n com.pickle.client/x.Main >/dev/null; sleep 11
+          ok '바쁠 때 코드를 누르고 나가 피클을 열면 피클 그대로' "$(top)" com.pickle.client/x.Main
+          # 예전에 누른 알림·위젯이 또 열리지 않나(2026-12-26): 업무 = 폰이 화면을 다시 만들 때(저녁에 어두운 화면으로 바뀜), 영성 = 폰이 닫은 앱을 최근 앱에서 되살릴 때
+          ROWED=0; adb root >/dev/null; sleep 5; adb wait-for-device
+          nav() { js "performance.getEntriesByType('navigation')[0].name.includes('$1')?'그것':'처음'" "$2"; }
+          adb shell am start -W -n "$P/.WorkApp\\\$Screen" --es chat 11111111-2222 >/dev/null; sleep 8; A=$(nav chat= todo-hub); adb shell cmd uimode night yes >/dev/null; sleep 10
+          ok '업무: 알림의 대화방으로 열리고, 화면이 다시 만들어지면 또 열리지 않음' "$A $(nav chat= todo-hub)" '그것 처음'; adb shell cmd uimode night no >/dev/null; sleep 5
+          adb shell am start -W -n "$P/.SpiritApp\\\$Screen" --es tab 일기 >/dev/null; sleep 8; A=$(nav tab= personal-record); adb shell input keyevent KEYCODE_HOME; sleep 4
+          T=$(adb shell dumpsys activity activities | grep -oE '#[0-9]+ type=standard A=[0-9]+:app.liferpg.spirit' | head -1 | grep -oE '[0-9]+' | head -1); O=$(adb shell pidof $P | tr -d '\r'); adb shell kill -9 $O; sleep 4
+          adb shell am task focus $T; sleep 10; echo "   작업 $T · 앱 번호 $O → $(adb shell pidof $P | tr -d '\r') · 맨 위 $(top)"
+          ok '영성: 위젯의 탭으로 열리고, 최근 앱에서 되살리면 또 열리지 않음' "$A $(nav tab= personal-record)" '그것 처음'
           fi
           if [ $PART = 3 ]; then
           adb shell cmd notification allow_listener $P/app.recordkit.fin.FinNotice; adb shell appops set $P SYSTEM_ALERT_WINDOW allow; adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity --ez lock_front_on true >/dev/null; sleep 8; js "$ROW" >/dev/null

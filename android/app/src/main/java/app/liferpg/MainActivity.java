@@ -26,7 +26,6 @@ public class MainActivity extends Activity {
     // 잠금화면 앞에 마을(LockFront): 잠금을 안 푼 동안 화면을 덮어 누름을 받는 판, 잠금이 풀렸는지 듣는 귀
     private android.widget.FrameLayout root;
     private View lockCover;
-    private View lockHint;   // 「누르면 잠금 풀기」 글
     private float tapX = Float.NaN, tapY;   // 잠금 판에서 마지막으로 누른 자리
     private volatile boolean lockMode;   // 웹 다리 줄(todoAdd·open)에서도 읽는다
     // 📱 한 번에 켜기(Perms): 아직 열어 볼 것들 · 지금 설정 화면에 가 있는 것
@@ -188,19 +187,7 @@ public class MainActivity extends Activity {
                 return super.dispatchTouchEvent(e);
             }
         };
-        android.widget.TextView hint = new android.widget.TextView(this);
-        hint.setText("🔒 누르면 잠금 풀기");
-        hint.setTextSize(13);
-        hint.setTextColor(Color.WHITE);
-        hint.setPadding(28, 12, 28, 12);
-        android.graphics.drawable.GradientDrawable pill = new android.graphics.drawable.GradientDrawable();
-        pill.setColor(0x99000000);
-        pill.setCornerRadius(40);
-        hint.setBackground(pill);
-        android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(-2, -2, android.view.Gravity.CENTER_HORIZONTAL | android.view.Gravity.BOTTOM);
-        cover.addView(hint, lp);
-        lockHint = hint;
-        placeHint();
+        cover.setContentDescription("잠금 풀기");   // 화면에는 아무 글도 안 보인다(2026-12-26 룡 「표시 자체가 필요가 없을 것 같아요」). 화면 읽어 주기와 가상 폰 시험만 이 이름을 읽는다
         cover.setClickable(true);
         cover.setFocusable(true);
         cover.setOnClickListener(v -> {
@@ -219,13 +206,12 @@ public class MainActivity extends Activity {
     }
 
     // 잠금 위에서 버튼을 누르고 풀면 그 버튼이 열린다(2026-12-26 룡 「코드눌러서 해제하면 코드뜨도록」).
-    // 누른 자리를 화면(lockTap)에 넘기면, 화면이 그 자리의 버튼을 기억했다가 풀린 뒤에 누른다. 「누르면 잠금 풀기」 글을 누른 것은 풀기만
+    // 누른 자리를 화면(lockTap)에 넘기면, 화면이 그 자리의 버튼을 기억했다가 풀린 뒤에 누른다.
     private void noteTap() {
         float x = tapX, y = tapY;
         tapX = Float.NaN;   // 화면 읽어 주기로 누른 것은 자리가 없다 → 풀기만
         if (web == null || !loaded || web.getWidth() == 0) return;
-        boolean hint = lockHint != null && x >= lockHint.getLeft() && x <= lockHint.getRight() && y >= lockHint.getTop() && y <= lockHint.getBottom();
-        if (Float.isNaN(x) || hint) { dropTap(); return; }
+        if (Float.isNaN(x)) { dropTap(); return; }
         double w = web.getWidth();   // 판과 웹 화면은 같은 자리에 겹쳐 있어, 판 안에서 잰 값이 그대로 웹 화면 안의 자리다(286판은 상태 표시줄 높이를 또 빼서 「코드」를 누르면 윗줄 「건강」이 열렸다)
         web.evaluateJavascript("window.lockTap ? lockTap(" + x / w + "," + y / w + ") : ''", v -> {
             if (v != null && v.length() > 2) Diag.log(this, "잠금 위에서 버튼 누름 " + v);
@@ -235,14 +221,6 @@ public class MainActivity extends Activity {
     // 안 풀고 그만두었거나 화면이 꺼지면 버린다: 나중에 풀 때 예전에 누른 것이 열리지 않게
     private void dropTap() {
         if (loaded) js("window.onNative && onNative('nogo')");
-    }
-
-    // 「누르면 잠금 풀기」 글은 건물 버튼 줄의 이름 위 틈에 놓는다. AI 줄이 있으면 그 줄(54)만큼 올린다(2026-12-25: 아이콘을 가렸다). 102 = 버튼 줄의 ＋·🎙보다 위(96이면 그 위쪽 끝을 덮어, 거기를 누르면 풀리기만 했다. 2026-12-26)
-    private void placeHint() {
-        if (lockHint == null) return;
-        android.widget.FrameLayout.LayoutParams lp = (android.widget.FrameLayout.LayoutParams) lockHint.getLayoutParams();
-        lp.bottomMargin = Math.round((Store.get(this).aiRow() ? 102 + 54 : 102) * getResources().getDisplayMetrics().density);
-        lockHint.setLayoutParams(lp);
     }
 
     // 잠금 위에서 급히 적기로 열었던 자판 입력을 다시 막는다(다른 칸에 글이 들어가지 않게)
@@ -271,7 +249,7 @@ public class MainActivity extends Activity {
             setShowWhenLocked(false);
             if (!lockMode) return;
             lockMode = false;
-            if (lockCover != null) { root.removeView(lockCover); lockCover = null; lockHint = null; }
+            if (lockCover != null) { root.removeView(lockCover); lockCover = null; }
             if (loaded) js("window.onNative && onNative('unlock')");   // 웹의 잠금 표시(LOCKED)를 끈다
             if (web != null) {
                 web.setFocusable(true);
@@ -329,7 +307,7 @@ public class MainActivity extends Activity {
         if (permWaiting != null && permLeft) {
             permWaiting = null;
             permLeft = false;
-            if (web != null) web.postDelayed(this::permStep, 400);
+            if (web != null) web.postDelayed(() -> { if (visible) permStep(); else permQueue.clear(); }, 400);   // 그사이 나갔으면 다른 앱 위에 설정 화면을 띄우지 않는다
             return;
         }
         // 잠금화면 위에 떠 있는 동안에는 보기만: 업데이트·알림을 묻지 않는다. 잠금이 풀렸으면 syncLock이 판을 걷고 아래 확인을 부른다
@@ -494,6 +472,8 @@ public class MainActivity extends Activity {
             Widget.draw(getApplicationContext());
         }
         @JavascriptInterface public String version() { return BuildConfig.VERSION_NAME; }
+        // 첫 화면이 지금 앞에 있나(잠금 위 포함). 누른 것이 늦게 처리될 때 화면이 묻는다(index.html 「늦은 누름」)
+        @JavascriptInterface public boolean here() { return visible || lockMode; }
         // 구글 로그인: 크롬 창 열기(pick = 계정 고르기를 꼭 띄움)
         @JavascriptInterface public void googleGo(boolean pick) {
             runOnUiThread(() -> { if (!app.recordkit.rel.GoogleAuth.open(MainActivity.this, pick)) tellGoogle("{\"error\":\"구글 화면을 열지 못했어요. 다시 눌러 주세요.\"}"); });
@@ -725,7 +705,7 @@ public class MainActivity extends Activity {
 
         // 맨 아래 AI 줄(2026-12-25 룡): 아이콘 · 열기(잠금 위에서는 안 연다) · 듀엣 숫자(-1 = 알림 읽기 꺼짐, -2 = 아직 못 셈)
         @JavascriptInterface public String aiIcon(String key) { return AiApps.icon(getApplicationContext(), key); }
-        @JavascriptInterface public void aiShow(boolean v, boolean chosen) { AiApps.show(getApplicationContext(), v, chosen); runOnUiThread(MainActivity.this::placeHint); }
+        @JavascriptInterface public void aiShow(boolean v, boolean chosen) { AiApps.show(getApplicationContext(), v, chosen); }
         @JavascriptInterface public int duetCount() { return AiApps.duet(getApplicationContext()); }
         // 「클로드에게」(2026-12-26): 적기 창 열기(물음에 답할 때는 물음·앞 내용과 함께) · 폰에 남은 못 보낸 줄 · 버리기 · 다시 보내기 · 결과 글 복사
         @JavascriptInterface public void claudeOpen(String q, String ctx, String re) { runOnUiThread(() -> ClaudeAsk.open(MainActivity.this, q, ctx, re)); }

@@ -267,7 +267,7 @@ public class ClaudeAsk extends Activity {
                 .setContentTitle(err == null ? "클로드에게 갔는지 몰라요" : "클로드에게 못 보냈어요")
                 .setContentText(err == null ? "누르면 확인하고, 안 갔으면 급히 적기에 남겨요" : err + " · 누르면 급히 적기에 남겨요")
                 .setAutoCancel(true)
-                .setContentIntent(PendingIntent.getActivity(c, 71, new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT))
+                .setContentIntent(PendingIntent.getActivity(c, 95, new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT))
                 .build());
         } catch (Exception ignored) {}
     }
