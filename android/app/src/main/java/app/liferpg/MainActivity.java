@@ -728,7 +728,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void aiShow(boolean v, boolean chosen) { AiApps.show(getApplicationContext(), v, chosen); runOnUiThread(MainActivity.this::placeHint); }
         @JavascriptInterface public int duetCount() { return AiApps.duet(getApplicationContext()); }
         // 「클로드에게」(2026-12-26): 적기 창 열기(물음에 답할 때는 물음·앞 내용과 함께) · 폰에 남은 못 보낸 줄 · 버리기 · 다시 보내기 · 결과 글 복사
-        @JavascriptInterface public void claudeOpen(String q, String ctx) { runOnUiThread(() -> ClaudeAsk.open(MainActivity.this, q, ctx)); }
+        @JavascriptInterface public void claudeOpen(String q, String ctx, String re) { runOnUiThread(() -> ClaudeAsk.open(MainActivity.this, q, ctx, re)); }
+        @JavascriptInterface public void claudeAllow(boolean on) { ClaudeAsk.allow(getApplicationContext(), on); }
         @JavascriptInterface public String claudeItems() { return ClaudeAsk.items(getApplicationContext()); }
         @JavascriptInterface public void claudeDrop(String id) { ClaudeAsk.drop(getApplicationContext(), id); }
         @JavascriptInterface public void claudeResend(String id) { ClaudeAsk.post(getApplicationContext(), id); }

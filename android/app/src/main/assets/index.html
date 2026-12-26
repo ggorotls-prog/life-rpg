@@ -397,7 +397,7 @@ async function load(){
     const before = RES ? RES.totalXp : null;
     if (!data || !Array.isArray(data.rows)) daysOk = false;
     if (daysOk) DAYS = data; else data = DAYS || {name: home.name, today: home.today, peaks: {}, rows: []};   // 못 받았으면 앞에 받은 것, 그것도 없으면 빈 것
-    if (me && !me.error) { ME = me; qFill(me.name); }   // 계산 전에: 연 기록만 계산에 넣는다
+    if (me && !me.error) { ME = me; qFill(me.name); try { Native.claudeAllow(!!me.owner); } catch (e) {} }   // 계산 전에: 연 기록만 계산에 넣는다
     const res = compute(data), peaks = applyPeaks(res, data.peaks);
     HOME = home; if (gd && !gd.failed) GENDER = gd.gender || null;
     render(res, data);
@@ -1311,45 +1311,55 @@ const clRun = x => x.state !== '끝' && x.state !== '실패';
 const clGet = id => CL.find(x => x.id === id);
 function clToQuick(rows){ const a = quickList(), has = new Set(a.map(x => x.id)), add = rows.filter(x => !has.has(x.id));
   if (add.length) { ls.set(QK, add.concat(a)); drawQuick(); } }
-function clFix(){   // 폰에 남은 줄: 못 보낸 것은 급히 적기로, 보내다 끊긴 것은 같은 번호로 다시
-  let n = 0;
+function clQuick(id, t){   // 한 줄을 급히 적기로 옮기고 이 칸에서는 치운다. 같은 줄은 한 번만(번호 = 적은 시각이라 그대로 쓴다)
+  const seen = ls.get(CSEEN, []), q = {id, t}, first = !seen.includes(id);
+  if (first) { clToQuick([q]); qPush(q, '열림'); ls.set(CSEEN, seen.concat(id).slice(-200)); }
+  CL = CL.filter(y => y.id !== id); rpc('rpg_claude_dismiss', {p_token: token(), p_id: id}).catch(() => {});
+  return first;
+}
+function clFix(){   // 방금 받은 서버 목록과 견준다. 목록에 있으면 간 것(답만 못 받음)이라 폰 줄만 지운다: 두 번 시키지 않게
+  const lost = (id, t, why) => { if (clQuick(id, t)) toast(`클로드에게 못 시켰어요(${why || '인터넷'}). 급히 적기에 남겼어요`); };
   for (const x of clLocal()) {
-    if (x.s === '실패') { const q = {id: (Date.now() + n++).toString(36), t: x.t}; clToQuick([q]); qPush(q, '열림'); Native.claudeDrop(x.id);
-      rpc('rpg_claude_dismiss', {p_token: token(), p_id: x.id}).catch(() => {}); CL = CL.filter(y => y.id !== x.id);
-      toast(`클로드에게 못 시켰어요(${x.e || '인터넷'}). 급히 적기에 남겼어요`); }
-    else if (Date.now() - x.at > 90000) Native.claudeResend(x.id);
+    if (clGet(x.id)) Native.claudeDrop(x.id);
+    else if (x.s === '실패' || Date.now() - x.at > CLATE) { lost(x.id, x.t, x.e); Native.claudeDrop(x.id); }   // 한참 지난 글을 저절로 시키면 「내일」이 밀린다
+    else if (Date.now() - x.at > 90000) Native.claudeResend(x.id);   // 보내다 끊긴 것은 같은 번호로 다시
   }
+  for (const y of CL.filter(y => y.state === '실패')) lost(y.id, clSaid(y), y.error);
 }
 async function clPull(now){
   if (!clOn() || !token() || (!now && Date.now() - CPULL < 8000)) return; CPULL = Date.now();
   clearTimeout(CTIMER);
-  try { const r = await rpc('rpg_claude_list', {p_token: token()});
-    if (Array.isArray(r)) { CL = r.filter(x => /^[\w-]+$/.test(x.id));
+  let got = false;
+  try { const r = await rpc('rpg_claude_list', {p_token: token()}); got = Array.isArray(r);
+    if (got) { CL = r.filter(x => /^[\w-]+$/.test(x.id));
       const seen = ls.get(CSEEN, []), rows = CL.flatMap(x => x.memos || []).filter(m => !seen.includes(m.id));
       if (rows.length) { clToQuick(rows.map(m => ({id: m.id, t: m.t}))); ls.set(CSEEN, seen.concat(rows.map(m => m.id)).slice(-200)); } } } catch(e) {}
-  clFix(); clDraw();
+  if (got) clFix(); clDraw();   // 목록을 못 받았으면 갔는지 모르니 옮기지 않고 그대로 둔다
   if (!document.hidden && (clLocal().length || CL.some(x => clRun(x) && Date.now() - x.at < CLATE))) CTIMER = setTimeout(() => clPull(true), 5000);
 }
 function clRows(){
   if (!clOn()) return '';
-  const wait = clLocal().filter(x => x.s !== '실패' && !clGet(x.id)).map(x => ({id: x.id, body: x.t, state: '보내는 중', at: x.at}));
-  return wait.concat(CL).map(x => {
-    const run = clRun(x), late = run && Date.now() - x.at > CLATE;
-    const st = late ? '결과가 안 왔어요' : x.state === '보내는 중' ? '보내는 중' : run ? '클로드가 하는 중' : x.state === '실패' ? '못 했어요' : '다 했어요';
+  const loc = clLocal(), re = new Set(loc.map(x => x.re)), lock = typeof LOCKED !== 'undefined' && LOCKED;
+  const wait = loc.filter(x => !clGet(x.id)).map(x => ({id: x.id, body: x.t, state: x.s === '실패' ? '갔는지 확인 중' : '보내는 중', at: x.at, loc: 1}));
+  return wait.concat(CL.filter(x => !re.has(x.id))).map(x => {   // 답을 보낸 앞 물음은 숨긴다(또 답하지 않게)
+    const run = clRun(x), late = run && !x.loc && Date.now() - x.at > CLATE;
+    const st = late ? '결과가 안 왔어요' : x.loc ? x.state : run ? '클로드가 하는 중' : x.state === '실패' ? '못 했어요' : '다 했어요';
+    if (lock) return `<div class="clx${run && !late ? ' run' : ''}"><div class="clh"><b>${st}</b><span>클로드에게 시킨 일</span></div></div>`;   // 잠금 위에서는 글을 안 보인다
     const say = late ? '클로드 앱에서 확인해 주세요' : x.state === '실패' ? x.error || '' : x.result || '';
     return `<div class="clx${run && !late ? ' run' : ''}"><div class="clh"><b>${st}</b><span>${esc(clSaid(x).split('\n')[0])}</span></div>
       ${say ? `<div class="clr" onclick="clMore('${x.id}')">${esc(say)}</div>` : ''}${x.question ? `<div class="clq">${esc(x.question)}</div>` : ''}
-      ${run && !late ? '' : `<div class="clb">${x.question ? `<b onclick="clReply('${x.id}')">답하기</b>` : ''}${late ? `<b onclick="Native.aiOpen('code')">클로드 앱 열기</b>` : ''}<b class="off" onclick="clGone('${x.id}')">치우기</b></div>`}</div>`; }).join('');
+      ${run && !late ? '' : `<div class="clb">${x.question ? `<b onclick="clReply('${x.id}')">답하기</b>` : ''}${late ? `<b onclick="Native.aiOpen('code')">클로드 앱 열기</b><b class="off" onclick="clKeep('${x.id}')">급히 적기로</b>` : ''}<b class="off" onclick="clGone('${x.id}')">치우기</b></div>`}</div>`; }).join('');
 }
-function clDraw(){ const b = document.getElementById('clBox'); if (!b) return; const h = clRows(); b.innerHTML = h; b.style.display = h ? '' : 'none'; }
-window.clMore = id => { const x = clGet(id); if (!x || !x.result) return;
+function clDraw(){ const b = document.getElementById('clBox'); if (!b) return; const h = clRows(); if (b._h === h) return; b._h = h; b.innerHTML = h; b.style.display = h ? '' : 'none'; reHole(); }
+window.clMore = id => { if (qLocked()) return; const x = clGet(id); if (!x || !x.result) return;
   const s = sheet(`<h3>클로드가 한 일</h3><div class="small mute">${esc(clSaid(x))}</div><div style="white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0;user-select:text;-webkit-user-select:text">${esc(x.result)}</div>
     <button id="clCopy">복사</button>`);
   s.querySelector('#clCopy').onclick = () => { Native.claudeCopy(x.result); toast('복사했어요'); }; };
 window.clReply = id => { if (qLocked()) return; const x = clGet(id); if (!x) return;
-  Native.claudeOpen(x.question, `[앞서 시킨 일]\n${clSaid(x).slice(0, 500)}\n\n[그때 결과]\n${(x.result || '').slice(0, 600)}\n\n[클로드가 물은 것]\n${x.question.slice(0, 250)}`); };
-window.clNew = () => { if (!qLocked()) Native.claudeOpen('', ''); };
-window.clGone = async id => { CL = CL.filter(x => x.id !== id); clDraw(); try { await rpc('rpg_claude_dismiss', {p_token: token(), p_id: id}); } catch(e) { toast(errMsg(e)); clPull(true); } };
+  Native.claudeOpen(x.question, `[앞서 시킨 일]\n${clSaid(x).slice(0, 500)}\n\n[그때 결과]\n${(x.result || '').slice(0, 600)}\n\n[클로드가 물은 것]\n${x.question.slice(0, 250)}`, x.id); };
+window.clNew = () => { if (!qLocked()) Native.claudeOpen('', '', ''); };
+window.clKeep = id => { if (qLocked()) return; const x = clGet(id); if (!x) return; clQuick(id, clSaid(x)); clDraw(); toast('급히 적기에 남겼어요'); };
+window.clGone = async id => { if (qLocked()) return; CL = CL.filter(x => x.id !== id); clDraw(); try { await rpc('rpg_claude_dismiss', {p_token: token(), p_id: id}); } catch(e) { toast(errMsg(e)); clPull(true); } };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) clPull(true); });
 
 function aiRow(){
@@ -2036,11 +2046,11 @@ window.lockTap = (x, y) => { const e = document.elementFromPoint(x * innerWidth,
   LOCKGO = b && b.closest('#town .dock,#town .menu2') ? {b, at: Date.now()} : null; return LOCKGO ? b.getAttribute('onclick') : ''; };
 const lockGo = () => { const g = LOCKGO; if (LOCKED || !g) return; LOCKGO = null; if (Date.now() - g.at < 60000) g.b.click(); };
 window.onNative = ev => {
-  if (ev === 'unlock') { LOCKED = false; setTimeout(lockGo, 200); return; }   // 조금 뒤에: 풀리는 사이 다시 잠김으로 바뀌면 열지 않는다
+  if (ev === 'unlock') { LOCKED = false; clDraw(); setTimeout(lockGo, 200); return; }   // 조금 뒤에: 풀리는 사이 다시 잠김으로 바뀌면 열지 않는다
   if (ev === 'nogo') { LOCKGO = null; return; }
   if (ev === 'gone') { PENDING = null; GONE = Date.now(); return; }   // 누르고 바로 나감: 불러온 뒤에 뒤에서 열리지 않게
   // 잠금화면 위에 뜰 때: 열려 있던 창을 다 닫고 마을로(잠금을 안 푼 사람에게 적던 글·보고서가 보이지 않게)
-  if (ev === 'lock') { LOCKED = true; document.querySelectorAll('.sheet,.ov,.doc').forEach(x => x.remove()); try { if (CUR !== 'town' && document.getElementById('nav').style.display !== 'none') tab('town'); } catch (e) {} requestAnimationFrame(fitBubbles); return; }
+  if (ev === 'lock') { LOCKED = true; clDraw(); document.querySelectorAll('.sheet,.ov,.doc').forEach(x => x.remove()); try { if (CUR !== 'town' && document.getElementById('nav').style.display !== 'none') tab('town'); } catch (e) {} requestAnimationFrame(fitBubbles); return; }
   if (ev === 'duet') { duetDraw(); return; }
   if (ev === 'resume') { if (GONE && Date.now() - GONE > 600000) window._gateGo = null; GONE = 0;   // 설정에 갔다가 한참 뒤에 돌아오면 예전에 누른 건물을 열지 않는다(2026-12-26)
     duetDraw(); load(); const ss = document.getElementById('setupSheet'); if (ss) setupView(ss.dataset.pack, window._gateGo); return; }

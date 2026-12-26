@@ -209,6 +209,7 @@
         <activity
             android:name=".ClaudeAsk"
             android:exported="true"
+            android:launchMode="singleTask"
             android:label="클로드에게"
             android:excludeFromRecents="true"
             android:taskAffinity=""
