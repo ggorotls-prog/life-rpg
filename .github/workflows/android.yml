@@ -606,7 +606,10 @@ jobs:
           ok '위젯에서 누른 것이 기다리는 중' "$(js "String(PENDING)")" home
           adb shell input keyevent KEYCODE_HOME; sleep 3; ok '바로 나가면 버림' "$(js "String(PENDING)")" null
           for i in 1 2 3 4 5 6; do adb shell am kill $P; sleep 3; [ -z "$(adb shell pidof $P)" ] && break; done; echo "   앱이 꺼짐: $([ -z "$(adb shell pidof $P)" ] && echo 예 || echo 아니오)"
-          adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $P/.MainActivity >/dev/null; sleep 8; ok '폰이 앱을 닫았다 켜도 옛것이 안 열림' "$(js "String(PENDING)")" null
+          # 가상 폰이 막 켜졌을 때 구글 서비스가 스스로 다시 켜지며, 그 글꼴을 쓰던 앱까지 폰이 닫는 일이 있다(2026-12-27 기록으로 확인). 그 기록이 있을 때만 한 번 더 켜 본다
+          cold() { adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $P/.MainActivity >/dev/null; sleep 8; js "String(PENDING)"; }
+          R=$(cold); [ -z "$R" ] && adb logcat -d -b events | grep -a "am_kill.*$P" | tail -1 | grep -q "in dying proc com.google.android" && R=$(cold)
+          ok '폰이 앱을 닫았다 켜도 옛것이 안 열림' "$R" null
           fi
           front; js "$ROW" >/dev/null; ROWED=1; keep
           if [ $PART = 1 ]; then
