@@ -208,7 +208,7 @@ async function load(){
     const [home, me] = await Promise.all([rpc('rpg_home', {p_token: token()}), rpc('rpg_me', {p_token: token()}).catch(() => null)]);
     if (n < LOADED) return; LOADED = n;
     if (me && !me.error) { ME = me; qFill(me.name); }
-    HOME = home; READY = true;
+    HOME = tHide(home); READY = true;
     town(home);
     showTown();
     // 기존 사용자: 동의 창을 먼저(쓸 기록 고르기 + 동의, 2026-11-16 법무사 「이미 쓰는 사람도 같은 동의」)
@@ -295,7 +295,9 @@ async function checkWait(){
   else if (r.status === 'none') { b.innerHTML = '신청이 승인되지 않았거나 지워졌어요. 궁금하면 초대한 사람(관리자)에게 물어봐 주세요.'; setWait(''); }   // 거절하면 신청 줄을 바로 지워서 'none'이 온다(2026-11-18)
 }
 
-window.logout = () => { try { window.Native && Native.closeOthers && Native.closeOthers(); } catch(e) {} const t = token(); rpc('rpg_logout', {p_token: t}).catch(() => {}); loginView(); keepDrop(); };
+window.logout = () => { try { window.Native && Native.closeOthers && Native.closeOthers(); } catch(e) {} const t = token();
+  Promise.all(tWait().map(x => rpc('rpg_task_done', {p_token: t, p_id: x.id}).catch(() => {}))).then(() => rpc('rpg_logout', {p_token: t})).catch(() => {});   // 5초를 안 기다린 완료부터 올린다
+  loginView(); keepDrop(); };
 // 로그아웃·탈퇴·로그인 풀림(2026-11-18): 그 사람 것을 모두 지운다 — 화면 변수, 이 폰에 둔 것, 위젯 요약, 앱 안 다른 기록 화면의 로그인.
 // 남기는 것: 가입 승인 기다리는 닉네임(rpg_wait)·적던 가입 신청(rpg_signup_draft) = 로그인 전 상태, 「켜야 할 것」을 봤는지(rpg_setup_seen) = 이 폰 설정
 // 2026-12-24 점검: 로그인이 저절로 풀린 때(만료·비밀번호 바꿈)는 못 올린 급히 적기와 쓰던 일기를 따로 접어 둔다(KEEP). 화면에는 안 보이고,
@@ -310,19 +312,21 @@ const keepDrop = () => { try { localStorage.removeItem(KEEP); } catch(e) {} };
 function keepBack(name){ const k = ls.get(KEEP, null); keepDrop(); if (!k || !name || k.u !== name) return;
   if (Array.isArray(k.quick) && k.quick.length) ls.set('rpg_quick', k.quick);
   if (Array.isArray(k.q) && k.q.length) ls.set('rpg_quick_q', k.q);
+  if (Array.isArray(k.tq) && k.tq.length) ls.set(TQ, k.tq);
   if (k.draft) ls.set('rpg_diary_draft', k.draft);
   if (k.draftOld) ls.set('rpg_diary_draft_old', k.draftOld);
   if (k.wip) ls.set(WIP, k.wip);
   if (k.ai) ls.set('rpg_ai', k.ai);
   ls.set('rpg_quick_mig', true); }
 function wipeMe(keep){
-  if (keep) { const u = ls.get('rpg_user', ''), quick = ls.get('rpg_quick', []), q = ls.get('rpg_quick_q', []), draft = ls.get('rpg_diary_draft', null), draftOld = ls.get('rpg_diary_draft_old', null), wip = ls.get(WIP, null), ai = ls.get('rpg_ai', '');
-    if (u && (ai || quick.length || q.length || draft || draftOld || (wip && Object.keys(wip).length))) ls.set(KEEP, {u, quick, q, draft, draftOld, wip, ai}); }
+  if (keep) { const u = ls.get('rpg_user', ''), quick = ls.get('rpg_quick', []), q = ls.get('rpg_quick_q', []), tq = ls.get(TQ, []), draft = ls.get('rpg_diary_draft', null), draftOld = ls.get('rpg_diary_draft_old', null), wip = ls.get(WIP, null), ai = ls.get('rpg_ai', '');
+    if (u && (ai || quick.length || q.length || tq.length || draft || draftOld || (wip && Object.keys(wip).length))) ls.set(KEEP, {u, quick, q, tq, draft, draftOld, wip, ai}); }
   READ.clear();   // 읽은 약관 기억도 사람마다 새로(2026-11-20 프로그래머)
   setToken(''); LOADED = ++LOADN;   // 부르던 것의 답은 받지 않는다
   ME = null; HOME = null; READY = false; PENDING = null; CHANGED = false; LOOSE_OPEN = false;
+  clearTimeout(TTIMER); TTIMER = 0; EVCNT = null;
   SP = null; BREAD = null; BOPEN = null; BROUNDS = 0; BSTART = null; BDONE = []; BAPP = new Set(); BAPPTODAY = 0;
-  for (const k of ['rpg_last','rpg_seen','rpg_tab','rpg_bopen','rpg_pray_start','rpg_fw_kind','rpg_quick','rpg_quick_q','rpg_quick_old','rpg_quick_mig','rpg_diary_draft','rpg_diary_draft_old',WIP,'rpg_ai']) { try { localStorage.removeItem(k); } catch(e) {} }
+  for (const k of ['rpg_last','rpg_seen','rpg_tab','rpg_bopen','rpg_pray_start','rpg_fw_kind','rpg_quick','rpg_quick_q','rpg_quick_old','rpg_quick_mig',TQ,'rpg_diary_draft','rpg_diary_draft_old',WIP,'rpg_ai']) { try { localStorage.removeItem(k); } catch(e) {} }
   document.querySelectorAll('.sheet,.doc').forEach(x => x.remove());
   try { window.Native && Native.wipe && Native.wipe(); } catch(e) {}
 }
@@ -937,10 +941,11 @@ function evLine(e){
   return `<div class="evl${!e.allDay && e.begin <= now ? ' now' : ''}" onclick="openEv('${evReg(e)}')"><span class="tt">${t}</span><span class="nm">${esc(e.title || '(제목 없음)')}</span><span class="evc" data-k="${esc(evKey(e))}"></span></div>`;
 }
 let EVC_N = 0;
-async function fillEvCounts(){
+let EVCNT = null;   // 마지막으로 받은 일정별 할 일 수
+async function fillEvCounts(quiet){
   const sp = [...document.querySelectorAll('.evc')]; if (!sp.length || !has('업무')) return;
   const n = ++EVC_N;   // 늦게 온 옛 답이 새 숫자를 덮지 않게
-  try { const c = await rpc('rpg_event_counts', {p_token: token(), p_keys: sp.map(s => s.dataset.k)}) || {};
+  try { const c = quiet && EVCNT || (EVCNT = await rpc('rpg_event_counts', {p_token: token(), p_keys: sp.map(s => s.dataset.k)}) || {});
     if (n !== EVC_N) return;
     sp.forEach(s => { const v = c[s.dataset.k]; s.textContent = v ? '할 일 ' + v[0] + '/' + v[1] : ''; s.classList.toggle('all', !!v && v[0] === v[1]); });
   } catch (e) { if (n === EVC_N) sp.forEach(s => { if (!s.textContent) s.textContent = '할 일 ?'; }); }   // 못 불러와도 「여기 할 일 있음」은 보이게
@@ -1082,7 +1087,7 @@ function duetDraw(){
   s.textContent = c === -1 ? '숫자 켜기' : c < -1 ? '확인 중' : '';   // 확인 중 = 켜져 있는데 폰이 아직 안 붙임(붙으면 저절로 바뀐다)
   s.onclick = c === -1 ? e => { e.stopPropagation(); Native.permOpen('finNotice'); } : null;
 }
-function town(h){
+function town(h, quiet){   // quiet = 있는 것으로 다시 그리기만(서버를 안 부른다)
   if (qTyping() && !PENDING) { TOWN_LATE = true; return; }
   TOWN_LATE = false;
   loadPlans();
@@ -1129,11 +1134,12 @@ function town(h){
   wipBind(document.getElementById('qIn'), 'quick');   // ＋를 안 누른 글도 화면이 꺼지거나 다른 앱에 다녀와도 남게(2026-12-26)
   for (const [q, y] of keep) { const b = document.querySelector(q); if (b) b.scrollTop = y; }
   requestAnimationFrame(fitBubbles);
-  fillEvCounts();
-  qFlush();   // 못 올린 급히 적기가 있으면 올린다
-  qPull();    // 서버에서 닫힌 급히 적기는 폰에서도 지운다
+  if (!quiet) { qFlush();   // 못 올린 급히 적기가 있으면 올린다
+    qPull();    // 서버에서 닫힌 급히 적기는 폰에서도 지운다
+    if (!TTIMER) tFlush(); }   // 못 올린 완료가 있으면 올린다
   const ts = document.getElementById('todaySheet');
-  if (ts) { ts.querySelector('.in').innerHTML = todayCard(h) + TAIL; fillEvCounts(); }
+  if (ts) ts.querySelector('.in').innerHTML = todayCard(h) + TAIL;
+  fillEvCounts(quiet);
   if (PENDING) { const p = PENDING; PENDING = null; openFrom(p); }
 }
 // 위젯 버튼(🏠 👛 ⛪)·알림으로 열렸을 때: 불러온 뒤 그 창을 연다.
@@ -1259,16 +1265,46 @@ window.tDel = async id => {
     const ft = !!document.getElementById('todaySheet'); await load(); if (ft) openToday(); toast('되돌렸어요'); };
   tt.appendChild(u); clearTimeout(tt._h); tt._h = setTimeout(() => tt.classList.remove('on'), 5000);
 };
+// ○ = 완료. 묻지 않고 바로 지우고 5초 「되돌리기」를 보인다(2026-12-27 룡 「추천대로」). 급히 적기와 같은 꼴
+// 서버에는 5초 뒤에 올린다: 되돌리면 서버에는 아무 일도 없다. 그 전에 앱을 나가면 바로 올리고, 못 올린 것은 폰(TQ, 할 일 번호와 이름만)에 두었다가 다시 올린다
+const TQ = 'rpg_done_q';
+let TTIMER = 0, TSYNC = false, TUNDO = null;
+const tWait = () => ls.get(TQ, []).filter(x => x.u === qUser());
+const tDrop = id => ls.set(TQ, ls.get(TQ, []).filter(x => x.id !== id));
+// 아직 안 올린 완료는 새로 받은 목록에서도 뺀다
+function tHide(h){ const w = new Set(tWait().map(x => x.id)); if (!w.size || !h || !h.tasks) return h;
+  const n = h.tasks.length; h.tasks = h.tasks.filter(x => !w.has(x.id)); h.tasks_done_today = (+h.tasks_done_today || 0) + n - h.tasks.length; return h; }
 window.doneTask = (id, mine) => {
   if (!mine) { window.Native && Native.openTodo && Native.openTodo(); return; }
-  const t = HOME.tasks.find(x => x.id === id);
-  // 「오늘」 창에서 눌렀으면 확인 뒤 「오늘」 창을 다시 연다(sheet()가 아래 창을 지우기 때문. 2026-11-22 룡 「완료 누르면 오늘 창이 닫힘」)
-  const back = () => { if (fromToday) openToday(); };
-  const fromToday = !!document.getElementById('todaySheet');
-  const s = sheet(`<h3>완료할까요?</h3><div>${esc(t ? t.title : '')}</div><div style="display:flex;gap:8px;margin-top:14px"><button class="ghost" id="no">아니요</button><button id="yes">완료</button></div>`);
-  s.querySelector('#no').onclick = () => { closeSheet(); back(); };
-  s.querySelector('#yes').onclick = async () => { await save('rpg_task_done', {p_id: id}, '완료'); back(); };
+  const i = HOME.tasks.findIndex(x => x.id === id), t = HOME.tasks[i]; if (!t) return;
+  ls.set(TQ, [...ls.get(TQ, []).filter(x => x.id !== id), {id, u: qUser()}]);
+  tHide(HOME); town(HOME, true); toast('했어요 · ' + t.title);
+  const b = document.getElementById('toast'), u = TUNDO = document.createElement('b');
+  u.textContent = ' 되돌리기'; u.style.cssText = 'margin-left:10px;text-decoration:underline;cursor:pointer';
+  u.onclick = () => { tDrop(id); TUNDO = null; b.classList.remove('on');
+    if (HOME && !HOME.tasks.some(x => x.id === id)) { HOME.tasks.splice(Math.min(i, HOME.tasks.length), 0, t); HOME.tasks_done_today--; town(HOME, true); } };
+  b.appendChild(u); clearTimeout(b._h); b._h = setTimeout(() => b.classList.remove('on'), 5000);
+  clearTimeout(TTIMER); TTIMER = setTimeout(tFlush, 5000);
 };
+async function tFlush(){
+  clearTimeout(TTIMER); TTIMER = 0;
+  if (TSYNC) { TTIMER = setTimeout(tFlush, 1000); return; }
+  const q = tWait(); if (!q.length || !token()) return;
+  if (TUNDO) { if (TUNDO.isConnected) document.getElementById('toast').classList.remove('on'); TUNDO.remove(); TUNDO = null; }   // 올리기 시작하면 되돌리기는 끝
+  let again = false, msg = ''; TSYNC = true;
+  for (const x of q) {
+    try { const r = await rpc('rpg_task_done', {p_token: token(), p_id: x.id});
+      if (r && r.error && !x.n) msg = r.error;   // 답이 끊겨 다시 보낸 것(n)은 앞에 보낸 것이 들어가 있는 것이라 말하지 않는다
+      tDrop(x.id); again = true;
+    } catch (e) {
+      if (e && e.status) { again = true; if (!(e.body && e.body.message === 'auth')) { tDrop(x.id); msg = '완료하지 못했어요. ' + errMsg(e); } else break; }   // 로그인이 풀림: 다시 들어오면 올린다
+      else { if (!x.n) msg = '인터넷이 안 돼서 폰에 두었어요. 이어지면 완료로 올려요';
+        ls.set(TQ, ls.get(TQ, []).map(y => y.id === x.id ? Object.assign({}, y, {n: 1}) : y)); break; }
+    }
+  }
+  TSYNC = false; if (msg) toast(msg); if (again) load();
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) tFlush(); });
 
 function sheet(html){
   document.querySelectorAll('.sheet').forEach(s => s.remove());

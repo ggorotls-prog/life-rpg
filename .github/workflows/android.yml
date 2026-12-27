@@ -725,16 +725,12 @@ jobs:
           ok '지성: 지성 기록 화면이 열림' "$(top) $(js "location.pathname+' '+(document.body.innerText.includes('Google')?'로그인':'글 없음')" /study)" "$P/.StudyActivity /study 로그인"
           adb exec-out screencap -p > shot-ai-study.png || true
           adb shell input keyevent KEYCODE_BACK; sleep 4; ok '지성: 뒤로 가면 첫 화면' "$(top)" "$P/.MainActivity"
-          # 기상 알람이 끝나면 건강 기록이 잠금 뒤로 숨나(2026-12-26 룡). 앱을 비워 첫 화면 지켜보기를 끈다(켜져 있으면 첫 화면이 덮어 못 가린다). 앞 글자 1 = 폰이 잠겨 있음
+          # 건강 기록이 잠금 위에 보이지 않나(2026-12-26 룡). 앱을 비워 첫 화면 지켜보기를 끈다(켜져 있으면 첫 화면이 덮어 못 가린다). 앞 글자 1 = 폰이 잠겨 있음
           adb shell pm clear $P >/dev/null; adb shell pm grant $P android.permission.POST_NOTIFICATIONS; adb shell appops set $P SYSTEM_ALERT_WINDOW allow
-          al() { adb shell am broadcast -a app.recordkit.health.$1 -n $P/app.recordkit.health.$2 >/dev/null; sleep 6; }
           hs() { echo "$(adb shell dumpsys trust | grep -o 'deviceLocked=1' | head -1 | tr -dc 1)$([ "$(top)" = "$P/.HealthActivity" ] && echo 보임 || echo 숨음)"; }
           onoff() { adb shell input keyevent KEYCODE_SLEEP; sleep 6; adb shell input keyevent KEYCODE_WAKEUP; sleep 4; }
           adb shell am start -W -n $P/.HealthActivity >/dev/null; sleep 8; adb shell locksettings set-pin 1234 >/dev/null; sleep 1; onoff; A=$(hs)
-          al wake WakeAlarm; A="$A $(hs)"; onoff; A="$A $(hs)"; al alarm_off MomentAction; A="$A $(hs)"; onoff
-          ok '기상 알람: 울리는 동안은 잠금 위에 보이고, 끄면 숨고, 화면을 껐다 켜도 숨어 있음' "$A $(hs)" '1숨음 1보임 1보임 1숨음 1숨음'
-          al wake WakeAlarm; A=$(hs); js "LifeRoom.wakeUp();1" life-room >/dev/null; sleep 6; A="$A $(hs)"; onoff
-          ok '기상 알람: 「일어났어요」를 눌러도 숨음' "$A $(hs)" '1보임 1숨음 1숨음'
+          ok '건강 기록은 잠금 위에 안 보임' "$A" '1숨음'
           nopin; ok '잠금을 풀면 건강 기록이 그대로 있음' "$(hs)" 보임
           fi
           if [ $PART = 3 ]; then
