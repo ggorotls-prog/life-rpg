@@ -324,7 +324,7 @@ function wipeMe(keep){
   READ.clear();   // 읽은 약관 기억도 사람마다 새로(2026-11-20 프로그래머)
   setToken(''); LOADED = ++LOADN;   // 부르던 것의 답은 받지 않는다
   ME = null; HOME = null; READY = false; PENDING = null; CHANGED = false; LOOSE_OPEN = false;
-  clearTimeout(TTIMER); TTIMER = 0; EVCNT = null;
+  clearTimeout(TTIMER); TTIMER = 0; TBATCH = []; TMSG = ''; EVCNT = null;
   SP = null; BREAD = null; BOPEN = null; BROUNDS = 0; BSTART = null; BDONE = []; BAPP = new Set(); BAPPTODAY = 0;
   for (const k of ['rpg_last','rpg_seen','rpg_tab','rpg_bopen','rpg_pray_start','rpg_fw_kind','rpg_quick','rpg_quick_q','rpg_quick_old','rpg_quick_mig',TQ,'rpg_diary_draft','rpg_diary_draft_old',WIP,'rpg_ai']) { try { localStorage.removeItem(k); } catch(e) {} }
   document.querySelectorAll('.sheet,.doc').forEach(x => x.remove());
@@ -1268,7 +1268,7 @@ window.tDel = async id => {
 // ○ = 완료. 묻지 않고 바로 지우고 5초 「되돌리기」를 보인다(2026-12-27 룡 「추천대로」). 급히 적기와 같은 꼴
 // 서버에는 5초 뒤에 올린다: 되돌리면 서버에는 아무 일도 없다. 그 전에 앱을 나가면 바로 올리고, 못 올린 것은 폰(TQ, 할 일 번호와 이름만)에 두었다가 다시 올린다
 const TQ = 'rpg_done_q';
-let TTIMER = 0, TSYNC = false, TUNDO = null;
+let TTIMER = 0, TSYNC = false, TUNDO = null, TLAST = 0, TBATCH = [], TMSG = '';   // TBATCH = 아직 안 올려 되돌릴 수 있는 것
 const tWait = () => ls.get(TQ, []).filter(x => x.u === qUser());
 const tDrop = id => ls.set(TQ, ls.get(TQ, []).filter(x => x.id !== id));
 // 아직 안 올린 완료는 새로 받은 목록에서도 뺀다
@@ -1276,35 +1276,44 @@ function tHide(h){ const w = new Set(tWait().map(x => x.id)); if (!w.size || !h 
   const n = h.tasks.length; h.tasks = h.tasks.filter(x => !w.has(x.id)); h.tasks_done_today = (+h.tasks_done_today || 0) + n - h.tasks.length; return h; }
 window.doneTask = (id, mine) => {
   if (!mine) { window.Native && Native.openTodo && Native.openTodo(); return; }
+  if (Date.now() - TLAST < 400) return;   // 톡톡 두 번: 줄이 올라와 다음 할 일까지 완료되지 않게
   const i = HOME.tasks.findIndex(x => x.id === id), t = HOME.tasks[i]; if (!t) return;
+  TLAST = Date.now(); TBATCH.push({i, t});
   ls.set(TQ, [...ls.get(TQ, []).filter(x => x.id !== id), {id, u: qUser()}]);
-  tHide(HOME); town(HOME, true); toast('했어요 · ' + t.title);
+  tHide(HOME); town(HOME, true); toast('했어요 · ' + t.title + (TBATCH.length > 1 ? ' 외 ' + (TBATCH.length - 1) + '개' : ''));
   const b = document.getElementById('toast'), u = TUNDO = document.createElement('b');
   u.textContent = ' 되돌리기'; u.style.cssText = 'margin-left:10px;text-decoration:underline;cursor:pointer';
-  u.onclick = () => { tDrop(id); TUNDO = null; b.classList.remove('on');
-    if (HOME && !HOME.tasks.some(x => x.id === id)) { HOME.tasks.splice(Math.min(i, HOME.tasks.length), 0, t); HOME.tasks_done_today--; town(HOME, true); } };
+  u.onclick = () => { const back = TBATCH.reverse(); TBATCH = []; TUNDO = null; b.classList.remove('on'); clearTimeout(TTIMER); TTIMER = 0;   // 잇달아 누른 것은 함께 되돌린다
+    for (const x of back) { tDrop(x.t.id); if (HOME && !HOME.tasks.some(y => y.id === x.t.id)) { HOME.tasks.splice(Math.min(x.i, HOME.tasks.length), 0, x.t); HOME.tasks_done_today--; } }
+    if (HOME) town(HOME, true); };
   b.appendChild(u); clearTimeout(b._h); b._h = setTimeout(() => b.classList.remove('on'), 5000);
   clearTimeout(TTIMER); TTIMER = setTimeout(tFlush, 5000);
 };
 async function tFlush(){
   clearTimeout(TTIMER); TTIMER = 0;
   if (TSYNC) { TTIMER = setTimeout(tFlush, 1000); return; }
-  const q = tWait(); if (!q.length || !token()) return;
-  if (TUNDO) { if (TUNDO.isConnected) document.getElementById('toast').classList.remove('on'); TUNDO.remove(); TUNDO = null; }   // 올리기 시작하면 되돌리기는 끝
+  const q = tWait(), tk = token(); if (!q.length || !tk) return;
+  TBATCH = []; if (TUNDO) { if (TUNDO.isConnected) document.getElementById('toast').classList.remove('on'); TUNDO.remove(); TUNDO = null; }   // 올리기 시작하면 되돌리기는 끝
   let again = false, msg = ''; TSYNC = true;
+  const ids = new Set(q.map(x => x.id)); ls.set(TQ, ls.get(TQ, []).map(y => ids.has(y.id) ? Object.assign({}, y, {n: (y.n || 0) + 1}) : y));   // n = 보내 본 횟수(답을 못 받고 꺼져도 남게 먼저 적는다)
   for (const x of q) {
-    try { const r = await rpc('rpg_task_done', {p_token: token(), p_id: x.id});
-      if (r && r.error && !x.n) msg = r.error;   // 답이 끊겨 다시 보낸 것(n)은 앞에 보낸 것이 들어가 있는 것이라 말하지 않는다
+    if (token() !== tk) break;   // 그새 로그아웃하거나 다른 사람이 들어왔으면 멈춘다
+    try { const r = await rpc('rpg_task_done', {p_token: tk, p_id: x.id});
+      if (r && r.error && !x.n) msg = r.error;   // 다시 보낸 것은 앞에 보낸 것이 들어가 있는 것이라 말하지 않는다
       tDrop(x.id); again = true;
-    } catch (e) {
-      if (e && e.status) { again = true; if (!(e.body && e.body.message === 'auth')) { tDrop(x.id); msg = '완료하지 못했어요. ' + errMsg(e); } else break; }   // 로그인이 풀림: 다시 들어오면 올린다
-      else { if (!x.n) msg = '인터넷이 안 돼서 폰에 두었어요. 이어지면 완료로 올려요';
-        ls.set(TQ, ls.get(TQ, []).map(y => y.id === x.id ? Object.assign({}, y, {n: 1}) : y)); break; }
+    } catch (e) { const st = e && e.status || 0;
+      if (st && e.body && e.body.message === 'auth') { again = true; break; }   // 로그인이 풀림: 다시 들어오면 올린다
+      if (st && (st < 500 && st !== 429 || x.n > 4)) { tDrop(x.id); again = true; msg = '완료하지 못했어요. ' + errMsg(e); continue; }
+      if (!x.n) msg = '완료를 아직 못 올려 폰에 두었어요. 이어지면 다시 올려요';   // 인터넷 끊김·서버가 바쁨: 그대로 두었다가 다시
+      if (!st) break;
     }
   }
-  TSYNC = false; if (msg) toast(msg); if (again) load();
+  TSYNC = false; if (token() && token() !== tk) return;
+  if (msg) { if (document.hidden) TMSG = msg; else toast(msg); }   // 나가 있을 때 생긴 말은 돌아오면 보인다
+  if (again) load();
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden) tFlush(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) tFlush(); else if (TMSG) { toast(TMSG); TMSG = ''; } });
+window.addEventListener('online', () => { if (!TTIMER) tFlush(); });
 
 function sheet(html){
   document.querySelectorAll('.sheet').forEach(s => s.remove());
