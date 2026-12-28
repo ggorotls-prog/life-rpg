@@ -108,6 +108,8 @@ select{width:100%;font:inherit;padding:11px;border:1px solid var(--line);border-
 .menu2{position:fixed;top:calc(8px + env(safe-area-inset-top));right:10px;z-index:30;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.97);box-shadow:0 2px 8px rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;font-size:19px;line-height:1;color:var(--ink);cursor:pointer}
 .home2 .sec.top{padding-right:40px}.home2>.glass.small:first-child{padding-right:44px}
 .home2 .sec{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--mute);padding:4px 0 2px}.home2 .sec>span{margin-left:auto;font-weight:600;color:var(--brand)}
+/* 잠금화면 앞에 떠 있을 때만 보이는 작은 표시(2026-12-28 룡 「잠금화면이라고 작게 … 헷갈려」) */
+.lkb{display:none}body.locked .lkb{display:inline-block;background:#3a3f4b;color:#fff;border-radius:10px;padding:1px 8px;font-size:11px;font-weight:600;white-space:nowrap}
 .home2 .sec .ask{background:#fde7e3;color:#c8553d;border-radius:10px;padding:1px 8px;font-size:11px}
 .qin{display:flex;gap:6px}.qin input{flex:1;min-width:0;font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#fff}
 .qin b{width:42px;display:flex;align-items:center;justify-content:center;border-radius:10px;background:var(--brand);color:#fff;font-size:22px;cursor:pointer}
@@ -1123,7 +1125,7 @@ function town(h, quiet){   // quiet = 있는 것으로 다시 그리기만(서�
   document.getElementById('town').innerHTML = `<div class="home2">
     ${waitHtml}
     <b class="menu2" onclick="openMenu()" aria-label="설정">☰</b>
-    <div class="glass evs"><div class="sec top">다음 일정${ME && ME.pending ? `<span onclick="openJoins()" style="background:#c8553d;color:#fff;border-radius:10px;padding:2px 8px;font-size:12px">📮 신청 ${ME.pending}</span>` : '<span></span>'}</div>${evHtml}</div>
+    <div class="glass evs"><div class="sec top">다음 일정<b class="lkb">🔒 잠금화면</b>${ME && ME.pending ? `<span onclick="openJoins()" style="background:#c8553d;color:#fff;border-radius:10px;padding:2px 8px;font-size:12px">📮 신청 ${ME.pending}</span>` : '<span></span>'}</div>${evHtml}</div>
     ${has('업무') ? `<div class="glass evs td">${todayPeek(h)}</div>` : ''}
     <div class="glass qk" id="qkBox"><div class="sec">⚡ 급히 적기</div>
       <div id="qList">${quickRows()}</div>
@@ -1753,11 +1755,11 @@ const lockGo = () => { const g = LOCKGO; if (LOCKED || !g) return;
   if (window.Native && Native.here && !Native.here()) { g.t = g.t || Date.now(); if (Date.now() - g.t > 1500) LOCKGO = null; else setTimeout(lockGo, 200); return; }
   LOCKGO = null; if (Date.now() - g.at < 60000) g.b.click(); };
 window.onNative = ev => {
-  if (ev === 'unlock') { LOCKED = false; setTimeout(lockGo, 200); return; }   // 조금 뒤에: 풀리는 사이 다시 잠김으로 바뀌면 열지 않는다
+  if (ev === 'unlock') { LOCKED = false; document.body.classList.remove('locked'); setTimeout(lockGo, 200); return; }   // 조금 뒤에: 풀리는 사이 다시 잠김으로 바뀌면 열지 않는다
   if (ev === 'nogo') { LOCKGO = null; return; }
   if (ev === 'gone') { PENDING = null; GONE = Date.now(); return; }   // 누르고 바로 나감: 불러온 뒤에 뒤에서 열리지 않게
   // 잠금화면 위에 뜰 때: 열려 있던 창을 다 닫고 마을로(잠금을 안 푼 사람에게 적던 글·보고서가 보이지 않게)
-  if (ev === 'lock') { LOCKED = true; document.querySelectorAll('.sheet,.doc').forEach(x => x.remove()); requestAnimationFrame(fitBubbles); return; }
+  if (ev === 'lock') { LOCKED = true; document.body.classList.add('locked'); document.querySelectorAll('.sheet,.doc').forEach(x => x.remove()); requestAnimationFrame(fitBubbles); return; }
   if (ev === 'duet') { duetDraw(); return; }
   if (ev === 'resume') { if (GONE && Date.now() - GONE > 600000) window._gateGo = null; GONE = 0;   // 설정에 갔다가 한참 뒤에 돌아오면 예전에 누른 건물을 열지 않는다(2026-12-26)
     duetDraw(); load(); const ss = document.getElementById('setupSheet'); if (ss) setupView(ss.dataset.pack, window._gateGo); return; }
