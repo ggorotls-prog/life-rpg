@@ -705,7 +705,7 @@ jobs:
           lk; js "$ROW" >/dev/null; sleep 1
           adb exec-out screencap -p > shot-ai-lock.png || true
           for i in 1 2 3; do adb shell rm -f /sdcard/l.xml; adb shell uiautomator dump /sdcard/l.xml >/dev/null 2>&1; adb shell cat /sdcard/l.xml > l.xml; grep -q '잠금 풀기' l.xml && break; sleep 2; done
-          ok '잠금 위에 「🔒 잠금화면」 표시가 보임(2026-12-28)' "$(js "$LKB")" block; adb exec-out screencap -p > shot-ai-lockmark.png || true
+          ok '잠금 위에 「🔒 잠금화면」 표시가 보임(2026-12-28)' "$(js "$LKB")" block; sleep 2; adb exec-out screencap -p > shot-ai-lockmark.png || true
           ok '잠금 위에 「누르면 잠금 풀기」 글이 안 보이고 판은 있음(2026-12-26)' "$(grep -c 'text="[^"]*잠금 풀기' l.xml) $(grep -c 'content-desc="잠금 풀기"' l.xml)" '0 1'
           # 늦은 누름(2026-12-26 룡 「코드를 눌렀다가 나와서 바로 피클을 눌렀는데 코드가 켜지던지」): 화면이 바쁠 때 코드를 누르고 나가 피클을 열면, 뒤늦게 코드가 덮지 않나
           BOT=$(python3 -c "import re;print(max(int(v) for v in re.findall(r'package=\"app.liferpg\"[^>]*bounds=\"\[\d+,\d+\]\[\d+,(\d+)\]\"',open('l.xml',encoding='utf-8').read())))")
