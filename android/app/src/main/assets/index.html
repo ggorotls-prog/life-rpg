@@ -1458,13 +1458,13 @@ window.openFather = async () => {
   const btn = (k, ic, nm, sub) => `<div class="tile sm" data-k="${k}"><div class="ic">${ic}</div><div class="nm">${nm}</div><div class="st">${sub}</div></div>`;
   const pct = Math.round(BREAD.size / BIBLE_ALL * 1000) / 10, nx = bibleNext();
   const apct = Math.round(BAPP.size / BIBLE_ALL * 1000) / 10, anx = bibleNext(BAPP);
-  s.querySelector('.in').innerHTML = `<h3>⛪ 영성</h3>
+  s.querySelector('.in').innerHTML = `<h3>⛪ 영성${BROUNDS ? ` <span class="small">완료 ${BROUNDS}독</span>` : ''}</h3>
     <div class="row" style="justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px">
-      <div style="flex:1"><div><b>📖 종이책</b> <span class="small">${BROUNDS ? '완료 '+BROUNDS+'독' : ''}${BSTART ? (BROUNDS ? ' · ' : '')+md(BSTART)+' 시작' : ''}</span></div>
+      <div style="flex:1"><div><b>📖 종이책</b> <span class="small">${BSTART ? md(BSTART)+' 시작' : ''}</span></div>
         <div class="small mute">${BREAD.size} / ${BIBLE_ALL}장 · ${pct}%${nx ? ' · 다음 '+esc(nx.book)+' '+nx.ch+'장' : ''}${n('통독') ? ' · 오늘 '+n('통독')+'장' : ''}</div></div>
       <button data-k="통독" style="width:auto;padding:8px 16px">체크</button></div>
     <div class="row" style="justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px">
-      <div style="flex:1"><div><b>📱 앱 성경</b> <span class="small mute">완료 독수는 종이책과 같이 셈</span></div>
+      <div style="flex:1"><div><b>📱 앱 성경</b></div>
         <div class="small mute">${BAPP.size} / ${BIBLE_ALL}장 · ${apct}%${anx ? ' · 다음 '+esc(anx.book)+' '+anx.ch+'장' : ''}${BAPPTODAY ? ' · 오늘 '+BAPPTODAY+'장' : ''}</div></div>
       <button data-k="앱성경" style="width:auto;padding:8px 16px">읽기</button></div>
     <div class="town3" style="grid-template-columns:repeat(2,1fr)">
