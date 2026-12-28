@@ -1482,6 +1482,7 @@ window.openFather = async () => {
   });
 };
 
+// ⚠ 짝: 글 모양을 바꾸면 personal-record 저장소 index.html의 refsText·todayReadText도 같이 고친다(두 앱이 같은 글을 보내야 함).
 // 💬 오늘 읽은 말씀 공유(2026-12-28 룡): 영성 기록의 「공유」와 같은 꼴. 종이책·앱을 나누지 않고 책마다 한 줄, 시편·잠언은 장 없이 늘 넣는다. 성경 본문은 안 넣음(저작권)
 const readToday = () => new Set([...spOf('통독'), ...spOf('앱통독')].map(e => e.verse));
 function readText(){
