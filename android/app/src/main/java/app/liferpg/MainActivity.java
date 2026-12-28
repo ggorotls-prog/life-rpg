@@ -613,6 +613,15 @@ public class MainActivity extends Activity {
             }).start();
         }
 
+        // 💬 오늘 읽은 말씀을 글로 보내기(카톡 등, 2026-12-28 룡)
+        @JavascriptInterface public void shareText(String t) {
+            if (t == null || t.trim().isEmpty()) return;
+            runOnUiThread(() -> {
+                try { startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t), "오늘 읽은 말씀 보내기")); }
+                catch (Exception e) { js("toast('공유 창을 열지 못했어요')"); }
+            });
+        }
+
         // 업무 기록의 ＋ 할 일 적기 창 / 맡기기 창 = 업무 기록 위젯과 같은 창. 2026-11-16부터 이 앱 안의 같은 창(원본 한 벌 workkit)
         // 잠금화면 앞 마을이면 잠금 위 적기 창(사진 없이 적기만, 2026-11-19 룡)
         @JavascriptInterface public void todoAdd() { open(lockMode ? WorkApp.lockQuick(MainActivity.this) : WorkApp.quick(MainActivity.this)); }

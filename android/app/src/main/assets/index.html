@@ -58,7 +58,7 @@ button:disabled{opacity:.4}
 select{width:100%;font:inherit;padding:11px;border:1px solid var(--line);border-radius:10px;background:#fff;margin:6px 0}
 .task{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px}
 .town3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}
-.tile.sm{min-height:0;padding:10px 6px}.tile.sm .ic{font-size:30px}.tile.sm .nm{font-size:14px;margin-top:2px}.tile.sm .st{font-size:11px}
+.tile.sm{min-height:0;padding:10px 6px}.tile.sm .ic{font-size:30px}.tile.sm .nm{font-size:14px;margin-top:2px}.tile.sm .st{font-size:11px}.tile .pill{display:block;width:fit-content;margin:6px auto 0;padding:5px 12px;border-radius:10px;background:var(--brand);color:#fff;font-size:13px;font-weight:700}
 .today2 .trow{display:flex;align-items:flex-start;gap:8px;padding:8px 0;border-bottom:1px solid #f0eee8;font-size:14px}
 .today2 .trow:last-child{border:0}
 .today2 .tm{width:40px;flex:none;color:var(--mute);font-size:12px;padding-top:2px}
@@ -1469,17 +1469,43 @@ window.openFather = async () => {
       <div style="flex:1"><div><b>📱 앱 성경</b></div>
         <div class="small mute">${BAPP.size} / ${BIBLE_ALL}장 · ${apct}%${anx ? ' · 다음 '+esc(anx.book)+' '+anx.ch+'장' : ''}${BAPPTODAY ? ' · 오늘 '+BAPPTODAY+'장' : ''}</div></div>
       <button data-k="앱성경" style="width:auto;padding:8px 16px">읽기</button></div>
-    <div class="town3" style="grid-template-columns:repeat(2,1fr)">
-    ${btn('묵상','📖','묵상', n('묵상') ? '오늘 했어요' : '아직')}${btn('일기','📝','일기', n('일기') ? '이어 쓰기' : '쓰기')}</div>
+    <div class="town3" style="grid-template-columns:repeat(3,1fr)">
+    ${btn('묵상','📖','묵상', n('묵상') ? '오늘 했어요' : '아직')}${btn('통독공유','📚','통독', `<span id="brToday">${readToday().size ? '오늘 '+readToday().size+'장' : '오늘 읽은 말씀'}</span><span class="pill">💬 공유</span>`)}${btn('일기','📝','일기', n('일기') ? '이어 쓰기' : '쓰기')}</div>
     <div class="small mute">오늘 기록(감사·순종·깨달음…)은 첫 화면 영성 버튼 위 ＋ 로 바로 적어요</div>`;
   s.querySelectorAll('[data-k]').forEach(t => t.onclick = () => {
     const k = t.dataset.k;
     if (k === '묵상') return openMeditation();
     if (k === '일기') return openDiary();
+    if (k === '통독공유') return shareRead();
     if (k === '통독') return openBible(true, true);   // 이 창을 열며 방금 받았다
     if (k === '앱성경') return openSpiritApp('성경'); // 영성 기록 앱 화면에서 다음 장 본문이 열린다
   });
 };
+
+// 💬 오늘 읽은 말씀 공유(2026-12-28 룡): 영성 기록의 「공유」와 같은 꼴. 종이책·앱을 나누지 않고 책마다 한 줄, 시편·잠언은 장 없이 늘 넣는다. 성경 본문은 안 넣음(저작권)
+const readToday = () => new Set([...spOf('통독'), ...spOf('앱통독')].map(e => e.verse));
+function readText(){
+  const set = readToday(), [y, m, d] = SP.today.split('-').map(Number);
+  const out = [`📖 오늘 읽은 말씀 (${m}/${d} ${'일월화수목금토'[new Date(Date.UTC(y, m-1, d)).getUTCDay()]})`, '시편', '잠언'];
+  for (const [, books] of BIBLE) for (const [b, n] of books) {
+    const parts = [];
+    for (let c = 1; c <= n; c++) { if (!set.has(b+' '+c)) continue; const a = c; while (c < n && set.has(b+' '+(c+1))) c++; parts.push(a === c ? a : a+'~'+c); }
+    if (parts.length) out.push(b+' '+parts.join(', ')+'장');
+  }
+  return out.join('\n');
+}
+let SHARING = false;
+async function shareRead(){
+  if (SHARING) return; SHARING = true;
+  try {
+    await spiritDay();   // 앱 성경을 읽고 돌아온 뒤에도 방금 읽은 장까지
+    const el = document.getElementById('brToday'), k = readToday().size; if (el && k) el.textContent = '오늘 '+k+'장';
+    const t = readText();
+    if (window.Native && Native.shareText) Native.shareText(t);
+    else { await navigator.clipboard.writeText(t); toast('복사했어요. 카톡방에 붙여 넣으세요'); }
+  } catch(e) { toast(errMsg(e)); }
+  finally { SHARING = false; }
+}
 
 // 📚 통독 체크표(2026-11-12 룡: 시편·잠언 빼고 전체 장). 장을 누르면 체크/풀기, 체크한 날로 쌓인다
 const BIBLE = [['구약',[['창세기',50],['출애굽기',40],['레위기',27],['민수기',36],['신명기',34],['여호수아',24],['사사기',21],['룻기',4],['사무엘상',31],['사무엘하',24],
