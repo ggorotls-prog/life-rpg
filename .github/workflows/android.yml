@@ -584,6 +584,7 @@ jobs:
           duet() { adb shell am start -W -n com.anthropic.aibo/x.Main "$@" >/dev/null; sleep 3; front; }
           top() { adb shell dumpsys activity activities | grep -m1 topResumedActivity | sed 's/.* u0 //;s/ .*//' | tr -d '\r'; }
           ROW="load=()=>{}; ME={owner:true,packs:{}}; document.getElementById('app').style.display='none'; document.getElementById('town').style.display=''; document.getElementById('town').innerHTML='<div class=\"home2\"></div><div class=\"dock\">'+'<div class=\"dk\"><div class=\"dkb\"><b>+</b></div><div class=\"dki\"><span class=\"ic\">👛</span>재정<small>오늘</small></div></div>'.repeat(5)+aiRow()+'</div>'; duetDraw(); 1"
+          LKB="town({tasks:[],spirit_today:[]},true);getComputedStyle(document.querySelector('.lkb')).display"   # 진짜 첫 화면을 그려 「🔒 잠금화면」 표시를 본다
           SEE="document.getElementById('duetN').textContent+'|'+document.getElementById('duetS').textContent"
           adb install -r app-debug.apk; adb shell pm grant $P android.permission.POST_NOTIFICATIONS
           # 셋으로 나눠 함께 돈다(2026-12-26, 기다리는 시간 줄이기): 1 = AI 줄·위젯·사람 바뀜, 2 = 잠금 앞 지켜보기·다시 켜기, 3 = 잠금 위 버튼·적던 글
@@ -645,7 +646,8 @@ jobs:
           at() { python3 -c "import re,sys; x=open('w.xml',encoding='utf-8').read(); m=[t for t in re.findall(r'<node [^>]*>',x) if 'content-desc=\"'+sys.argv[1] in t]; b=[int(v) for v in re.search(r'bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',m[0]).groups()] if m else [0]*4; print((b[0]+b[2])//2,(b[1]+b[3])//2)" "$1"; }
           inlist() { adb shell cmd package query-receivers -a android.appwidget.action.APPWIDGET_UPDATE | grep -c -m1 'liferpg.AiWidget'; }
           duet --ei n 2; wx; adb exec-out screencap -p > shot-ai-widget.png || true; adb logcat -d -s FakeAi | grep -o 'bind .*' | tail -1
-          ok '위젯 네 칸과 듀엣 숫자' "$(grep -o 'content-desc="[^"]*"' w.xml | grep -o 'GPT\|코드\|피클\|듀엣, 새 말 2개' | tr '\n' ' ')" 'GPT 코드 피클 듀엣, 새 말 2개 '
+          ok '위젯 다섯 칸과 듀엣 숫자' "$(grep -o 'content-desc="[^"]*"' w.xml | grep -o '마이 라이프\|GPT\|코드\|피클\|듀엣, 새 말 2개' | tr '\n' ' ')" '마이 라이프 GPT 코드 피클 듀엣, 새 말 2개 '
+          wx; adb shell input tap $(at '마이 라이프'); sleep 3; ok '위젯 맨 왼쪽을 누르면 마이 라이프가 열림(2026-12-28)' "$(top)" "$P/.MainActivity"
           for k in GPT:com.openai.chatgpt 코드:com.anthropic.claude 피클:com.pickle.client 듀엣:com.anthropic.aibo; do
             wx; adb logcat -c; adb shell input tap $(at "${k%%:*}"); sleep 3
             ok "위젯 ${k%%:*} 누르면 열림" "$(top)" "${k##*:}/x.Main"
@@ -703,10 +705,11 @@ jobs:
           lk; js "$ROW" >/dev/null; sleep 1
           adb exec-out screencap -p > shot-ai-lock.png || true
           for i in 1 2 3; do adb shell rm -f /sdcard/l.xml; adb shell uiautomator dump /sdcard/l.xml >/dev/null 2>&1; adb shell cat /sdcard/l.xml > l.xml; grep -q '잠금 풀기' l.xml && break; sleep 2; done
+          ok '잠금 위에 「🔒 잠금화면」 표시가 보임(2026-12-28)' "$(js "$LKB")" block; adb exec-out screencap -p > shot-ai-lockmark.png || true
           ok '잠금 위에 「누르면 잠금 풀기」 글이 안 보이고 판은 있음(2026-12-26)' "$(grep -c 'text="[^"]*잠금 풀기' l.xml) $(grep -c 'content-desc="잠금 풀기"' l.xml)" '0 1'
           # 늦은 누름(2026-12-26 룡 「코드를 눌렀다가 나와서 바로 피클을 눌렀는데 코드가 켜지던지」): 화면이 바쁠 때 코드를 누르고 나가 피클을 열면, 뒤늦게 코드가 덮지 않나
           BOT=$(python3 -c "import re;print(max(int(v) for v in re.findall(r'package=\"app.liferpg\"[^>]*bounds=\"\[\d+,\d+\]\[\d+,(\d+)\]\"',open('l.xml',encoding='utf-8').read())))")
-          nopin; front; js "$ROW" >/dev/null; sleep 1; set -- $(xy .aib 1)
+          nopin; front; js "$ROW" >/dev/null; sleep 1; ok '풀면 「🔒 잠금화면」 표시가 없어짐' "$(js "$LKB")" none; js "$ROW" >/dev/null; sleep 1; set -- $(xy .aib 1)
           late() { js "setTimeout(()=>{const t=Date.now();while(Date.now()-t<8000);},1500);1" >/dev/null; sleep 2; adb shell input tap $1 $((BOT - $2)); sleep 1; }
           late $1 $2; sleep 10; ok '견줌: 바쁠 때 누르고 기다리면 늦게라도 코드가 열림' "$(top)" com.anthropic.claude/x.Main
           front; js "$ROW" >/dev/null; sleep 1; late $1 $2; adb shell input keyevent KEYCODE_HOME; sleep 1; adb shell am start -W -n com.pickle.client/x.Main >/dev/null; sleep 11

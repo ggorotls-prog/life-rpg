@@ -54,7 +54,8 @@ public class MainActivity extends Activity {
         s.setTextZoom(100);
         web.addJavascriptInterface(new Bridge(), "Native");
         web.setWebViewClient(new WebViewClient() {
-            @Override public void onPageFinished(WebView v, String url) { loaded = true; openFromIntent(); flushGoogle(); }
+            @Override public void onPageFinished(WebView v, String url) { loaded = true; openFromIntent(); flushGoogle();
+                if (lockMode) js("window.onNative && onNative('lock')"); }   // 화면을 다 부르기 전에 잠금 위로 올라간 때에도 「🔒 잠금화면」이 보이게(2026-12-28)
             @Override public boolean shouldOverrideUrlLoading(WebView v, String url) { return true; }
             @Override public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) {
                 try {
@@ -187,7 +188,7 @@ public class MainActivity extends Activity {
                 return super.dispatchTouchEvent(e);
             }
         };
-        cover.setContentDescription("잠금 풀기");   // 화면에는 아무 글도 안 보인다(2026-12-26 룡 「표시 자체가 필요가 없을 것 같아요」). 화면 읽어 주기와 가상 폰 시험만 이 이름을 읽는다
+        cover.setContentDescription("잠금 풀기");   // 판에는 글이 없다(2026-12-26 룡). 잠금화면이라는 표시는 웹 화면의 작은 「🔒 잠금화면」(.lkb, 2026-12-28 룡 「헷갈려」). 화면 읽어 주기와 가상 폰 시험만 이 이름을 읽는다
         cover.setClickable(true);
         cover.setFocusable(true);
         cover.setOnClickListener(v -> {

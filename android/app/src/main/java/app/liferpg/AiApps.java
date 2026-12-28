@@ -31,6 +31,7 @@ final class AiApps {
             case "code": return "com.anthropic.claude";
             case "pickle": return "com.pickle.client";
             case "duet": return DUET;
+            case "life": return "app.liferpg";   // 이 앱 자신(위젯 맨 왼쪽 칸). 앱 아이콘을 누른 것과 같다
             default: return null;
         }
     }
