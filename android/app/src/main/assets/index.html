@@ -327,7 +327,7 @@ function wipeMe(keep){
   setToken(''); LOADED = ++LOADN;   // 부르던 것의 답은 받지 않는다
   ME = null; HOME = null; READY = false; PENDING = null; CHANGED = false; LOOSE_OPEN = false;
   clearTimeout(TTIMER); TTIMER = 0; TBATCH = []; TMSG = ''; EVCNT = null;
-  SP = null; BREAD = null; BOPEN = null; BROUNDS = 0; BSTART = null; BDONE = []; BAPP = new Set(); BAPPTODAY = 0;
+  SP = null; BREAD = null; BOPEN = null; BROUNDS = 0; BSTART = null; BDONE = []; BAPP = new Set(); BCOUPLE = new Set(); BCSTART = null; BAPPTODAY = 0;
   for (const k of ['rpg_last','rpg_seen','rpg_tab','rpg_bopen','rpg_pray_start','rpg_fw_kind','rpg_quick','rpg_quick_q','rpg_quick_old','rpg_quick_mig',TQ,'rpg_diary_draft','rpg_diary_draft_old',WIP,'rpg_ai']) { try { localStorage.removeItem(k); } catch(e) {} }
   document.querySelectorAll('.sheet,.doc').forEach(x => x.remove());
   try { window.Native && Native.wipe && Native.wipe(); } catch(e) {}
@@ -1439,12 +1439,15 @@ window.fwAdd = () => {
   if (N && N.spiritAdd) N.spiritAdd(); else openFwNow();
 };
 // 통독 읽은 것·번 수 받아 두기
-async function bibleLoad(){ const r = await rpc('rpg_bible', {p_token: token()}); BREAD = new Set(r.read); BROUNDS = +r.rounds || 0; BSTART = r.started || null; BDONE = r.done || []; BAPP = new Set(r.app?.read || []); BAPPTODAY = +r.app?.today || 0; }
+async function bibleLoad(){ const r = await rpc('rpg_bible', {p_token: token()}); BREAD = new Set(r.read); BROUNDS = +r.rounds || 0; BSTART = r.started || null; BDONE = r.done || []; BCOUPLE = new Set(r.couple?.read || []); BCSTART = r.couple?.started || null; BAPP = new Set(r.app?.read || []); BAPPTODAY = +r.app?.today || 0; }
 // 앱 성경(2026-12-15 룡): 영성 기록 앱에서 본문을 읽고 「다 읽음」으로 쌓는 진도. 종이책(통독)과 따로, 완료 독수는 같이
 let BAPP = new Set(), BAPPTODAY = 0;
+// 💑 부부 통독표(2026-12-29 룡): 부부가 함께 읽는 진도(기록 종류 '부부통독'). 종이책과 따로, 완료 독수는 같이. 구약·신약을 나란히 읽어 다음 장이 둘
+let BCOUPLE = new Set(), BCSTART = null;
+const coupleNext = () => BIBLE.map(p => bibleNext(BCOUPLE, [p])).filter(Boolean);
 // 다음에 체크할 자리: 성경 순서로 마지막에 읽은 장의 다음 장(아직 하나도 없으면 맨 처음). {book, ch}
-function bibleNext(set = BREAD){
-  const all = BIBLE.flatMap(([, bs]) => bs.flatMap(([b, n]) => Array.from({length: n}, (_, i) => [b, i + 1])));
+function bibleNext(set = BREAD, parts = BIBLE){
+  const all = parts.flatMap(([, bs]) => bs.flatMap(([b, n]) => Array.from({length: n}, (_, i) => [b, i + 1])));
   let last = -1; all.forEach(([b, c], i) => { if (set.has(b + ' ' + c)) last = i; });
   let i = last + 1; while (i < all.length && set.has(all[i][0] + ' ' + all[i][1])) i++;
   if (i >= all.length) i = all.findIndex(([b, c]) => !set.has(b + ' ' + c));
@@ -1459,12 +1462,16 @@ window.openFather = async () => {
   const n = k => spOf(k).length;
   const btn = (k, ic, nm, sub) => `<div class="tile sm" data-k="${k}"><div class="ic">${ic}</div><div class="nm">${nm}</div><div class="st">${sub}</div></div>`;
   const pct = Math.round(BREAD.size / BIBLE_ALL * 1000) / 10, nx = bibleNext();
-  const apct = Math.round(BAPP.size / BIBLE_ALL * 1000) / 10, anx = bibleNext(BAPP);
+  const apct = Math.round(BAPP.size / BIBLE_ALL * 1000) / 10, anx = bibleNext(BAPP), cnx = coupleNext();
   s.querySelector('.in').innerHTML = `<h3>⛪ 영성${BROUNDS ? ` <span class="rounds" aria-label="완료 ${BROUNDS}독">${BROUNDS}독</span>` : ''}</h3>
     <div class="row" style="justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px">
       <div style="flex:1"><div><b>📖 종이책</b> <span class="small">${BSTART ? md(BSTART)+' 시작' : ''}</span></div>
         <div class="small mute">${BREAD.size} / ${BIBLE_ALL}장 · ${pct}%${nx ? ' · 다음 '+esc(nx.book)+' '+nx.ch+'장' : ''}${n('통독') ? ' · 오늘 '+n('통독')+'장' : ''}</div></div>
       <button data-k="통독" style="width:auto;padding:8px 16px">체크</button></div>
+    <div class="row" style="justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px">
+      <div style="flex:1"><div><b>💑 부부 통독표</b> <span class="small">${BCSTART ? md(BCSTART)+' 시작' : ''}</span></div>
+        <div class="small mute">${BCOUPLE.size} / ${BIBLE_ALL}장 · ${Math.round(BCOUPLE.size / BIBLE_ALL * 1000) / 10}%${cnx.length ? ' · 다음 '+cnx.map(x => esc(x.book)+' '+x.ch+'장').join(', ') : ''}${n('부부통독') ? ' · 오늘 '+n('부부통독')+'장' : ''}</div></div>
+      <button data-k="부부통독" style="width:auto;padding:8px 16px">체크</button></div>
     <div class="row" style="justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px">
       <div style="flex:1"><div><b>📱 앱 성경</b></div>
         <div class="small mute">${BAPP.size} / ${BIBLE_ALL}장 · ${apct}%${anx ? ' · 다음 '+esc(anx.book)+' '+anx.ch+'장' : ''}${BAPPTODAY ? ' · 오늘 '+BAPPTODAY+'장' : ''}</div></div>
@@ -1478,13 +1485,14 @@ window.openFather = async () => {
     if (k === '일기') return openDiary();
     if (k === '통독공유') return shareRead();
     if (k === '통독') return openBible(true, true);   // 이 창을 열며 방금 받았다
+    if (k === '부부통독') return openBible(true, true, true);
     if (k === '앱성경') return openSpiritApp('성경'); // 영성 기록 앱 화면에서 다음 장 본문이 열린다
   });
 };
 
 // ⚠ 짝: 글 모양을 바꾸면 personal-record 저장소 index.html의 refsText·todayReadText도 같이 고친다(두 앱이 같은 글을 보내야 함).
-// 💬 오늘 읽은 말씀 공유(2026-12-28 룡): 영성 기록의 「공유」와 같은 꼴. 종이책·앱을 나누지 않고 책마다 한 줄, 시편·잠언은 장 없이 늘 넣는다. 성경 본문은 안 넣음(저작권)
-const readToday = () => new Set([...spOf('통독'), ...spOf('앱통독')].map(e => e.verse));
+// 💬 오늘 읽은 말씀 공유(2026-12-28 룡): 영성 기록의 「공유」와 같은 꼴. 종이책·부부·앱을 나누지 않고 책마다 한 줄, 시편·잠언은 장 없이 늘 넣는다. 성경 본문은 안 넣음(저작권)
+const readToday = () => new Set([...spOf('통독'), ...spOf('부부통독'), ...spOf('앱통독')].map(e => e.verse));
 function readText(){
   const set = readToday(), [y, m, d] = SP.today.split('-').map(Number);
   const out = [`📖 오늘 읽은 말씀 (${m}/${d} ${'일월화수목금토'[new Date(Date.UTC(y, m-1, d)).getUTCDay()]})`, '시편', '잠언'];
@@ -1518,38 +1526,40 @@ const BIBLE = [['구약',[['창세기',50],['출애굽기',40],['레위기',27],
 const BIBLE_ALL = BIBLE.reduce((s, [, bs]) => s + bs.reduce((t, b) => t + b[1], 0), 0);
 let BREAD = null, BOPEN = ls.get('rpg_bopen', null);
 let BROUNDS = 0, BSTART = null, BDONE = []; // 끝낸 통독 번 수 · 이번 바퀴 시작일 · 끝낸 바퀴 기록(2026-11-16 룡)
-async function openBible(jump, got){
+async function openBible(jump, got, couple){ // couple = 부부 통독표(2026-12-29 룡), 아니면 종이책
   const s = sheet(`<h3>📚 통독</h3><div class="mute small">불러오는 중…</div>`);
   try { if (!got) await bibleLoad(); } catch(e) { s.querySelector('.in').innerHTML = '<h3>📚 통독</h3><div>'+esc(errMsg(e))+'</div>'; return; }
+  const cur = () => couple ? BCOUPLE : BREAD;
   const draw = () => {
-    const pct = Math.round(BREAD.size / BIBLE_ALL * 1000) / 10;
-    let h = `<h3>📖 종이책 통독${BROUNDS ? ` <span class="small">${BROUNDS}독</span>` : ''} <span class="small mute" style="float:right">${BSTART ? md(BSTART)+' 시작 · ' : ''}${BREAD.size} / ${BIBLE_ALL}장 · ${pct}%</span></h3>
+    const READ = cur(), START = couple ? BCSTART : BSTART;
+    const pct = Math.round(READ.size / BIBLE_ALL * 1000) / 10;
+    let h = `<h3>${couple ? '💑 부부 통독표' : '📖 종이책 통독'}${BROUNDS ? ` <span class="small">${BROUNDS}독</span>` : ''} <span class="small mute" style="float:right">${START ? md(START)+' 시작 · ' : ''}${READ.size} / ${BIBLE_ALL}장 · ${pct}%</span></h3>
       <div class="bar" style="margin-bottom:10px"><i style="width:${pct}%"></i></div><div class="small mute" style="margin-bottom:6px">시편·잠언은 빼고 · 장을 누르면 체크</div>`;
     for (const [part, books] of BIBLE) {
       h += `<h2 style="margin:12px 0 4px">${part}</h2>`;
       for (const [b, n] of books) {
-        let done = 0; for (let c = 1; c <= n; c++) if (BREAD.has(b+' '+c)) done++;
+        let done = 0; for (let c = 1; c <= n; c++) if (READ.has(b+' '+c)) done++;
         h += `<div class="bk" data-b="${b}"><span>${b}</span><span class="small ${done===n?'okc':'mute'}">${done===n ? '✓ ' : ''}${done}/${n}</span></div>`;
-        if (BOPEN === b) { h += '<div class="chs">'; for (let c = 1; c <= n; c++) h += `<b class="${BREAD.has(b+' '+c)?'on':''}" data-c="${c}">${c}</b>`; h += '</div>'; }
+        if (BOPEN === b) { h += '<div class="chs">'; for (let c = 1; c <= n; c++) h += `<b class="${READ.has(b+' '+c)?'on':''}" data-c="${c}">${c}</b>`; h += '</div>'; }
       }
     }
     // 끝낸 바퀴(다 채우면 저절로 남고 새 바퀴는 창세기 1장부터, 2026-11-16 룡)
-    if (BDONE.length) h += `<h2 style="margin:16px 0 4px">지난 통독</h2>` + BDONE.map(d => `<div class="small">${d.track === '앱' ? '📱' : '📖'} ${d.round}독 · ${d.started ? md(d.started)+' ~ ' : ''}${md(d.finished)}</div>`).join('');
+    if (BDONE.length) h += `<h2 style="margin:16px 0 4px">지난 통독</h2>` + BDONE.map(d => `<div class="small">${d.track === '앱' ? '📱' : d.track === '부부' ? '💑' : '📖'} ${d.round}독 · ${d.started ? md(d.started)+' ~ ' : ''}${md(d.finished)}</div>`).join('');
     const top = s.querySelector('.in').scrollTop;
     s.querySelector('.in').innerHTML = h;
     s.querySelector('.in').scrollTop = top;
     s.querySelectorAll('.bk').forEach(r => r.onclick = () => { BOPEN = BOPEN === r.dataset.b ? null : r.dataset.b; ls.set('rpg_bopen', BOPEN); draw(); });
     s.querySelectorAll('.chs b').forEach(x => x.onclick = async () => {
-      const ref = BOPEN + ' ' + x.dataset.c, on = !BREAD.has(ref);
-      on ? BREAD.add(ref) : BREAD.delete(ref); draw();
-      try { const r = await rpc('rpg_bible_toggle', {p_token: token(), p_ref: ref, p_on: on}); if (r.error) throw 0;
+      const ref = BOPEN + ' ' + x.dataset.c, on = !cur().has(ref);
+      on ? cur().add(ref) : cur().delete(ref); draw();
+      try { const r = await rpc(couple ? 'rpg_bible_couple_toggle' : 'rpg_bible_toggle', {p_token: token(), p_ref: ref, p_on: on}); if (r.error) throw 0;
         // 한 바퀴를 다 채움: 기록이 남고 새 바퀴는 창세기 1장부터
-        if (r.finished) { toast(r.finished + '독 끝! 다시 창세기부터'); BOPEN = null; ls.set('rpg_bopen', null); CHANGED = true; return openBible(); } }
-      catch(e) { on ? BREAD.delete(ref) : BREAD.add(ref); draw(); toast(e === 0 ? '저장하지 못했어요.' + AGAIN : errMsg(e)); return; }
+        if (r.finished) { toast(r.finished + '독 끝! 다시 창세기부터'); BOPEN = null; ls.set('rpg_bopen', null); CHANGED = true; return openBible(false, false, couple); } }
+      catch(e) { on ? cur().delete(ref) : cur().add(ref); draw(); toast(e === 0 ? '저장하지 못했어요.' + AGAIN : errMsg(e)); return; }
       CHANGED = true;
     });
   };
-  if (jump === true) { const nx = bibleNext(); if (nx) { BOPEN = nx.book; ls.set('rpg_bopen', BOPEN); } }
+  if (jump === true) { const nx = couple ? coupleNext()[0] : bibleNext(); if (nx) { BOPEN = nx.book; ls.set('rpg_bopen', BOPEN); } }
   draw();
   // 다음에 체크할 책 자리로(예: 아모스 1장까지 읽었으면 아모스 줄이 화면 위로)
   if (jump === true && BOPEN) { const r = [...s.querySelectorAll('.bk')].find(x => x.dataset.b === BOPEN); if (r) setTimeout(() => r.scrollIntoView({block: 'start'}), 50); }
