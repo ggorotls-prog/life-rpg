@@ -44,14 +44,14 @@ final class Store {
         get(ac).p.edit().putString("token", "").remove("summary").remove("seenPending").remove("seenPacks").remove("aiRow").apply();
         for (String f : new String[]{"rpg-widget", "todohub", "todohub-notify", "todohub-widget", "todohub-cal", "rel"})
             ac.getSharedPreferences(f, Context.MODE_PRIVATE).edit().clear().apply();
+        // 건강 기록의 바로 오는 알림(2026-12-29): 로그아웃만 해도 끄고 서버의 폰 주소와 열쇠 사본을 지운다
+        app.recordkit.health.LifeSignal.off(ac);
         if (!all) return;
         ac.getSharedPreferences("todohub-outbox", Context.MODE_PRIVATE).edit().clear().apply();
         // 앞사람이 영성 ＋에 적다 만 글 · 은행 알림에서 온 「안 적은 것」도 다음 사람에게 보이지 않게(2026-12-26).
         // 이미 본 알림 표시(seen)는 남긴다: 지우면 아직 떠 있는 옛 알림을 다시 훑어 다음 사람 목록에 또 담는다
         ac.getSharedPreferences("spirit_draft", Context.MODE_PRIVATE).edit().clear().apply();
         ac.getSharedPreferences("fin_pending", Context.MODE_PRIVATE).edit().remove("list").apply();
-        // 건강 알림이 쓰는 로그인 열쇠 사본(healthkit Moments): 남으면 앞사람 조 소식이 다음 사람 폰에 알림으로 온다(2026-12-27)
-        ac.getSharedPreferences("life", Context.MODE_PRIVATE).edit().remove("m_token").remove("m_feed_since").apply();
         // 앞사람의 「금액 · 가게 / 기록할까요?」 같은 알림도 치우고, 재정 위젯의 「안 적은 것」 수도 다시 그린다
         try { ac.getSystemService(android.app.NotificationManager.class).cancelAll(); } catch (Exception ignored) {}
         app.recordkit.fin.FinWidget.refresh(ac);

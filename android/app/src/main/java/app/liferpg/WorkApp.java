@@ -111,7 +111,14 @@ public final class WorkApp {
     public static class MeetAlert extends app.recordkit.work.MeetReceiver {}
     public static class Meet extends app.recordkit.work.MeetActivity {}
     /** 사이트가 보낸 바로 오는 알림 */
-    public static class Push extends app.recordkit.work.PushService {}
+    public static class Push extends app.recordkit.work.PushService {
+        @Override
+        public void onMessageReceived(com.google.firebase.messaging.RemoteMessage msg) {
+            // 건강 기록의 「새 소식 있음」 신호(2026-12-29 룡). 그 밖은 전처럼 업무 기록
+            if ("life".equals(msg.getData().get("type"))) app.recordkit.health.LifeSignal.receive(getApplicationContext(), msg.getData().get("k"));
+            else super.onMessageReceived(msg);
+        }
+    }
 
     static android.content.Intent screen(Context c, boolean assign) {
         android.content.Intent i = new android.content.Intent(c, Screen.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);

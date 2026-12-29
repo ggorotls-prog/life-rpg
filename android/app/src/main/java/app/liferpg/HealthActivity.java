@@ -6,18 +6,58 @@ package app.liferpg;
 public class HealthActivity extends app.recordkit.health.HealthScreen {
     @Override
     protected void onCreate(android.os.Bundle saved) {
+        String chat = app.recordkit.health.LifeSignal.chatOf(getIntent());
+        // 최근 앱 목록에서 다시 열 때는 옛 알림의 방으로 또 가지 않는다(HealthScreen과 같게)
+        if (saved != null || (getIntent().getFlags() & android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) chat = null;
         super.onCreate(saved);
+        web.addJavascriptInterface(new app.recordkit.health.LifeSignal.Bridge(this, web), "LifePush");   // 🔔 바로 오는 알림 켜고 끄기(2026-12-29 룡)
         HealthReminder.schedule(this);
+        openChat = chat;
+    }
+
+    private String openChat;   // 채팅 알림을 눌러 열었을 때 갈 방(화면이 다 열린 뒤에 간다)
+    private boolean ready;
+    private long left;         // 화면을 나간 때
+
+    private void goChat() {
+        if (openChat == null || !ready) return;
+        // 인터넷이 없어 안내 화면이면 그 함수가 없다 → 갈 방을 남겨 두고 다시 열린 뒤에 간다
+        web.evaluateJavascript("window.openFromPush?(openFromPush('" + openChat + "'),1):0", v -> { if ("1".equals(v)) openChat = null; });
+    }
+
+    @Override
+    protected void onNewIntent(android.content.Intent i) {
+        String chat = app.recordkit.health.LifeSignal.chatOf(i);
+        super.onNewIntent(i);
+        if (chat != null) openChat = chat;   // 가는 것은 바로 뒤의 onResume이
+    }
+
+    @Override
+    protected void onPause() {
+        app.recordkit.health.LifeSignal.watching = false;
+        left = System.currentTimeMillis();
+        super.onPause();
     }
 
     @Override
     protected void onPageReady() {
         SignIn.once(this, web, "life_token", "rpg_life_token");
+        ready = true;
+        goChat();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        if (openChat != null && web != null) {
+            // 10분 넘게 나가 있었으면 HealthScreen이 화면을 새로 연다 → 다 열린 뒤(onPageReady)에 간다. 적던 글이 있어 새로 안 열면 바로 간다
+            if (left > 0 && System.currentTimeMillis() - left > 10 * 60 * 1000 - 2000) {
+                ready = false;
+                web.evaluateJavascript("typeof writing==='function'&&writing()", v -> { if ("true".equals(v)) { ready = true; goChat(); } });
+            } else goChat();
+        }
+        app.recordkit.health.LifeSignal.watching = true;
+        app.recordkit.health.LifeSignal.clear(this);
         askBattery();
     }
 }
