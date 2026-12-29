@@ -688,6 +688,25 @@ jobs:
           front; js "Native.wipe()" android_asset >/dev/null; sleep 3; ok '로그아웃하면 재정·건강 로그인 열쇠만 지워짐' "$(all3 0)" '|OLD|OLD|기록 OLD|OLD|OLD|기록 OLD|OLD|OLD|기록'
           look https://ggorotls-prog.github.io/faith-budget/icon.svg "$PUT" >/dev/null; front; js "Native.wipeAll()" android_asset >/dev/null; sleep 3
           ok '다른 사람이 로그인하면 앞사람 것은 지워지고 취침 잠금 설정·사람별로 둔 글은 남음' "$(all3 0)" '||OLD|기록 OLD||OLD|기록 OLD|OLD|OLD|'
+          # 📱 앱 성경 미리 펴 두기(2026-12-29 룡 「여는속도 0.1초로」): 인터넷을 끄고 지어낸 글 석 장을 심어, 「읽기」부터 글이 보일 때까지를 잰다(진단 기록에 남는 값)
+          ROWED=0; adb shell am start -W -n "$P/.SpiritApp\\\$Screen" >/dev/null; sleep 12
+          SEED="(async()=>{const W=encodeURIComponent('시험');document.cookie='pr=x;path=/;max-age=9999;secure';localStorage.setItem('pr-who',W);localStorage.setItem('pr:bible-now',JSON.stringify({id:'시험',who:W,read:['창세기 1']}));const db=await new Promise((o,n)=>{const r=indexedDB.open('pr-bible',1);r.onupgradeneeded=()=>r.result.createObjectStore('ch');r.onsuccess=()=>o(r.result);r.onerror=()=>n(r.error)});await new Promise(o=>{const t=db.transaction('ch','readwrite');for(const c of [1,2,3])t.objectStore('ch').put(Array.from({length:30},(_,i)=>({v:i+1,text:'시험용 글 '.repeat(8)})),'창세기 '+c);t.oncomplete=o});const c=await caches.open('pr-v4'),J=(u,d)=>c.put(u,new Response(JSON.stringify(d),{headers:{'Content-Type':'application/json'}}));await J('/api/me',{loggedIn:true,name:'시험',loginId:'시험',features:['묵상','통독'],plan:null,remindTime:''});await J('/api/bible',{read:[],app:{read:['창세기 1']}});return Boolean(await c.match('/'))+' '+document.cookie.includes('pr=x')})()"
+          ok '앱 성경: 시험 글을 심음' "$(js "$SEED" personal-record https://personal-record-1gu.pages.dev/)" 'true true'
+          adb shell svc wifi disable; adb shell svc data disable; sleep 4
+          shown() { adb shell "run-as $P cat files/diag.txt" | grep -c "앱 성경 글 보임.*$1"; }
+          back() { adb shell input keyevent KEYCODE_BACK; sleep 2; }
+          rd() { front; [ -z "$1" ] || { js "Native.warmSpirit()" android_asset >/dev/null; sleep 8; }; js "Native.openSpirit('성경')" android_asset >/dev/null; sleep 7; }
+          rd; adb exec-out screencap -p > shot-bible-new.png || true; ok '앱 성경: 새로 열면 다음 장이 보임' "$(top) $(js "document.getElementById('reader-title').textContent" personal-record)" "$P/.SpiritApp\$Screen 📱 창세기 2장"
+          back; ok '앱 성경: 뒤로 가면 첫 화면' "$(top)" "$P/.MainActivity"; rd; back; rd; back
+          ok '앱 성경: 새로 열어 글이 보인 때를 잼' "$(shown '새로 엶')" 3
+          rd w; adb exec-out screencap -p > shot-bible-warm.png || true; ok '앱 성경: 미리 펴 둔 것도 다음 장' "$(top) $(js "document.getElementById('reader-title').textContent" personal-record)" "$P/.SpiritApp\$Screen 📱 창세기 2장"
+          back; rd w; back; rd w; back; ok '앱 성경: 미리 펴 둔 것으로 글이 보인 때를 잼' "$(shown '미리 펴 둠')" 3
+          echo "   걸린 시간:"; adb shell "run-as $P cat files/diag.txt" | grep "앱 성경 글"
+          # 묵상 화면이 열려 있는 채로 눌러도 앱 성경으로 바뀌나 · 사람이 바뀌면 펴 둔 것이 치워지나
+          front; js "Native.openSpirit('묵상')" android_asset >/dev/null; sleep 6; rd w; ok '앱 성경: 묵상 화면이 열려 있어도 바뀜' "$(shown '미리 펴 둠')" 4; back
+          front; js "Native.warmSpirit()" android_asset >/dev/null; sleep 12; pages() { curl -s http://127.0.0.1:9222/json | grep -c '"url": *"https://personal-record'; }; A=$(pages)
+          js "Native.wipeAll()" android_asset >/dev/null; sleep 13; ok '앱 성경: 사람이 바뀌면 펴 둔 것을 치움' "$A $(pages)" '1 0'
+          adb shell svc wifi enable; adb shell svc data enable; sleep 5
           fi
           if [ $PART = 2 ]; then
           # 잠금화면 앞: 지켜보기 · 다시 켜기 · 아무 글도 안 보이나

@@ -1516,6 +1516,8 @@ function openSpiritApp(tab){
   if (window.Native && Native.openSpirit) Native.openSpirit(tab);
   else open('https://personal-record-1gu.pages.dev/?tab=' + encodeURIComponent(tab));
 }
+// 앱 성경을 뒤에서 미리 펴 둔다(2026-12-29): 영성 창을 열 때, 읽고 돌아왔을 때. 창이 그새 닫혔으면 안 한다
+const warmBible = () => setTimeout(() => { if (!LOCKED && document.querySelector('.sheet [data-k="앱성경"],.sheet .fwait') && window.Native && Native.warmSpirit) Native.warmSpirit(); }, 400);
 // 마을 아빠 집 옆 ＋ 말풍선: 생각났을 때 바로 「오늘 기록」(감사·칭찬·순종·깨달음·SOC). 지난번 고른 종류로 연다(2026-11-18 룡 「바로 안 하면 까먹거든」)
 window.openFwNow = async () => {
   if (gate('영성', openFwNow)) return;
@@ -1548,7 +1550,8 @@ function bibleNext(set = BREAD, parts = BIBLE){
 // 통독은 맨 위 한 줄(몇 독째·시작일·읽은 장)과 「체크」 버튼. 누르면 체크표가 다음에 읽을 책 자리로 열린다
 window.openFather = async () => {
   if (gate('영성', openFather)) return;
-  const s = sheet(`<h3>⛪ 영성</h3><div class="mute small">불러오는 중…</div>`);
+  const s = sheet(`<h3>⛪ 영성</h3><div class="mute small fwait">불러오는 중…</div>`);
+  warmBible();
   try { await Promise.all([spiritDay(), bibleLoad()]); } catch(e) { s.querySelector('.in').innerHTML = '<h3>⛪ 영성</h3><div>'+esc(errMsg(e))+'</div>'; return; }
   const n = k => spOf(k).length;
   const btn = (k, ic, nm, sub) => `<div class="tile sm" data-k="${k}"><div class="ic">${ic}</div><div class="nm">${nm}</div><div class="st">${sub}</div></div>`;
@@ -1890,7 +1893,7 @@ window.onNative = ev => {
   if (ev === 'lock') { LOCKED = true; document.body.classList.add('locked'); document.querySelectorAll('.sheet,.doc').forEach(x => x.remove()); requestAnimationFrame(fitBubbles); return; }
   if (ev === 'duet') { duetDraw(); return; }
   if (ev === 'resume') { if (GONE && Date.now() - GONE > 600000) window._gateGo = null; GONE = 0;   // 설정에 갔다가 한참 뒤에 돌아오면 예전에 누른 건물을 열지 않는다(2026-12-26)
-    duetDraw(); load(); const ss = document.getElementById('setupSheet'); if (ss) setupView(ss.dataset.pack, window._gateGo); return; }
+    duetDraw(); load(); warmBible(); const ss = document.getElementById('setupSheet'); if (ss) setupView(ss.dataset.pack, window._gateGo); return; }
   // 한 번에 켜기가 끝남: 다시 그리고, 다 켜졌으면 알린다
   if (ev === 'perms') { const ss = document.getElementById('setupSheet'); const pk = ss ? ss.dataset.pack : '', go = window._gateGo;
     if (pk && go && !perms([pk]).some(p => !p.on && p.pack === pk)) { closeSheet(); window._gateGo = null; go(); return; }   // 그 기록 것이 다 켜졌으면 바로 연다

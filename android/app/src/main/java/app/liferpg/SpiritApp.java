@@ -23,6 +23,10 @@ public final class SpiritApp {
     public static class Screen extends app.recordkit.spirit.SpiritScreen {
         @Override
         protected void onPageReady() { SignIn.check(this, web); }
+
+        // 앱 성경 「읽기」를 누른 때부터 글이 보일 때까지(2026-12-29 룡 「여는속도 0.1초로」). 「🩺 진단 보내기」에 남는다
+        @Override
+        protected void onBibleShown(long ms, boolean warm) { Diag.log(this, "앱 성경 글 보임 " + ms + "ms " + (warm ? "(미리 펴 둠)" : "(새로 엶)")); }
     }
 
     /** 감사·칭찬·SOC·기도제목 작은 적기 창(One hand에서도 바로 열게 exported) */
@@ -70,6 +74,8 @@ public final class SpiritApp {
     static Intent screen(Context c, String tab) {
         Intent i = new Intent(c, Screen.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         if (tab != null && !tab.isEmpty()) i.putExtra(app.recordkit.spirit.SpiritScreen.EXTRA_TAB, tab);
+        // 앱 성경은 바로 보이게: 화면이 밀려 들어오는 움직임을 빼고, 누른 때를 같이 넘긴다(2026-12-29)
+        if ("성경".equals(tab)) i.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION).putExtra(app.recordkit.spirit.SpiritScreen.EXTRA_TAPPED, android.os.SystemClock.elapsedRealtime());
         return i;
     }
 

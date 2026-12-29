@@ -59,6 +59,7 @@ final class Store {
     // all = 탈퇴했거나 다른 사람이 로그인했을 때
     static void wipeWeb(Context c, boolean all) {
         Context ac = c.getApplicationContext();
+        app.recordkit.spirit.SpiritScreen.dropWarm();   // 미리 펴 둔 앞사람의 앱 성경
         try {
             android.webkit.CookieManager cm = android.webkit.CookieManager.getInstance();
             cm.removeAllCookies(null);
@@ -71,7 +72,7 @@ final class Store {
             // 업무 화면이 기억해 둔 앞사람 이름·목록·적다 만 글(그 화면의 로그아웃이 지우는 것과 같다)
             wipeSite(ac, app.recordkit.work.Api.BASE, "for(const k of Object.keys(localStorage))if(k.startsWith('cache:'))localStorage.removeItem(k)");
             // 영성 화면이 인터넷 없을 때 보여 주려고 받아 둔 앞사람 기록. 쓰다 만 글은 사람마다 따로 두어 그대로 둔다
-            wipeSite(ac, app.recordkit.spirit.Net.BASE, "caches.keys().then(a=>a.forEach(k=>caches.delete(k)))");
+            wipeSite(ac, app.recordkit.spirit.Net.BASE, "localStorage.removeItem('pr:bible-now');caches.keys().then(a=>a.forEach(k=>caches.delete(k)))");
         } else wipeSite(ac, records, "for(const k of ['life_token','life_token_op','fin_session','fin_token','fin_cache'])localStorage.removeItem(k)");
         AiWidget.draw(ac);
         try { app.recordkit.work.Work.refresh(ac); } catch (Exception ignored) {}   // 업무 기록 위젯도 비운 상태로 다시 그림

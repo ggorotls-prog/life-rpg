@@ -601,6 +601,8 @@ public class MainActivity extends Activity {
 
         // 아빠 집: 영성 기록의 그 탭(묵상·일기·가정예배)을 오늘 날짜로. 2026-11-16부터 이 앱 안의 영성 기록 화면 그 자체(원본 한 벌 spiritkit)
         @JavascriptInterface public void openSpirit(String tab) { open(SpiritApp.screen(MainActivity.this, tab)); }
+        // ⛪ 영성 창을 열면 앱 성경을 뒤에서 미리 펴 둔다 → 「읽기」를 누르면 바로 보인다(2026-12-29 룡 「여는속도 0.1초로」)
+        @JavascriptInterface public void warmSpirit() { runOnUiThread(() -> { if (visible && !lockMode) app.recordkit.spirit.SpiritScreen.warmBible(MainActivity.this); }); }
 
         // 🩺 진단 보내기(2026-11-24): 진단 글을 공유 창으로(카톡 등). 기록 내용은 들어 있지 않다
         @JavascriptInterface public void sendDiag() {
