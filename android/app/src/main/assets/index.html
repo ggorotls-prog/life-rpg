@@ -180,10 +180,12 @@ body.u2 .menu2{position:static;flex:none;width:44px;height:44px;margin-right:-10
 body.u2.kb .home2>.glass.qk{margin:auto 0 0;border-radius:14px 14px 0 0}
 body.u2 .dock{bottom:0;gap:0;flex-wrap:wrap;padding:5px 4px calc(6px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
 body.u2 .dock .dk{position:relative;background:none;box-shadow:none;border-radius:0;padding:0}
-body.u2 .dock .dk+.dk::before{content:"";position:absolute;left:0;top:7px;bottom:7px;width:1px;background:#d3d0c7}
-body.u2 .dock .dkb,body.u2 .dock .dkb:empty{display:flex;justify-content:center;gap:2px;height:34px;width:100%}
-body.u2 .dock:not(:has(.dkb b)) .dkb{display:none}
-body.u2 .dock .dkb b{width:calc(50% - 4px);max-width:30px;height:32px;border-radius:10px;background:var(--brand2);color:var(--brand)}body.u2 .dock .dkb b.rec{background:var(--red2);color:#fff}
+body.u2 #town .dock{column-gap:0;padding-left:4px;padding-right:4px}body.u2 #town .dock>.dk{flex:1 1 1px}   /* 바탕 폭이 0이면 틈이 없을 때 AI 줄이 같은 줄에 끼어 칸 폭이 0이 된다 */
+   /* 옛 모양의 여섯 칸 틈(3px)이 남아 재정 ＋가 왼쪽 선에 붙던 것(2026-12-29 룡 「칸 맞춰주고」) */
+body.u2 .dock .dk+.dk::before{content:"";position:absolute;left:-.5px;top:7px;bottom:7px;width:1px;background:#d3d0c7}
+body.u2 #town .dock .dkb,body.u2 #town .dock .dkb:empty{display:flex;justify-content:center;gap:4px;height:34px;width:100%}
+body.u2 #town .dock:not(:has(.dkb b)) .dkb{display:none}
+body.u2 #town .dock .dkb b{width:calc(50% - 6px);max-width:30px;height:32px;border-radius:10px;background:var(--brand2);color:var(--brand)}body.u2 .dock .dkb b.rec{background:var(--red2);color:#fff}
 .u2 #town .dkb svg{width:17px;height:17px;stroke-width:2.3}.u2 #town .dki svg{width:24px;height:24px;margin:0 auto 3px;color:var(--brand)}
 body.u2 .dock .dki{padding:4px 1px 5px;font-size:13px;line-height:1.25}body.u2 .dock .dki small{font-size:11px;letter-spacing:-.05em}body.u2 .dki .warn{color:var(--red2)}.dki .ss{font-size:10px;letter-spacing:-.06em}
 body.u2 .ai{border-top:1px solid var(--line);margin-top:3px;padding:5px 2px 0;gap:4px}body.u2 .aib{height:44px;background:none;box-shadow:none;line-height:1.2}body.u2 .aib small{font-size:11px}body.u2 .aii .n{background:var(--red2)}
@@ -1083,7 +1085,7 @@ window.evMemoSave = async n => {
   } catch (x) { toast('저장하지 못했어요. ' + errMsg(x)); }
 };
 
-// ── 오늘 할 일(룡 답 5번 ①): 오늘 것(하루 → 알림 시각) 먼저, 지난 할 일은 맨 아래 「지난 할 일 n」으로 접는다. 고르는 기준은 「오늘」 창과 같다 ──
+// ── 오늘 할 일(룡 답 5번 ①): 오늘 것(알림 시각 → 하루) 먼저, 지난 할 일은 맨 아래 「지난 할 일 n」으로 접는다. 고르는 기준은 「오늘」 창과 같다 ──
 let LATE_OPEN = false;
 window.lateToggle = () => { LATE_OPEN = !LATE_OPEN; town(HOME);
   if (ui2()) { const b = document.querySelector('.tdl'); if (b) b.scrollTop = 0; return; }   // 새 모양은 지난 할 일이 맨 위에 펼쳐진다
@@ -1101,7 +1103,7 @@ function todayPeek(h){
     const r = {id: t.id, title: (t.important ? '★ ' : '') + t.title, ev: evName(t)};
     if (rday === t0 && remind.length >= 16) { r.time = '🔔 ' + remind.slice(11,16); r.sort = +remind.slice(11,13)*60 + +remind.slice(14,16); }
     else if (isLate) { r.time = md(due); r.sort = due; late.push(r); continue; }
-    else { r.time = '하루'; r.sort = -1; }
+    else { r.time = '하루'; r.sort = 9999; }   // 시각 있는 일을 위로(2026-12-29 룡 「시간있는걸 위로」)
     rows.push(r);
   }
   rows.sort((a,b) => a.sort - b.sort); late.sort((a,b) => a.sort < b.sort ? -1 : 1);
