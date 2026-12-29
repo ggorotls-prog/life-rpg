@@ -147,6 +147,45 @@ body:not(.kb) .home2:has(+ .dock .ai){padding-bottom:calc(162px + env(safe-area-
 .aii .no{display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:10px;background:var(--brand2);color:var(--brand);font-size:15px}
 .aii .n{position:absolute;top:-6px;right:-8px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:#d62d1c;color:#fff;font-size:12px;line-height:20px;text-align:center}.aii .n:empty{display:none}
 .aib small{display:block;font-weight:500;font-size:10px;color:var(--mute);white-space:nowrap}.aib small:empty,#duetS:not(:empty)+.use{display:none}   /* 「숫자 켜기」가 뜰 때는 설명 대신 그것만 */
+/* ── 첫 화면 새 모양(2026-12-29 룡 「가 3-1 마음에 든다 / 대신 각 기록마다 구분선 만들어줘」): body.u2일 때만. 이름(#qkBox·#fbub·.dock·.dki·.aib·.menu2·.evc)과 하는 일은 옛 모양과 같다(잠금 구멍·잠금 누름·자동 시험이 이 이름에 기댄다) ── */
+body.u2{--deep:#1b2a44;--mist:#b9c7de;--sun:#f6bd4a;--red2:#b3341f}
+body.u2 .home2{padding:0 0 var(--dk,176px)}
+body.u2:not(.kb) .home2:has(+ .dock .ai){padding-bottom:var(--dk,176px)}
+body.u2.kb .home2{padding-bottom:0}
+.u2 #town svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+.hd2{flex:none;background:var(--deep);color:#fff;border-radius:0 0 20px 20px;padding:calc(8px + env(safe-area-inset-top)) 16px 8px}
+.hd2 .sb2{display:none;align-items:center;gap:8px;min-height:24px}.hd2 .sb2:has(.pd),body.locked .hd2 .sb2{display:flex}
+.hd2 .pd{background:var(--sun);color:var(--deep);border-radius:10px;padding:2px 9px;font-size:12px;font-weight:700}body.locked .hd2 .lkb{background:#46587a}
+.hd2 .r1{display:flex;align-items:center;gap:8px;min-height:44px}
+.hd2 .e1{flex:1;min-width:0;display:flex;align-items:center;gap:8px;cursor:pointer}
+.hd2 .nm2{flex:1;min-width:0;line-height:1.25}.hd2 .nm2 b{display:block;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hd2 .nm2 b.no{font-size:16px;font-weight:600;color:var(--mist)}
+.hd2 .rel2{display:block;font-size:14px;font-weight:600;color:var(--sun);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hd2 .evc{flex:none;background:var(--sun);color:var(--deep);border-radius:12px;padding:8px 11px;font-size:14px;font-weight:700}.hd2 .evc.all{background:#35507c;color:#fff}
+.hd2 .n2{display:flex;align-items:center;gap:10px;min-height:32px;margin-top:2px;font-size:15px;color:var(--mist);font-variant-numeric:tabular-nums;white-space:nowrap;cursor:pointer}
+.hd2 .n2 b{flex:0 1 auto;min-width:0;color:#fff;font-weight:600;overflow:hidden;text-overflow:ellipsis}.hd2 .n2 i{font-style:normal;font-size:13px}.hd2 .n2 .evc{padding:3px 8px;font-size:12px;border-radius:9px;margin-left:auto}
+body.u2 .menu2{position:static;flex:none;width:44px;height:44px;margin-right:-10px;border-radius:14px;background:none;box-shadow:none;color:#fff}
+.u2 .home2>.glass{background:none;box-shadow:none;border-radius:0;margin:0;padding:12px 16px 4px}
+.u2 .home2>.glass.small{margin:12px 12px 0;padding:10px 14px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.u2 .home2>.glass.td{flex:1 1 auto}.u2 .td:has(.t2:nth-child(3)){min-height:128px}
+.u2 .home2 .td>.sec{min-height:36px;padding:0;gap:6px;font-size:14px}.u2 .sec .h2t{font-size:17px;color:var(--ink)}.u2 .home2 .sec>span{padding:8px 0 8px 12px;white-space:nowrap}
+.u2 .home2 .sec .ask{font-size:13px;border-radius:9px;padding:6px 9px;background:var(--brand2);color:var(--brand);white-space:nowrap;cursor:pointer}.u2 .home2 .sec .ask.lt{background:#fde7e3;color:var(--red2)}
+.t2{display:flex;align-items:center;gap:11px;min-height:45px;font-size:16px;line-height:1.3}.t2+.t2{border-top:1px solid var(--line)}
+.t2 .nm{flex:1;min-width:0;padding:4px 0;overflow-wrap:anywhere;cursor:pointer}.t2 .nm small{display:block;color:var(--brand);font-size:13px}.t2 .star{color:#a86f00;font-style:normal;font-weight:700}
+.t2 .h{flex:none;font-size:14px;font-weight:600;color:var(--brand);font-variant-numeric:tabular-nums}.t2.lt .h{color:var(--red2)}
+.u2 .t2 .ckw{padding:10px;margin:-10px;flex:none;cursor:pointer}.u2 .t2 .ck,.u2 .home2 .qrow .ck{display:block;width:26px;height:26px;border-color:#9fb0cb}
+.u2 .home2>.glass.qk{flex:none;margin:auto 12px 10px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:6px 12px 10px}
+.u2 .home2 .qrow{min-height:42px;gap:11px;font-size:16px;line-height:1.3;border-color:var(--line)}
+.u2 #qbub{gap:8px;margin-top:4px}.u2 #qbub input{min-height:48px;border-radius:14px;background:var(--bg);padding:0 14px;margin:0}.u2 #qbub b{width:52px;border-radius:14px}
+body.u2.kb .home2>.glass.qk{margin:auto 0 0;border-radius:14px 14px 0 0}
+body.u2 .dock{bottom:0;gap:0;padding:5px 4px calc(6px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
+body.u2 .dock .dk{position:relative;background:none;box-shadow:none;border-radius:0;padding:0}
+body.u2 .dock .dk+.dk::before{content:"";position:absolute;left:0;top:7px;bottom:7px;width:1px;background:#d3d0c7}
+body.u2 .dock .dkb,body.u2 .dock .dkb:empty{display:flex;justify-content:center;gap:2px;height:34px;width:100%}
+body.u2 .dock:not(:has(.dkb b)) .dkb{display:none}
+body.u2 .dock .dkb b{width:calc(50% - 4px);max-width:30px;height:32px;border-radius:10px;background:var(--brand2);color:var(--brand)}body.u2 .dock .dkb b.rec{background:var(--red2);color:#fff}
+.u2 #town .dkb svg{width:17px;height:17px;stroke-width:2.3}.u2 #town .dki svg{width:24px;height:24px;margin:0 auto 3px;color:var(--brand)}
+body.u2 .dock .dki{padding:4px 1px 5px;font-size:13px;line-height:1.25}body.u2 .dock .dki small{font-size:11px;letter-spacing:-.05em}body.u2 .dki .warn{color:var(--red2)}
+body.u2 .ai{border-top:1px solid var(--line);margin-top:3px;padding:5px 2px 0;gap:4px}body.u2 .aib{height:44px;background:none;box-shadow:none;line-height:1.2}body.u2 .aib small{font-size:11px}body.u2 .aii .n{background:var(--red2)}
 </style>
 </head>
 <body>
@@ -536,6 +575,7 @@ window.openSettings = () => {
     <div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span>🔑 비밀번호</span><button class="ghost" style="width:auto;padding:4px 10px" onclick="pwView()">바꾸기</button></div>
     <div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span>📱 켜야 할 것</span><button class="ghost" style="width:auto;padding:4px 10px" onclick="setupView()">보기</button></div>
     ${window.Native && Native.aiShow ? `<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span>🤖 AI 버튼 줄 <span class="small mute">${aiOn() ? '켜짐 · 끄면 위젯도 사라져요' : '꺼짐 · GPT · 코드 · 피클 · 듀엣'}</span></span><button class="ghost" id="st_ai" style="width:auto;padding:4px 10px;flex:none" onclick="aiSet(${!aiOn()})">${aiOn() ? '끄기' : '켜기'}</button></div>` : ''}
+    <div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span>🎨 첫 화면 <span class="small mute">${ui2() ? '새 모양' : '옛 모양'}</span></span><button class="ghost" id="st_ui2" style="width:auto;padding:4px 10px;flex:none" onclick="ui2Set(${!ui2()})">${ui2() ? '옛 모양으로' : '새 모양으로'}</button></div>
     ${window.Native && Native.sendDiag ? `<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span>🩺 진단 보내기 <span class="small mute">앱이 이상할 때</span></span><button class="ghost" style="width:auto;padding:4px 10px" onclick="Native.sendDiag()">보내기</button></div>` : ''}
     ${m.owner ? `<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span>📮 신청 · 구성원</span><button class="ghost" style="width:auto;padding:4px 10px" onclick="openJoins()">열기</button></div>` : ''}
     <div style="margin-top:12px;font-weight:700">확장팩</div>${rows}
@@ -783,8 +823,10 @@ window.openToday = () => { if (has('업무') && gate('업무', openToday)) retur
 window.openRel = () => { if (gate('관계', openRel)) return; const N = window.Native || {}; if (N.openRel) N.openRel(); else toast('관계 기록은 앱에서 열려요'); };
 // 말풍선이 화면 밖으로 나가면 안으로 당긴다(오른쪽 끝 금고 등). 꼬리는 건물 쪽에 그대로 둔다
 // 사무실 🎙: 갑자기 하는 미팅 녹음(2026-11-19 룡). 녹음 중이면 ⏹(끝내고 글 넣기), 글 대기면 📝
+const meetSt = N => { try { return N.meetStage ? N.meetStage() : ''; } catch(e) { return ''; } };
 function meetBub(N){
-  let st = ''; try { st = N.meetStage ? N.meetStage() : ''; } catch(e) {}
+  const st = meetSt(N);
+  if (ui2()) return `<b class="${st === 'rec' ? 'rec' : ''}" onclick="Native.openMeet()" aria-label="${st === 'rec' ? '녹음 끝내기' : st === 'write' ? '녹음 글 넣기' : '미팅 녹음'}">${ico(st === 'rec' ? 'stop' : st === 'write' ? 'pen' : 'mic')}</b>`;
   return `<b onclick="Native.openMeet()">${st === 'rec' ? '⏹' : st === 'write' ? '📝' : '🎙'}</b>`;
 }
 // 첫 화면(2026-12-15 룡 「추천대로」): 마을 그림을 빼고 쓰는 것을 위로. 위에서부터 메뉴 줄(Lv은 뺌, 2026-12-15 룡) · ⚡ 급히 적기 · 다음 일정(누르면 체크리스트) · 오늘 할 일(지난 할 일은 접힘) · 아래 건물 버튼 한 줄(말풍선은 버튼 위)
@@ -815,6 +857,7 @@ kbChk();   // 켤 때 높이를 잡아 둔다(첫 자판부터 숨게)
 window.addEventListener('resize', reHole);
 window.addEventListener('scroll', reHole, {passive: true, capture: true});   // capture: .home2 안 스크롤도 듣는다
 function fitBubbles(){
+  const d2 = document.body.classList.contains('u2') && document.querySelector('#town .dock'); if (d2 && d2.offsetHeight) document.body.style.setProperty('--dk', d2.offsetHeight + 'px');   // 새 모양: 아래 줄 높이만큼만 비운다
   const N = window.Native; if (!N) return;
   const shown = document.getElementById('town').style.display !== 'none';
   // 구멍은 급히 적기 입력 줄만, 화면 안·아래 건물 버튼 줄(.dock) 위까지만(2026-12-15 점검: 겹치면 잠금을 안 풀고 버튼이 눌림)
@@ -949,8 +992,8 @@ async function fillEvCounts(quiet){
   const n = ++EVC_N;   // 늦게 온 옛 답이 새 숫자를 덮지 않게
   try { const c = quiet && EVCNT || (EVCNT = await rpc('rpg_event_counts', {p_token: token(), p_keys: sp.map(s => s.dataset.k)}) || {});
     if (n !== EVC_N) return;
-    sp.forEach(s => { const v = c[s.dataset.k]; s.textContent = v ? '할 일 ' + v[0] + '/' + v[1] : ''; s.classList.toggle('all', !!v && v[0] === v[1]); });
-  } catch (e) { if (n === EVC_N) sp.forEach(s => { if (!s.textContent) s.textContent = '할 일 ?'; }); }   // 못 불러와도 「여기 할 일 있음」은 보이게
+    sp.forEach(s => { const v = c[s.dataset.k]; s.textContent = v ? (s.closest('.hd2') ? '챙길 것 ' : '할 일 ') + v[0] + '/' + v[1] : ''; s.classList.toggle('all', !!v && v[0] === v[1]); });
+  } catch (e) { if (n === EVC_N) sp.forEach(s => { if (!s.textContent) s.textContent = s.closest('.hd2') ? '챙길 것 ?' : '할 일 ?'; }); }   // 못 불러와도 「여기 할 일 있음」은 보이게
 }
 // 일정에 붙은 할 일(t.ev = 「일정 제목|날짜」)은 일정 줄(완료/전체)에도, 오늘 할 일에도 나온다. 오늘 할 일 줄 아래에 어느 일정인지 「📅 일정 이름」
 // (2026-12-19 룡 「오늘 할 일에서 빠져 있어야 까먹지 않고, 어떤 일정이랑 연결돼 있는지도 알면 더 좋고」. 이름표 「룡 - 」는 뗀다)
@@ -1042,6 +1085,7 @@ window.evMemoSave = async n => {
 // ── 오늘 할 일(룡 답 5번 ①): 오늘 것(하루 → 알림 시각) 먼저, 지난 할 일은 맨 아래 「지난 할 일 n」으로 접는다. 고르는 기준은 「오늘」 창과 같다 ──
 let LATE_OPEN = false;
 window.lateToggle = () => { LATE_OPEN = !LATE_OPEN; town(HOME);
+  if (ui2()) { const b = document.querySelector('.tdl'); if (b) b.scrollTop = 0; return; }   // 새 모양은 지난 할 일이 맨 위에 펼쳐진다
   const l = LATE_OPEN && document.querySelector('.tdl .late'); if (l) l.parentNode.scrollTop = l.offsetTop - l.parentNode.offsetTop; };   // 펼친 줄이 바로 보이게
 function todayPeek(h){
   if (!has('업무')) return '';
@@ -1061,6 +1105,11 @@ function todayPeek(h){
   }
   rows.sort((a,b) => a.sort - b.sort); late.sort((a,b) => a.sort < b.sort ? -1 : 1);
   const line = (r, red) => `<div class="evl pk"><span class="tt"${red ? ' style="color:#d62d1c"' : ''}>${r.time}</span><button class="ck" onclick="doneTask('${r.id}', true)" aria-label="완료"></button><span class="nm" onclick="openToday()">${esc(r.title)}${r.ev ? `<div class="evtg">📅 ${esc(r.ev)}</div>` : ''}</span></div>`;
+  if (ui2()) {
+    const row = (r, red) => `<div class="t2${red ? ' lt' : ''}"><span class="ckw" onclick="doneTask('${r.id}', true)"><button class="ck" aria-label="완료"></button></span><span class="nm" onclick="openToday()">${esc(r.title).replace(/^★ /, '<i class="star">★</i> ')}${r.ev ? `<small>${esc(r.ev)}에 쓸 것</small>` : ''}</span>${r.time === '하루' ? '' : `<span class="h">${r.time.replace('🔔 ', '')}</span>`}</div>`;
+    return `<div class="sec"><b class="h2t">오늘 할 일${rows.length ? ' ' + rows.length : ''}</b>${late.length ? `<b class="ask lt" role="button" onclick="lateToggle()">지남 ${late.length} ${LATE_OPEN ? '▲' : '▼'}</b>` : ''}${asked ? `<b class="ask" role="button" onclick="${window.Native && Native.openTodo ? 'Native.openTodo()' : 'openToday()'}">요청 ${asked}</b>` : ''}<span onclick="openToday()">전체 ›</span></div><div class="tdl">`
+      + (LATE_OPEN ? late.map(r => row(r, true)).join('') : '') + (rows.length ? rows.map(r => row(r)).join('') : `<div class="t2"><span class="nm mute">오늘 할 일 없음</span></div>`) + '</div>';
+  }
   return `<div class="sec">오늘 할 일${asked ? ` <b class="ask" onclick="${window.Native && Native.openTodo ? 'Native.openTodo()' : 'openToday()'}">요청 ${asked}</b>` : ''}<span onclick="openToday()">전체 ›</span></div><div class="tdl">`
     + (rows.length ? rows.map(r => line(r)).join('') : `<div class="evl"><span class="nm mute">오늘 할 일 없음</span></div>`)
     + (late.length ? `<div class="evl late" onclick="lateToggle()"><span class="tt">지남 ${late.length}</span><span class="nm">지난 할 일 ${LATE_OPEN ? '▲' : '▼'}</span></div>` + (LATE_OPEN ? late.map(r => line(r, true)).join('') : '') : '') + '</div>';
@@ -1089,6 +1138,38 @@ function duetDraw(){
   s.textContent = c === -1 ? '숫자 켜기' : c < -1 ? '확인 중' : '';   // 확인 중 = 켜져 있는데 폰이 아직 안 붙임(붙으면 저절로 바뀐다)
   s.onclick = c === -1 ? e => { e.stopPropagation(); Native.permOpen('finNotice'); } : null;
 }
+// ── 첫 화면 새 모양(2026-12-29 룡 「전체다에게 오픈」): 모두에게 켜짐. ⚙ 설정에서 폰마다 옛 모양으로 돌릴 수 있다 ──
+const UI2 = 'rpg_ui2';
+const ui2 = () => ls.get(UI2, 'on') !== 'off';
+window.ui2Set = v => { ls.set(UI2, v ? 'on' : 'off'); town(HOME); openSettings(); };
+const ICO = {menu:'<path d="M4 7h16M4 12h16M4 17h16"/>', plus:'<path d="M12 5v14M5 12h14"/>', minus:'<path d="M5 12h14"/>', mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  stop:'<rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor"/>', pen:'<path d="M4 20l1-4L16 5l3 3L8 19z"/>',
+  '영성':'<path d="M12 2v6M10 4.500h4M12 8l6 4.500V21H6v-8.500zM10 21v-4a2 2 0 0 1 4 0v4"/>', '건강':'<path d="M12 20S4 15 4 9.300A4.300 4.300 0 0 1 12 7a4.300 4.300 0 0 1 8 2.300C20 15 12 20 12 20z"/>',
+  '재정':'<path d="M4 7.500A2.500 2.500 0 0 1 6.500 5H17v3M4 7.500V17a2 2 0 0 0 2 2h13a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1H6"/><path d="M16 13.500h.01"/>', '업무':'<rect x="3.500" y="8" width="17" height="11.500" rx="2"/><path d="M9 8V6a1.500 1.500 0 0 1 1.500-1.500h3A1.500 1.500 0 0 1 15 6v2M3.500 13h17"/>',
+  '관계':'<circle cx="9" cy="8.500" r="3.500"/><path d="M2.500 20a6.500 6.500 0 0 1 13 0M16 5.300a3.500 3.500 0 0 1 0 6.400M18 14.500a6.500 6.500 0 0 1 3.500 5.500"/>', '지성':'<path d="M12 6.500C10 5 7 4.500 3.500 4.500V18c3.500 0 6.500.5 8.500 2 2-1.500 5-2 8.500-2V4.500C17 4.500 14 5 12 6.500zM12 6.500V20"/>',
+  '오늘':'<path d="M4 7l1.500 1.500L8 6M4 15l1.500 1.500L8 14M12 7.500h8M12 15.500h8"/>'};
+const ico = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg>`;
+// 일정 이름: 내 이름표 「룡 - 」는 떼고, 다른 이름표(가족·모두·둘이 함께)는 뒤에 괄호로 남긴다
+function evTitle(e){ const t = e.title || '(제목 없음)', c = t.indexOf(' - '); if (c <= 0 || c > 12) return t;
+  const w = t.slice(0, c).trim(), n = t.slice(c + 3).trim(); return !n ? t : w === tagOf(HOME && HOME.name) ? n : `${n} (${w})`; }
+const evOn = e => !e.allDay && e.begin <= Date.now();
+const evDur = ms => { const n = Math.max(1, Math.ceil(ms / 6e4)), h = Math.floor(n / 60), m = n % 60; return h ? h + '시간' + (m ? ' ' + m + '분' : '') : m + '분'; };
+const evRel = e => e.allDay ? '하루 종일' : hm(e.begin) + '–' + hm(e.end) + ' · ' + (evOn(e) ? evDur(e.end - Date.now()) + ' 남음' : evDur(e.begin - Date.now()) + ' 뒤');
+function head2(ev, N){
+  let a = ev && ev[0], b = ev && ev[1];
+  if (a && b && a.allDay && !b.allDay) [a, b] = [b, a];   // 하루 종일 일정보다 시각이 있는 일정을 크게
+  const cnt = e => `<span class="evc" data-k="${esc(evKey(e))}"></span>`;
+  const one = a ? `<div class="e1" onclick="openEv('${evReg(a)}')"><div class="nm2"><b>${esc(evTitle(a))}</b><span class="rel2" data-k="${evReg(a)}" data-on="${+evOn(a)}">${evRel(a)}</span></div>${cnt(a)}</div>`
+    : ev === null && N.askCalendar ? `<div class="e1" onclick="Native.askCalendar()"><div class="nm2"><b class="no">눌러서 캘린더 보기를 허용해 주세요</b></div></div>`
+    : `<div class="e1"><div class="nm2"><b class="no">${ev === null ? '일정은 앱에서 보여요' : '남은 일정 없음'}</b></div></div>`;
+  return `<div class="hd2"><div class="sb2"><b class="lkb">🔒 잠금화면</b>${ME && ME.pending ? `<span class="pd" onclick="openJoins()">신청 ${ME.pending}</span>` : ''}</div>
+    <div class="r1">${one}<b class="menu2" role="button" onclick="openMenu()" aria-label="설정">${ico('menu')}</b></div>
+    ${b ? `<div class="n2" onclick="openEv('${evReg(b)}')"><i>${b.allDay ? '하루 종일' : evOn(b) ? '지금' : '그다음'}</i>${b.allDay ? '' : hm(b.begin)}<b>${esc(evTitle(b))}</b>${cnt(b)}</div>` : ''}</div>`;
+}
+// 켜 둔 채로도 「50분 뒤」가 맞게: 20초마다 글만 고치고, 일정이 시작하거나 끝났으면 다시 그린다
+setInterval(() => { const x = document.querySelector('.hd2 .rel2'), e = x && EVREG[x.dataset.k]; if (!e || !HOME || document.hidden) return;
+  if (e.end <= Date.now() || +evOn(e) !== +x.dataset.on) { town(HOME, true); return; }
+  const t = evRel(e); if (x.textContent !== t) x.textContent = t; }, 20000);
 function town(h, quiet){   // quiet = 있는 것으로 다시 그리기만(서버를 안 부른다)
   if (qTyping() && !PENDING) { TOWN_LATE = true; return; }
   TOWN_LATE = false;
@@ -1098,7 +1179,9 @@ function town(h, quiet){   // quiet = 있는 것으로 다시 그리기만(서�
     : hh.need === 'bed_yesterday' ? '어젯밤 잔 시각'
     : hh.need === 'wake' || !hh.wake ? '아직 안 일어남'
     : hh.bed ? `잠 ${hh.bed}` : `일어남 ${hh.wake}`;
-  const ev = nextEvents(h, 2), N = window.Native || {};
+  const ev = nextEvents(h, 2), N = window.Native || {}, U = ui2();
+  document.body.classList.toggle('u2', U);
+  const homeS2 = homeSt.replace('일어남 ', '기상 ').replace('어젯밤 잔 시각', '잔 시각?').replace('아직 안 일어남', '안 일어남');   // 새 모양은 칸이 좁아 짧게
   const evHtml = ev === null
     ? (N.askCalendar ? `<div class="evl" onclick="Native.askCalendar()"><span class="nm">📅 눌러서 캘린더 보기를 허용해 주세요</span></div>` : `<div class="evl"><span class="nm mute">📅 일정은 앱에서 보여요</span></div>`)
     : ev.length ? ev.map(evLine).join('') : `<div class="evl"><span class="nm mute">📅 남은 일정 없음</span></div>`;
@@ -1109,20 +1192,25 @@ function town(h, quiet){   // quiet = 있는 것으로 다시 그리기만(서�
     : ME && !ME.owner && !PACKS.some(p => has(p.k)) ? `<div class="glass small" onclick="openSettings()">아직 연 기록이 없어요. 여기를 눌러 「확장팩」에서 「더하기」를 눌러 주세요.</div>` : '';
   // 아래 건물 버튼(룡 답 1·7번): 말풍선은 버튼 위. 사무실 ＋(할 일 적기)는 위 급히 적기 →로 합침(룡 답 8번)
   const sp = h.spirit_today || [];
-  const dockBtn = (icon, name, st, onc, bub) => `<div class="dk"><div class="dkb">${bub || ''}</div><div class="dki" onclick="${onc}"><span class="ic">${icon}</span>${name}<small>${st}</small></div></div>`;
+  const dockBtn = (icon, name, st, onc, bub) => `<div class="dk"><div class="dkb">${bub || ''}</div><div class="dki" onclick="${onc}">${U ? ico(name) : `<span class="ic">${icon}</span>`}${name}<small>${st}</small></div></div>`;
   const dock = [
-    has('영성') ? dockBtn('⛪', '영성', sp.length ? sp.join('·') : '아직', 'openFather()', `<b id="fbub" onclick="fwAdd()" aria-label="나눌거리 말로 적기">＋</b>`) : '',
-    has('건강') ? dockBtn('🏠', '건강', homeSt, 'openHome()') : '',
+    has('영성') ? dockBtn('⛪', '영성', sp.length ? sp.join('·') : '아직', 'openFather()', `<b id="fbub" onclick="fwAdd()" aria-label="나눌거리 말로 적기">${U ? ico('plus') : '＋'}</b>`) : '',
+    has('건강') ? dockBtn('🏠', '건강', U ? homeS2 : homeSt, 'openHome()') : '',
     has('재정') ? dockBtn('👛', '재정', finPend ? `<span class="warn" onclick="event.stopPropagation();openWalletKind('지출')">안 적은 것 ${finPend}</span>` : h.fin_today ? '오늘 '+h.fin_today+'건' : '돈 썼을 때', 'openLedger()',
-      `<b class="in" onclick="openWalletKind('수입')">＋</b><b class="out" onclick="openWalletKind('지출')">−</b>`) : '',
-    has('업무') && N.openTodo ? dockBtn('💼', '업무', '할 일', 'Native.openTodo()', N.openMeet ? meetBub(N) : '') : '',
+      `<b class="in" onclick="openWalletKind('수입')"${U ? ' aria-label="수입 적기"' : ''}>${U ? ico('plus') : '＋'}</b><b class="out" onclick="openWalletKind('지출')"${U ? ' aria-label="지출 적기"' : ''}>${U ? ico('minus') : '−'}</b>`) : '',
+    has('업무') && N.openTodo ? dockBtn('💼', '업무', U ? ({rec:'<span class="warn">녹음 중</span>', write:'<span class="warn">글 넣기</span>'}[meetSt(N)] || '할 일') : '할 일', 'Native.openTodo()', N.openMeet ? meetBub(N) : '') : '',
     has('관계') ? dockBtn('👥', '관계', '통화·메모', 'openRel()') : '',
     ME && ME.owner && N.openStudy ? dockBtn('📖', '지성', h.study_due ? '떠올릴 것 '+h.study_due : '책·강의', 'Native.openStudy()') : '',
     has('업무') && N.openTodo ? '' : dockBtn('📋', '오늘', '일정', 'openToday()')
   ].join('');
   const ai = aiRow();
   const keep = ['.tdl', '#qList'].map(q => [q, (document.querySelector(q) || {}).scrollTop || 0]);   // 다시 그려도 보던 줄 그대로(체크할 때 맨 위로 튀지 않게)
-  document.getElementById('town').innerHTML = `<div class="home2">
+  document.getElementById('town').innerHTML = U ? `<div class="home2">${head2(ev, N)}${waitHtml}
+    ${has('업무') ? `<div class="glass td">${todayPeek(h)}</div>` : ''}
+    <div class="glass qk" id="qkBox"><div id="qList">${quickRows()}</div>
+      <div class="qin" id="qbub"><input id="qIn" placeholder="급히 적기" aria-label="급히 적기" enterkeyhint="done" onkeydown="if(event.key==='Enter')qAdd()"><b role="button" aria-label="적기" onclick="qAdd()">${ico('plus')}</b></div></div>
+  </div>
+  <div class="dock">${dock}${ai}</div>` : `<div class="home2">
     ${waitHtml}
     <b class="menu2" onclick="openMenu()" aria-label="설정">☰</b>
     <div class="glass evs"><div class="sec top">다음 일정<b class="lkb">🔒 잠금화면</b>${ME && ME.pending ? `<span onclick="openJoins()" style="background:#c8553d;color:#fff;border-radius:10px;padding:2px 8px;font-size:12px">📮 신청 ${ME.pending}</span>` : '<span></span>'}</div>${evHtml}</div>
