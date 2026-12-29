@@ -11,4 +11,11 @@ public class App extends Application {
         Diag.watch(this);   // 🩺 진단 기록(2026-11-24): 화면이 열리고 닫힐 때마다 한 줄
         app.recordkit.work.Work.initPush(this, BuildConfig.FIREBASE_API_KEY);
     }
+
+    // 폰 메모리가 모자라면 미리 펴 둔 앱 성경을 치운다(2026-12-29)
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (level >= TRIM_MEMORY_RUNNING_LOW && level != TRIM_MEMORY_UI_HIDDEN) app.recordkit.spirit.SpiritScreen.dropWarm();
+    }
 }
