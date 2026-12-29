@@ -704,7 +704,7 @@ jobs:
           echo "   걸린 시간:"; adb shell "run-as $P cat files/diag.txt" | grep "앱 성경 글"
           # 묵상 화면이 열려 있는 채로 눌러도 앱 성경으로 바뀌나 · 사람이 바뀌면 펴 둔 것이 치워지나
           front; js "Native.openSpirit('묵상')" android_asset >/dev/null; sleep 6; rd w; ok '앱 성경: 묵상 화면이 열려 있어도 바뀜' "$(shown '미리 펴 둠')" 4; back
-          front; js "Native.warmSpirit()" android_asset >/dev/null; sleep 12; pages() { curl -s http://127.0.0.1:9222/json | grep -c '"url": *"https://personal-record'; }; A=$(pages)
+          front; js "Native.warmSpirit()" android_asset >/dev/null; sleep 27; pages() { curl -s http://127.0.0.1:9222/json | python3 -c "import json,sys; l=[(x.get('type'),x['url']) for x in json.load(sys.stdin) if 'personal-record' in x['url']]; print('   영성 화면들', l, file=sys.stderr); print(len([1 for t,u in l if t=='page' and 'icon.svg' not in u]))"; }; A=$(pages)   # 뒤에서 도는 sw.js와 앞 시험이 그림 주소로 옮겨 둔 재정 화면은 빼고 센다
           js "Native.wipeAll()" android_asset >/dev/null; sleep 13; ok '앱 성경: 사람이 바뀌면 펴 둔 것을 치움' "$A $(pages)" '1 0'
           adb shell svc wifi enable; adb shell svc data enable; sleep 5
           fi
