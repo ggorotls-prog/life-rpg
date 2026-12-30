@@ -741,11 +741,17 @@ jobs:
           late $1 $2; sleep 10; ok '견줌: 바쁠 때 누르고 기다리면 늦게라도 코드가 열림' "$(top)" com.anthropic.claude/x.Main
           front; js "$ROW" >/dev/null; sleep 1; late $1 $2; adb shell input keyevent KEYCODE_HOME; sleep 1; adb shell am start -W -n com.pickle.client/x.Main >/dev/null; sleep 11
           ok '바쁠 때 코드를 누르고 나가 피클을 열면 피클 그대로' "$(top)" com.pickle.client/x.Main
-          # 예전에 누른 알림·위젯이 또 열리지 않나(2026-12-26): 업무 = 폰이 화면을 다시 만들 때(저녁에 어두운 화면으로 바뀜), 영성 = 폰이 닫은 앱을 최근 앱에서 되살릴 때
+          # 예전에 누른 알림·위젯이 또 열리지 않나(2026-12-26): 업무 = 폰이 화면을 다시 만들 때(글자 크기를 바꿀 때. 어두운 화면·접기에는 2026-12-30부터 다시 안 만든다), 영성 = 폰이 닫은 앱을 최근 앱에서 되살릴 때
           ROWED=0; adb root >/dev/null; sleep 5; adb wait-for-device
           nav() { js "performance.getEntriesByType('navigation')[0].name.includes('$1')?'그것':'처음'" "$2"; }
-          adb shell am start -W -n "$P/.WorkApp\\\$Screen" --es chat 11111111-2222 >/dev/null; sleep 8; A=$(nav chat= todo-hub); adb shell cmd uimode night yes >/dev/null; sleep 10
-          ok '업무: 알림의 대화방으로 열리고, 화면이 다시 만들어지면 또 열리지 않음' "$A $(nav chat= todo-hub)" '그것 처음'; adb shell cmd uimode night no >/dev/null; sleep 5
+          adb shell am start -W -n "$P/.WorkApp\\\$Screen" --es chat 11111111-2222 >/dev/null; sleep 8; A=$(nav chat= todo-hub); adb shell settings put system font_scale 1.3; sleep 10
+          ok '업무: 알림의 대화방으로 열리고, 화면이 다시 만들어지면 또 열리지 않음' "$A $(nav chat= todo-hub)" '그것 처음'; adb shell settings put system font_scale 1.0; sleep 5
+          # 폰을 접었다 펴거나(촘촘함 → 크기) 어두운 화면으로 바뀌어도 창을 새로 만들지 않아 보던 화면이 그대로(2026-12-30 룡 「추천대로」)
+          keepwin() { adb shell "am start -W -n '$P/$2'" >/dev/null; sleep 14; js "window.kept='그대로'" $3 >/dev/null; adb logcat -b events -c; K=$3; R=""
+            now() { sleep 6; R="$R $(js "(window.kept||'새로 엶')+(document.visibilityState=='visible'?'':'(뒤에 남은 옛 화면)')" $K)"; }
+            adb shell wm density 400; adb shell wm size 1812x2176; now; adb exec-out screencap -p > shot-ai-unfold-$4.png || true; adb shell wm size reset; adb shell wm density reset; now; adb shell cmd uimode night yes >/dev/null; now; adb shell cmd uimode night no >/dev/null; now
+            ok "$1: 폰을 폄·접음·어두운 화면·밝은 화면에 보던 화면 그대로, 새로 만든 횟수 0" "$(top)$R $(adb logcat -d -b events | grep -a relaunch | grep -c "${2%%\$*}")" "$P/$2 그대로 그대로 그대로 그대로 0"; }
+          keepwin 업무 '.WorkApp$Screen' todo-hub work; keepwin 건강 .HealthActivity life-room health; keepwin 재정 .WalletActivity faith-budget wallet
           adb shell am start -W -n "$P/.SpiritApp\\\$Screen" --es tab 일기 >/dev/null; sleep 8; A=$(nav tab= personal-record); adb shell input keyevent KEYCODE_HOME; sleep 4
           T=$(adb shell dumpsys activity activities | grep -oE '#[0-9]+ type=standard A=[0-9]+:app.liferpg.spirit' | head -1 | grep -oE '[0-9]+' | head -1); O=$(adb shell pidof $P | tr -d '\r'); adb shell kill -9 $O; sleep 4
           adb shell am task focus $T; sleep 10; echo "   작업 $T · 앱 번호 $O → $(adb shell pidof $P | tr -d '\r') · 맨 위 $(top)"
