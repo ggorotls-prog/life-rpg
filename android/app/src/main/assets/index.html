@@ -1200,7 +1200,7 @@ function stayOf(e){ const m = /^(\d{1,2}):(\d\d)~(\d{1,2}):(\d\d)$/.exec(e.stay 
   return b <= e.end ? [a, b] : null; }
 const calRaw = day => { const N = window.Native; return ui3() && N.calendar3 ? N.calendar3(day) : N.calendar(day); };
 const evLong = e => e.allDay || e.end - e.begin >= 864e5;   // 며칠짜리 일정은 하루 종일처럼 날짜 옆에
-const evNow = () => ({today: kday(Date.now()), name: HOME.name});   // 켜 둔 채 자정이 지나거나 인터넷이 안 돼도 맨 위 칸은 진짜 오늘
+const evNow = () => ({today: kday(Date.now()), name: (HOME || {}).name});   // 켜 둔 채 자정이 지나거나 인터넷이 안 돼도 맨 위 칸은 진짜 오늘
 function calDay(day){ const N = window.Native; try { return (JSON.parse(N && N.calendar ? calRaw(day) || '[]' : '[]') || []).filter(e => !e.allDay).sort((a, b) => a.begin - b.begin); } catch (x) { return []; } }
 // 하루 줄: 6시~24시(더 이른 일정이 있으면 그 시각부터). now = 지금 자리(없으면 안 그린다)
 function dayLine(list, d0, now, tap){
@@ -1209,7 +1209,7 @@ function dayLine(list, d0, now, tap){
   return `<div class="dl">${now ? `<div class="pa" style="width:${P(now)}%"></div>` : ''}${list.map(e => { const w = stayOf(e); return w ? seg(e, e.begin, w[0], ' mv l') + seg(e, w[0], w[1], ' m') + seg(e, w[1], e.end, ' mv r') : seg(e, e.begin, e.end, ''); }).join('')}${now ? `<div class="me" style="left:${P(now)}%"></div>` : ''}</div>`;
 }
 function head3(ev, N){
-  const now = Date.now(), T = kday(now), tag = tagOf(HOME.name), tm = (ev || []).filter(e => !evLong(e)), ad = (ev || []).find(evLong), a = tm[0], b = tm[1];
+  const now = Date.now(), T = kday(now), tag = tagOf((HOME || {}).name), tm = (ev || []).filter(e => !evLong(e)), ad = (ev || []).find(evLong), a = tm[0], b = tm[1];
   const cnt = e => `<span class="evc" data-k="${esc(evKey(e))}"></span>`, op = e => `onclick="openEv('${evReg(e)}')"`, d = new Date(T + 'T00:00:00Z');
   const nx = b ? evOn(b) ? `진행 중 ${esc(evNm(b))} ${hm(b.end)}까지` : '그다음 ' + tm.slice(1).filter(e => !evOn(e)).map(e => hm(e.begin) + ' ' + esc(evNm(e))).join(' · ') : '';
   let u = '', rest = '', sm = '', pre = '', sub = '', act = '';   // sm = 자리가 좁을 때(「챙길 것」이 붙거나 이름이 길 때) 짧은 뒷말
@@ -1238,7 +1238,7 @@ window.evNew = () => { const N = window.Native || {}; if (!N.calAdd || LOCKED) r
   if (!N.calCan()) { EVNASK = Date.now(); N.askCalWrite(); return; }   // 허용하면 돌아와서 바로 연다(onNative resume)
   EVNASK = 0; let cs = []; try { cs = JSON.parse(N.calList()); } catch (x) {}
   if (!cs.length) { toast('넣을 수 있는 달력이 없어요. 폰 구글 캘린더를 먼저 열어 주세요'); return; }
-  if (!EVN || EVN.day < nwDay(0)) EVN = {who: [tagOf(HOME.name) || '룡'], day: nwDay(0), t: ['', '', '', '']};
+  if (!EVN || EVN.day < nwDay(0)) EVN = {who: [tagOf((HOME || {}).name) || '룡'], day: nwDay(0), t: ['', '', '', '']};
   const old = ls.get('rpg_cal', null), fam = cs.filter(c => c.name === '일정'), pick = fam.length === 1 ? fam[0] : cs.find(c => old && c.id === old.id && c.name === old.name) || null;   // 가족 달력 「일정」이 늘 먼저. 없거나 둘이면 고르는 칸을 보인다
   EVN.cals = cs; EVN.cal = pick; EVN.ask = fam.length !== 1;
   const s = sheet(`<div class="nw" id="nw"><h3>일정 넣기</h3><div class="lb">누가</div><div class="chips" id="nwWho"></div><div class="lb">무엇</div><input class="tx" id="nwT" maxlength="100" placeholder="예: 거래처 미팅" enterkeyhint="done" onkeydown="if(event.key==='Enter')this.blur()">

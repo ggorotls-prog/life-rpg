@@ -782,7 +782,7 @@ jobs:
           ok '일정 넣기: 폰 달력에 나감~집 도착으로, 머무는 시각은 설명 칸에' "$(rows | grep -c "title=온가족 - 시험행사, dtstart=$(ms 12:00), dtend=$(ms 20:00), eventTimezone=Asia/Seoul, description=🚗 13:00~17:00, calendar_displayName=일정")" 1
           js "evNew();$FILL nwSave();1" >/dev/null; sleep 1; ok '일정 넣기: 똑같은 것을 또 누르면 안 들어감' "$(rows | grep -c 시험행사) $(js "document.getElementById('toast').textContent")" '1 똑같은 일정이 이미 있어요'; js "nwOff();1" >/dev/null
           CID=$(adb shell "content query --uri $CU/calendars --projection _id --where \"calendar_displayName='일정'\"" | grep -o '_id=[0-9]*' | head -1 | cut -d= -f2)
-          adb shell "content insert --uri $CU/events --bind calendar_id:i:$CID --bind title:s:딴시험 --bind dtstart:l:$(ms 08:00) --bind dtend:l:$(ms 10:00) --bind eventTimezone:s:Asia/Seoul --bind description:s:'비밀글 🚗 08:30 ~ 09:30 끝'"
+          js "Native.calAdd('$CID','딴시험','$(ms 08:00)','$(ms 10:00)','비밀글 🚗 08:30 ~ 09:30 끝')"; echo
           ok '일정 넣기: 달력을 읽을 때 설명 칸에서는 머무는 시각만 넘어옴' "$(js "(()=>{const s=Native.calendar3('$D');return JSON.parse(s).map(e=>e.stay).join()+' '+s.includes('비밀글')+' '+Native.calendar('$D').includes('stay')})()")" '08:30~09:30,13:00~17:00 false false'
           js "town(HOME,true);1" >/dev/null; sleep 1; ok '일정 넣기: 첫 화면 하루 줄에 두 일정이 셋씩 나뉨' "$(js "document.querySelectorAll('.hd3 .dl .p').length+' '+document.querySelectorAll('.hd3 .dl .mv').length")" '6 4'; adb exec-out screencap -p > shot-cal-day.png || true
           EID=$(adb shell "content query --uri $CU/events --projection _id --where \"title LIKE '%시험행사%'\"" | grep -o '_id=[0-9]*' | head -1 | cut -d= -f2)
