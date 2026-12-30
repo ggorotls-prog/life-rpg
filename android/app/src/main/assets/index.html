@@ -392,7 +392,7 @@ function wipeMe(keep){
   EVN = null; ME = null; HOME = null; READY = false; PENDING = null; CHANGED = false; LOOSE_OPEN = false;
   clearTimeout(TTIMER); TTIMER = 0; TBATCH = []; TMSG = ''; EVCNT = null;
   SP = null; BREAD = null; BOPEN = null; BROUNDS = 0; BSTART = null; BDONE = []; BAPP = new Set(); BCOUPLE = new Set(); BCSTART = null; BAPPTODAY = 0;
-  for (const k of ['rpg_last','rpg_seen','rpg_tab','rpg_bopen','rpg_pray_start','rpg_fw_kind','rpg_quick','rpg_quick_q','rpg_quick_old','rpg_quick_mig',TQ,'rpg_diary_draft','rpg_diary_draft_old',WIP,'rpg_ai']) { try { localStorage.removeItem(k); } catch(e) {} }
+  for (const k of ['rpg_last','rpg_seen','rpg_tab','rpg_bopen','rpg_pray_start','rpg_fw_kind','rpg_quick','rpg_quick_q','rpg_quick_old','rpg_quick_mig',TQ,'rpg_diary_draft','rpg_diary_draft_old',WIP,'rpg_ai','rpg_cal']) { try { localStorage.removeItem(k); } catch(e) {} }
   document.querySelectorAll('.sheet,.doc').forEach(x => x.remove());
   try { window.Native && Native.wipe && Native.wipe(); } catch(e) {}
 }
@@ -800,7 +800,7 @@ const TAIL = '<div class="small mute" style="text-align:center;margin:4px 0 10px
 // 다음 일정 2개(2026-11-16 룡 「일정은 늘 머릿속에 → 바로 보여야」, 시간은 시작–마무리). 남의 이름표 일정·끝난 일정은 뺀다
 function nextEvents(h, n){
   const N = window.Native; if (!N || !N.calendar) return null;
-  const raw = N.calendar(h.today); if (raw === null || raw === undefined) return null;
+  const raw = calRaw(h.today); if (raw === null || raw === undefined) return null;
   const now = Date.now(), tag = tagOf(h.name);
   return JSON.parse(raw).filter(e => e.end > now && !others(e.title||'', tag))
     .sort((a,b) => (b.allDay?1:0) - (a.allDay?1:0) || a.begin - b.begin).slice(0, n);
@@ -1198,7 +1198,10 @@ const HMS = ms => { const t = hm(ms); return t.slice(3) === '00' ? +t.slice(0, 2
 function stayOf(e){ const m = /^(\d{1,2}):(\d\d)~(\d{1,2}):(\d\d)$/.exec(e.stay || ''); if (!m || e.allDay) return null;
   const d = dayStart(e.begin); let a = d + (m[1] * 60 + +m[2]) * 6e4, b = d + (m[3] * 60 + +m[4]) * 6e4; if (a < e.begin) a += 864e5; if (b <= a) b += 864e5;
   return b <= e.end ? [a, b] : null; }
-function calDay(day){ const N = window.Native; try { return (JSON.parse(N && N.calendar ? N.calendar(day) || '[]' : '[]') || []).filter(e => !e.allDay).sort((a, b) => a.begin - b.begin); } catch (x) { return []; } }
+const calRaw = day => { const N = window.Native; return ui3() && N.calendar3 ? N.calendar3(day) : N.calendar(day); };
+const evLong = e => e.allDay || e.end - e.begin >= 864e5;   // 며칠짜리 일정은 하루 종일처럼 날짜 옆에
+const evNow = () => ({today: kday(Date.now()), name: HOME.name});   // 켜 둔 채 자정이 지나거나 인터넷이 안 돼도 맨 위 칸은 진짜 오늘
+function calDay(day){ const N = window.Native; try { return (JSON.parse(N && N.calendar ? calRaw(day) || '[]' : '[]') || []).filter(e => !e.allDay).sort((a, b) => a.begin - b.begin); } catch (x) { return []; } }
 // 하루 줄: 6시~24시(더 이른 일정이 있으면 그 시각부터). now = 지금 자리(없으면 안 그린다)
 function dayLine(list, d0, now, tap){
   const h0 = Math.max(0, Math.min(6, ...list.map(e => Math.floor((e.begin - d0) / 36e5)))), P = ms => +Math.min(100, Math.max(0, ((ms - d0) / 36e5 - h0) / (24 - h0) * 100)).toFixed(1);
@@ -1206,7 +1209,7 @@ function dayLine(list, d0, now, tap){
   return `<div class="dl">${now ? `<div class="pa" style="width:${P(now)}%"></div>` : ''}${list.map(e => { const w = stayOf(e); return w ? seg(e, e.begin, w[0], ' mv l') + seg(e, w[0], w[1], ' m') + seg(e, w[1], e.end, ' mv r') : seg(e, e.begin, e.end, ''); }).join('')}${now ? `<div class="me" style="left:${P(now)}%"></div>` : ''}</div>`;
 }
 function head3(ev, N){
-  const now = Date.now(), T = HOME.today, tag = tagOf(HOME.name), tm = (ev || []).filter(e => !e.allDay), ad = (ev || []).find(e => e.allDay), a = tm[0], b = tm[1];
+  const now = Date.now(), T = kday(now), tag = tagOf(HOME.name), tm = (ev || []).filter(e => !evLong(e)), ad = (ev || []).find(evLong), a = tm[0], b = tm[1];
   const cnt = e => `<span class="evc" data-k="${esc(evKey(e))}"></span>`, op = e => `onclick="openEv('${evReg(e)}')"`, d = new Date(T + 'T00:00:00Z');
   const nx = b ? evOn(b) ? `진행 중 ${esc(evNm(b))} ${hm(b.end)}까지` : '그다음 ' + tm.slice(1).filter(e => !evOn(e)).map(e => hm(e.begin) + ' ' + esc(evNm(e))).join(' · ') : '';
   let u = '', rest = '', sm = '', pre = '', sub = '', act = '';   // sm = 자리가 좁을 때(「챙길 것」이 붙거나 이름이 길 때) 짧은 뒷말
@@ -1218,29 +1221,29 @@ function head3(ev, N){
     else if (evOn(a)) { pre = '지금 '; u = n; const x = HMS(w ? w[1] : a.end); rest = `, ${x}에 끝납니다.`; sm = `, ${x}까지`; sub = home ? `${hm(a.end)} 집 도착` : ''; }
     else { const go = w && w[0] > a.begin; u = n; sm = `${go ? ' 출발' : ''}까지 ${evDur(a.begin - now)}`; rest = sm + ' 남았습니다.'; sub = `${hm(a.begin)} ${go ? `출발 · ${hm(w[0])} 시작` : '시작'}`; } }
   return `<div class="hd2 hd3"><div class="sb2${ME && ME.pending ? ' on' : ''}"><b class="lkb">🔒 잠금화면</b>${ME && ME.pending ? `<span class="pd" onclick="openJoins()">신청 ${ME.pending}</span>` : ''}</div>
-    <div class="r1"><div class="mid"><div class="dt"><b>${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일</b><span>${'일월화수목금토'[d.getUTCDay()]}요일</span>${ad ? `<i ${op(ad)}>${esc(evNm(ad))}</i>` : ''}</div>${dayLine(ev === null ? [] : calDay(T).filter(e => !others(e.title || '', tag)), Date.parse(T + 'T00:00:00+09:00'), now, true)}</div>
+    <div class="r1"><div class="mid"><div class="dt"><b>${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일</b><span>${'일월화수목금토'[d.getUTCDay()]}요일</span>${ad ? `<i ${op(ad)}>${esc(evNm(ad))}</i>` : ''}</div>${dayLine(ev === null ? [] : calDay(T).filter(e => !evLong(e) && !others(e.title || '', tag)), Date.parse(T + 'T00:00:00+09:00'), now, true)}</div>
       ${N.calAdd ? `<b class="add" role="button" onclick="evNew()" aria-label="일정 넣기">${ico('calplus')}</b>` : ''}<b class="menu2" role="button" onclick="openMenu()" aria-label="설정">${ico('menu')}</b></div>
     <div class="say${sm && (pre + u + rest).length > 23 ? ' lo' : ''}" ${act}><p>${pre}${u ? `<u>${esc(u)}</u>` : ''}${sm ? `<s class="lg">${rest}</s><s class="sm">${sm}</s>` : rest}</p>${a ? cnt(a) : ''}</div>
     ${sub || nx ? `<div class="say2"><p>${sub ? `<span${nx ? '' : ' class="b"'} ${act}>${sub}${nx ? ' · ' : ''}</span>` : ''}${nx ? `<span class="b" ${op(b)}>${nx}</span>` : ''}</p>${b ? cnt(b) : ''}</div>` : ''}</div>`;
 }
 let HD3 = '';   // 마지막으로 그린 맨 위 칸. 20초마다 달라졌을 때만 그 칸만 바꾼다(적던 글·커서는 그대로)
 setInterval(() => { const h = document.querySelector('#town .hd3'); if (!h || !HOME || document.hidden || !ui3()) return;
-  const t = head3(nextEvents(HOME, 99), window.Native || {}); if (t === HD3) return; HD3 = t; h.outerHTML = t; fillEvCounts(true); reHole(); }, 20000);
+  const t = head3(nextEvents(evNow(), 99), window.Native || {}); if (t === HD3) return; HD3 = t; h.outerHTML = t; fillEvCounts(true); reHole(); }, 20000);
 
 // 일정 넣기: 누가 · 무엇 · 언제 · 네 시각(나감·시작·끝·집 도착). 달력에는 나감~집 도착으로 넣고, 머무는 시각은 설명 칸 🚗 줄에(2026-12-30 룡 「나머지가 이동시간이네」)
 const WHO = ['룡', '월', '영'];
 let EVN = null, EVNASK = 0;   // 적던 일정(창이 닫혀도 남는다) · 허용을 물은 때
 const nwDay = n => kday(Date.now() + n * 864e5), nwMin = t => +t.slice(0, 2) * 60 + +t.slice(3);
-window.evNew = () => { const N = window.Native || {}; if (!N.calAdd) return;
+window.evNew = () => { const N = window.Native || {}; if (!N.calAdd || LOCKED) return;
   if (!N.calCan()) { EVNASK = Date.now(); N.askCalWrite(); return; }   // 허용하면 돌아와서 바로 연다(onNative resume)
   EVNASK = 0; let cs = []; try { cs = JSON.parse(N.calList()); } catch (x) {}
   if (!cs.length) { toast('넣을 수 있는 달력이 없어요. 폰 구글 캘린더를 먼저 열어 주세요'); return; }
   if (!EVN || EVN.day < nwDay(0)) EVN = {who: [tagOf(HOME.name) || '룡'], day: nwDay(0), t: ['', '', '', '']};
-  const old = ls.get('rpg_cal', null), fam = cs.filter(c => c.name === '일정'), pick = cs.find(c => old && c.id === old.id && c.name === old.name) || (fam.length === 1 ? fam[0] : cs.length === 1 ? cs[0] : null);
-  EVN.cals = cs; EVN.cal = pick; EVN.ask = !pick;
+  const old = ls.get('rpg_cal', null), fam = cs.filter(c => c.name === '일정'), pick = fam.length === 1 ? fam[0] : cs.find(c => old && c.id === old.id && c.name === old.name) || null;   // 가족 달력 「일정」이 늘 먼저. 없거나 둘이면 고르는 칸을 보인다
+  EVN.cals = cs; EVN.cal = pick; EVN.ask = fam.length !== 1;
   const s = sheet(`<div class="nw" id="nw"><h3>일정 넣기</h3><div class="lb">누가</div><div class="chips" id="nwWho"></div><div class="lb">무엇</div><input class="tx" id="nwT" maxlength="100" placeholder="예: 거래처 미팅" enterkeyhint="done" onkeydown="if(event.key==='Enter')this.blur()">
     <div class="lb">언제</div><div class="chips"><b class="chip" role="button" onclick="nwSet('day', nwDay(0))">오늘</b><b class="chip" role="button" onclick="nwSet('day', nwDay(1))">내일</b><label class="chip"><span id="nwD"></span><input class="hid" type="date" id="nwDt" aria-label="날짜 고르기" onchange="if(this.value)nwSet('day', this.value)"></label></div>
-    <div class="lb">시각</div><div class="fl">${['나감', '시작', '끝', '집 도착'].map((x, i) => `<label class="${i % 3 ? 'st' : ''}">${x}<b></b><input class="hid" type="time" aria-label="${x} 시각" onchange="nwTime(${i}, this.value)"></label>`).join('')}</div>
+    <div class="lb">시각${new Date().getTimezoneOffset() === -540 ? '' : ' (한국 시각)'}</div><div class="fl">${['나감', '시작', '끝', '집 도착'].map((x, i) => `<label class="${i % 3 ? 'st' : ''}">${x}<b></b><input class="hid" type="time" aria-label="${x} 시각" onchange="nwTime(${i}, this.value)"></label>`).join('')}</div>
     ${EVN.ask ? '<div class="lb">어느 달력에</div><div class="chips" id="nwCal"></div>' : ''}<div id="nwLine"></div><div class="say3" id="nwSay"></div>
     <div class="b8"><button class="ghost" onclick="nwOff()">그만</button><button id="nwGo" onclick="nwSave()"></button></div></div>`);
   wipBind(s.querySelector('#nwT'), 'evnew'); nwDraw(); };
@@ -1255,6 +1258,7 @@ function nwCalc(){ const [o, s, e, h] = EVN.t; if (!s || !e) return {err: '시�
   const S = nwMin(s), over = (x, base) => x > base ? x : x <= 360 ? x + 1440 : -1, E = over(nwMin(e), S); if (E < 0 || E - S >= 1440) return {err: '끝이 시작보다 빨라요'};
   const O = o ? nwMin(o) : S; if (O > S) return {err: '나감이 시작보다 늦어요'};
   let H = E; if (h) { H = nwMin(h) + (E >= 1440 ? 1440 : 0); if (H < E) H = nwMin(h) <= 360 && E < 1440 ? H + 1440 : -1; if (H < 0) return {err: '집 도착이 끝보다 빨라요'}; }
+  if (H - O > 1440) return {err: '하루가 넘어요. 시각을 다시 골라 주세요'};
   const d = Date.parse(EVN.day + 'T00:00:00+09:00'), at = m => d + m * 6e4; return {begin: at(O), end: at(H), d, note: O < S || H > E ? `🚗 ${s}~${e}` : '', stay: O < S || H > E ? `${s}~${e}` : ''}; }
 // 같은 사람의 다른 일정과 겹치나. 이름표가 없는 일정은 내 것으로 본다
 const nwTags = t => { const c = t.indexOf(' - '), w = c > 0 && c <= 12 ? t.slice(0, c) : ''; return /가족|모두/.test(w) ? WHO : WHO.filter(x => w.includes(x)).length ? WHO.filter(x => w.includes(x)) : w && !tagOf(w) && /^온/.test(w) ? [] : [tagOf(HOME.name)]; };
@@ -1263,14 +1267,14 @@ function nwDraw(){ const box = document.getElementById('nw'); if (!box || !EVN) 
   const ds = box.querySelectorAll('.chips')[1].children, k = EVN.day === nwDay(0) ? 0 : EVN.day === nwDay(1) ? 1 : 2; [...ds].forEach((x, i) => x.classList.toggle('on', i === k));
   $('#nwD').textContent = `${+EVN.day.slice(5, 7)}월 ${+EVN.day.slice(8)}일 ${'일월화수목금토'[new Date(EVN.day + 'T00:00:00Z').getUTCDay()]} ▾`; $('#nwDt').value = EVN.day;
   box.querySelectorAll('.fl label').forEach((l, i) => { const b = l.querySelector('b'); b.textContent = t[i] || '–'; b.classList.toggle('no', !t[i]); l.querySelector('input').value = t[i] || (i === 0 ? t[1] : i === 3 ? t[2] : ''); });   // 나감·집 도착은 시작·끝 자리에서 고르기 시작한다
-  if ($('#nwCal')) $('#nwCal').innerHTML = EVN.cals.map((x, i) => `<b class="chip${EVN.cal === x ? ' on' : ''}" role="button" onclick="nwCalPick(${i})">${esc(x.name)}</b>`).join('');
+  if ($('#nwCal')) $('#nwCal').innerHTML = EVN.cals.map((x, i) => `<b class="chip${EVN.cal === x ? ' on' : ''}" role="button" onclick="nwCalPick(${i})">${esc(x.name + (EVN.cals.some(y => y !== x && y.name === x.name) ? ' · ' + x.acc : ''))}</b>`).join('');
   const day = calDay(EVN.day), mine = nwTags(EVN.who.join() + ' - x'), d0 = Date.parse(EVN.day + 'T00:00:00+09:00');
   const all = c.err || c.end <= d0 + 864e5 ? day : day.concat(calDay(kday(d0 + 864e5)).filter(e => !day.some(x => x.id === e.id && x.begin === e.begin)));
   const hit = c.err ? [] : all.filter(e => e.begin < c.end && e.end > c.begin && nwTags(e.title || '').some(x => mine.includes(x)));
-  $('#nwLine').innerHTML = dayLine(day.filter(e => nwTags(e.title || '').some(x => mine.includes(x))).concat(c.err ? [] : [{id: 0, begin: c.begin, end: c.end, stay: c.stay, fresh: 1}]), d0, 0);
-  const say = $('#nwSay'), past = !c.err && c.end < Date.now(), g = $('#nwGo');
-  say.className = 'say3' + (c.err ? c.soft ? '' : ' wn' : hit.length || past ? ' wn' : ' ok');
-  say.textContent = c.err ? c.soft ? '나감·집 도착은 오가는 시간이 있을 때만 골라요' : c.err : hit.length ? '⚠ 겹쳐요: ' + hit.map(e => hm(e.begin) + '–' + hm(e.end) + ' ' + (e.title || '(제목 없음)')).join(', ') : past ? '⚠ 이미 지난 시각이에요' : '✓ 그날 다른 일정과 겹치지 않아요';
+  $('#nwLine').innerHTML = dayLine(day.filter(e => nwTags(e.title || '').some(x => mine.includes(x))).filter(e => !evLong(e)).concat(c.err ? [] : [{id: 0, begin: c.begin, end: c.end, stay: c.stay, fresh: 1}]), d0, 0);
+  const say = $('#nwSay'), past = !c.err && c.end < Date.now(), next = !c.err && c.end > d0 + 864e5 ? `⚠ 다음 날 ${hm(c.end)}까지, 모두 ${evDur(c.end - c.begin)}` : '', g = $('#nwGo');
+  say.className = 'say3' + (c.err ? c.soft ? '' : ' wn' : hit.length || past || next ? ' wn' : ' ok');
+  say.textContent = c.err ? c.soft ? '나감·집 도착은 오가는 시간이 있을 때만 골라요' : c.err : hit.length ? (next ? next + ' ' : '') + '⚠ 겹쳐요: ' + hit.map(e => (evLong(e) ? '' : hm(e.begin) + '–' + hm(e.end) + ' ') + (e.title || '(제목 없음)') + (evLong(e) ? ` (${+kday(e.end).slice(5, 7)}/${+kday(e.end).slice(8)}까지)` : '')).join(', ') : past ? '⚠ 이미 지난 시각이에요' : next ? next : '✓ 그날 다른 일정과 겹치지 않아요';
   g.textContent = hit.length ? '겹쳐도 넣기' : past ? '지났어도 넣기' : !EVN.cal || EVN.cal.name === '일정' ? '가족 캘린더에 넣기' : `「${EVN.cal.name}」에 넣기`; if (EVN.ask && !EVN.cal) g.textContent = '달력에 넣기'; }
 window.nwSave = () => { const i = document.getElementById('nwT'), g = document.getElementById('nwGo'); if (!EVN || !i || g.disabled) return; const name = i.value.replace(/\s+/g, ' ').trim(), c = nwCalc();
   if (!EVN.who.length) { toast('누가 가는지 골라 주세요'); return; }
@@ -1298,7 +1302,7 @@ function town(h, quiet){   // quiet = 있는 것으로 다시 그리기만(서�
     : hh.bed ? `잠 ${hh.bed}` : `일어남 ${hh.wake}`;
   const N = window.Native || {}, U = ui2();
   let ev = nextEvents(h, U ? 99 : 2);
-  const V3 = U && ui3(); if (V3) HD3 = head3(ev, N);
+  const V3 = U && ui3(); if (V3) HD3 = head3(ev = nextEvents({today: kday(Date.now()), name: h.name}, 99), N);
   if (U && ev) { const tm = ev.find(e => !e.allDay), ad = ev.find(e => e.allDay); ev = tm && ad ? [tm, ad] : ev.slice(0, 2); }   // 하루 종일 일정이 여럿이어도 시각이 있는 다음 일정을 크게
   document.body.classList.toggle('u2', U);
   const homeS2 = ({'어젯밤 잔 시각': '취침 안 적음', '아직 안 일어남': '기상 안 적음'})[homeSt] || homeSt.replace(/^일어남 /, '기상 ').replace(/^잠 /, '취침 ');   // 새 모양은 칸이 좁아 짧게
