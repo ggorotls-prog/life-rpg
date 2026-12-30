@@ -19,7 +19,7 @@ import java.io.ByteArrayOutputStream;
 import java.util.ArrayList;
 import java.util.List;
 
-// 첫 화면 맨 아래 AI 줄(2026-12-25 룡): GPT · 코드(클로드) · 피클 · 듀엣. 폰에 깔린 진짜 앱 아이콘을 쓰고, 듀엣은 말을 걸었을 때 숫자를 붙인다.
+// 첫 화면 맨 아래 AI 줄(2026-12-25 룡): 코드(클로드) · 피클 · 듀엣(GPT는 2026-12-30 룡 「예」로 뺌). 폰에 깔린 진짜 앱 아이콘을 쓰고, 듀엣은 말을 걸었을 때 숫자를 붙인다.
 final class AiApps {
     private AiApps() {}
 
@@ -27,7 +27,6 @@ final class AiApps {
 
     private static String pkg(String key) {
         switch (key == null ? "" : key) {
-            case "gpt": return "com.openai.chatgpt";
             case "code": return "com.anthropic.claude";
             case "pickle": return "com.pickle.client";
             case "duet": return DUET;
@@ -59,7 +58,7 @@ final class AiApps {
         } catch (Exception e) { return null; }
     }
 
-    /** 그 앱을 여는 길들, 앞에서부터. 코드는 클로드 앱의 Code 화면, GPT는 챗GPT 앱의 코덱스 화면부터 해 보고, 안 깔렸으면 플레이스토어 */
+    /** 그 앱을 여는 길들, 앞에서부터. 코드는 클로드 앱의 Code 화면부터 해 보고, 안 깔렸으면 플레이스토어 */
     private static List<Intent> ways(Context c, String key) {
         List<Intent> tries = new ArrayList<>();
         String p = pkg(key);
@@ -70,8 +69,6 @@ final class AiApps {
                 tries.add(new Intent(Intent.ACTION_VIEW, Uri.parse("claude://code")).setPackage(p));
                 tries.add(new Intent(Intent.ACTION_VIEW, Uri.parse("https://claude.ai/code")).setPackage(p));
             }
-            // GPT는 챗GPT 앱의 코덱스 화면부터(2026-12-26 룡 「gpt버튼 코덱스로 가는걸로 바꿔줘」, 물은 것이 노트북에 기록으로 남게). 옛 판이라 그 주소를 모르면 챗GPT 첫 화면
-            if ("gpt".equals(key)) tries.add(new Intent(Intent.ACTION_VIEW, Uri.parse("com.openai.chat://codex/open")).setPackage(p));
             tries.add(launch);
         }
         tries.add(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + p)));

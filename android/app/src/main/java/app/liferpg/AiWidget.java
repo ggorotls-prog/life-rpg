@@ -10,11 +10,11 @@ import android.graphics.Bitmap;
 import android.view.View;
 import android.widget.RemoteViews;
 
-// 홈 화면 위젯 = 맨 왼쪽 마이 라이프(2026-12-28 룡 「제일왼쪽에 마이라이프 앱으로 가는 버튼」) + 첫 화면 맨 아래 AI 줄과 같은 네 칸(2026-12-25 룡): GPT · 코드 · 피클 · 듀엣. 듀엣은 말을 걸었을 때 숫자를 붙인다.
+// 홈 화면 위젯 = 맨 왼쪽 마이 라이프(2026-12-28 룡 「제일왼쪽에 마이라이프 앱으로 가는 버튼」) + 첫 화면 맨 아래 AI 줄과 같은 세 칸(2026-12-25 룡): 코드 · 피클 · 듀엣. 듀엣은 말을 걸었을 때 숫자를 붙인다.
 public class AiWidget extends AppWidgetProvider {
-    private static final String[] KEYS = {"gpt", "code", "pickle", "duet", "life"};
-    private static final int[] CELL = {R.id.aiGpt, R.id.aiCode, R.id.aiPickle, R.id.aiDuet, R.id.aiLife};
-    private static final int[] ICON = {R.id.aiGptIc, R.id.aiCodeIc, R.id.aiPickleIc, R.id.aiDuetIc, R.id.aiLifeIc};
+    private static final String[] KEYS = {"code", "pickle", "duet", "life"};
+    private static final int[] CELL = {R.id.aiCode, R.id.aiPickle, R.id.aiDuet, R.id.aiLife};
+    private static final int[] ICON = {R.id.aiCodeIc, R.id.aiPickleIc, R.id.aiDuetIc, R.id.aiLifeIc};
 
     @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) { draw(c); }
 

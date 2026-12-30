@@ -139,7 +139,7 @@ body.kb .home2 .qk{margin:auto -12px 0;border-radius:14px 14px 0 0}   /* 자판�
 /* 버튼이 여섯(지성까지, 2026-12-26)이면 좁은 폰에서도 재정 ＋−와 아래 글이 칸 안에 들어가게 */
 .dock:has(>.dk:nth-child(6)){column-gap:3px;padding-left:5px;padding-right:5px}.dock:has(>.dk:nth-child(6))>.dk{padding-left:0;padding-right:0}
 .dock:has(>.dk:nth-child(6)) .dkb{gap:2px}.dock:has(>.dk:nth-child(6)) .dkb b{width:28px}.dock:has(>.dk:nth-child(6)) .dki{padding-left:0;padding-right:0}.dock:has(>.dk:nth-child(6)) .dki small{letter-spacing:-.5px}
-/* 맨 아래 AI 줄(2026-12-25 룡): GPT · 코드 · 피클 · 듀엣. .dock 안의 둘째 줄이라 잠금 구멍 계산(fitBubbles)·자판 숨김이 그대로 맞는다 */
+/* 맨 아래 AI 줄(2026-12-25 룡): 코드 · 피클 · 듀엣(GPT는 2026-12-30 룡 「예」로 뺌). .dock 안의 둘째 줄이라 잠금 구멍 계산(fitBubbles)·자판 숨김이 그대로 맞는다 */
 .dock:has(.ai){flex-wrap:wrap}.ai{flex:0 0 100%;display:flex;gap:4px}
 body:not(.kb) .home2:has(+ .dock .ai){padding-bottom:calc(162px + env(safe-area-inset-bottom))}
 .aib{flex:1;min-width:0;height:50px;display:flex;align-items:center;justify-content:center;gap:7px;background:rgba(255,255,255,.97);border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.15);font-size:13px;font-weight:700;cursor:pointer}
@@ -599,7 +599,7 @@ window.openSettings = () => {
   sheet(`<h3>⚙ 설정</h3>
     <div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span>🔑 비밀번호</span><button class="ghost" style="width:auto;padding:4px 10px" onclick="pwView()">바꾸기</button></div>
     <div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span>📱 켜야 할 것</span><button class="ghost" style="width:auto;padding:4px 10px" onclick="setupView()">보기</button></div>
-    ${window.Native && Native.aiShow ? `<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span>🤖 AI 버튼 줄 <span class="small mute">${aiOn() ? '켜짐 · 끄면 위젯도 사라져요' : '꺼짐 · GPT · 코드 · 피클 · 듀엣'}</span></span><button class="ghost" id="st_ai" style="width:auto;padding:4px 10px;flex:none" onclick="aiSet(${!aiOn()})">${aiOn() ? '끄기' : '켜기'}</button></div>` : ''}
+    ${window.Native && Native.aiShow ? `<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span>🤖 AI 버튼 줄 <span class="small mute">${aiOn() ? '켜짐 · 끄면 위젯도 사라져요' : '꺼짐 · 코드 · 피클 · 듀엣'}</span></span><button class="ghost" id="st_ai" style="width:auto;padding:4px 10px;flex:none" onclick="aiSet(${!aiOn()})">${aiOn() ? '끄기' : '켜기'}</button></div>` : ''}
     <div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span>🎨 첫 화면 <span class="small mute">${ui2() ? '새 모양' : '예전 모양'}</span></span><button class="ghost" id="st_ui2" style="width:auto;padding:4px 10px;flex:none" onclick="ui2Set(${!ui2()})">${ui2() ? '예전 모양으로 바꾸기' : '새 모양으로 바꾸기'}</button></div>
     ${window.Native && Native.sendDiag ? `<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span>🩺 진단 보내기 <span class="small mute">앱이 이상할 때</span></span><button class="ghost" style="width:auto;padding:4px 10px" onclick="Native.sendDiag()">보내기</button></div>` : ''}
     ${m.owner ? `<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span>📮 신청 · 구성원</span><button class="ghost" style="width:auto;padding:4px 10px" onclick="openJoins()">열기</button></div>` : ''}
@@ -1141,7 +1141,7 @@ function todayPeek(h){
 }
 // 맨 아래 AI 줄(2026-12-25 룡 「듀엣도 그냥 듀엣 아이콘으로」): 폰에 깔린 진짜 아이콘
 // 셋째 값 = 이름 아래 작은 설명(2026-12-26 룡 「버튼아래에 작은 글씨로 설명 달아줘」). 쓰는 뜻은 룡이 정한 것
-const AI = [['gpt', 'GPT', '대화'], ['code', '코드', '작업'], ['pickle', '피클', '예매'], ['duet', '듀엣', '일정']], AI_IC = {};
+const AI = [['code', '코드', '작업'], ['pickle', '피클', '예매'], ['duet', '듀엣', '일정']], AI_IC = {};
 // AI 줄은 기본이 꺼짐, ⚙ 설정에서 켜면 나온다(2026-12-25 룡 「아내는 ai를 안써서 … 기본설정은 꺼져있고 키면 나오는걸로 내껀 켜둬」). 주인은 따로 끄지 않는 한 켜짐
 const AION = 'rpg_ai';
 const aiOn = () => !!ME && (ls.get(AION, '') || (ME.owner ? 'on' : 'off')) === 'on';
