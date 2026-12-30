@@ -37,6 +37,8 @@ public class MainActivity extends Activity {
         @Override public void onReceive(Context c, Intent i) { exitLock(); }
     };
 
+    private static final java.util.regex.Pattern STAY = java.util.regex.Pattern.compile("🚗\\s*(\\d{1,2}:\\d{2})\\s*[~\\-–]\\s*(\\d{1,2}:\\d{2})");
+
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -532,6 +534,52 @@ public class MainActivity extends Activity {
             }).start();
         }
 
+        // ── 일정 넣기(2026-12-30 룡 「클로드를 통해서 하던걸 앱에서 할수있도록 하나하나」): 폰 캘린더에 넣으면 구글 캘린더로 저절로 올라간다(인터넷이 없으면 이어진 뒤에) ──
+        @JavascriptInterface public boolean calCan() {
+            return checkSelfPermission(android.Manifest.permission.READ_CALENDAR) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                    && checkSelfPermission(android.Manifest.permission.WRITE_CALENDAR) == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        }
+
+        @JavascriptInterface public void askCalWrite() {
+            runOnUiThread(() -> requestPermissions(new String[]{android.Manifest.permission.WRITE_CALENDAR, android.Manifest.permission.READ_CALENDAR}, 78));
+        }
+
+        // 넣을 수 있는 달력(보기만 되는 휴일 달력 등은 뺀다)
+        @JavascriptInterface public String calList() {
+            org.json.JSONArray out = new org.json.JSONArray();
+            if (!calCan()) return out.toString();
+            String[] cols = {android.provider.CalendarContract.Calendars._ID, android.provider.CalendarContract.Calendars.CALENDAR_DISPLAY_NAME};
+            try (android.database.Cursor c = getContentResolver().query(android.provider.CalendarContract.Calendars.CONTENT_URI, cols,
+                    android.provider.CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL + ">=" + android.provider.CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR
+                            + " AND " + android.provider.CalendarContract.Calendars.VISIBLE + "=1", null, android.provider.CalendarContract.Calendars._ID)) {
+                while (c != null && c.moveToNext()) out.put(new JSONObject().put("id", c.getString(0)).put("name", c.getString(1) == null ? "" : c.getString(1)));
+            } catch (Exception ignored) {}
+            return out.toString();
+        }
+
+        // ok = 넣고 다시 읽어 확인함 · dup = 같은 일정이 이미 있음 · perm = 허용 안 됨 · bad/fail = 못 넣음
+        @JavascriptInterface public String calAdd(String cal, String title, String begin, String end, String note) {
+            if (!calCan()) return "perm";
+            try {
+                if (title == null || title.trim().isEmpty() || Long.parseLong(end) <= Long.parseLong(begin)) return "bad";
+                String[] id = {android.provider.CalendarContract.Events._ID}, same = {cal, title, begin, end};
+                String where = android.provider.CalendarContract.Events.CALENDAR_ID + "=? AND " + android.provider.CalendarContract.Events.TITLE + "=? AND "
+                        + android.provider.CalendarContract.Events.DTSTART + "=? AND " + android.provider.CalendarContract.Events.DTEND + "=? AND "
+                        + android.provider.CalendarContract.Events.DELETED + "=0";
+                Uri all = android.provider.CalendarContract.Events.CONTENT_URI;
+                try (android.database.Cursor c = getContentResolver().query(all, id, where, same, null)) { if (c != null && c.moveToFirst()) return "dup"; }
+                android.content.ContentValues v = new android.content.ContentValues();
+                v.put(android.provider.CalendarContract.Events.CALENDAR_ID, Long.parseLong(cal));
+                v.put(android.provider.CalendarContract.Events.TITLE, title);
+                v.put(android.provider.CalendarContract.Events.DTSTART, Long.parseLong(begin));
+                v.put(android.provider.CalendarContract.Events.DTEND, Long.parseLong(end));
+                v.put(android.provider.CalendarContract.Events.EVENT_TIMEZONE, "Asia/Seoul");
+                if (note != null && !note.isEmpty()) v.put(android.provider.CalendarContract.Events.DESCRIPTION, note);
+                if (getContentResolver().insert(all, v) == null) return "fail";
+                try (android.database.Cursor c = getContentResolver().query(all, id, where, same, null)) { return c != null && c.moveToFirst() ? "ok" : "fail"; }
+            } catch (Exception e) { return "fail"; }
+        }
+
         // 오늘 일정: 폰 캘린더(구글 캘린더가 이미 들어와 있음). 공휴일·생일·취소는 뺀다. 권한 없으면 null
         @JavascriptInterface public String calendar(String day) {
             if (checkSelfPermission(android.Manifest.permission.READ_CALENDAR) != android.content.pm.PackageManager.PERMISSION_GRANTED) return null;
@@ -546,7 +594,7 @@ public class MainActivity extends Activity {
                 String[] cols = {android.provider.CalendarContract.Instances.EVENT_ID, android.provider.CalendarContract.Instances.TITLE,
                         android.provider.CalendarContract.Instances.BEGIN, android.provider.CalendarContract.Instances.END,
                         android.provider.CalendarContract.Instances.ALL_DAY, android.provider.CalendarContract.Instances.CALENDAR_DISPLAY_NAME,
-                        android.provider.CalendarContract.Instances.STATUS};
+                        android.provider.CalendarContract.Instances.STATUS, android.provider.CalendarContract.Instances.DESCRIPTION};
                 try (android.database.Cursor c = getContentResolver().query(b.build(), cols,
                         android.provider.CalendarContract.Instances.VISIBLE + "=1", null, android.provider.CalendarContract.Instances.BEGIN + " ASC")) {
                     while (c != null && c.moveToNext()) {
@@ -561,8 +609,12 @@ public class MainActivity extends Activity {
                             java.time.LocalDate ed = java.time.Instant.ofEpochMilli(en).atZone(java.time.ZoneOffset.UTC).toLocalDate();
                             if (d.isBefore(bd) || !d.isBefore(ed)) continue;
                         } else if (en <= from) continue;
-                        out.put(new JSONObject().put("id", c.getLong(0)).put("title", c.getString(1) == null ? "" : c.getString(1))
-                                .put("begin", bg).put("end", en).put("allDay", allDay));
+                        JSONObject o = new JSONObject().put("id", c.getLong(0)).put("title", c.getString(1) == null ? "" : c.getString(1))
+                                .put("begin", bg).put("end", en).put("allDay", allDay);
+                        // 🚗 13:00~17:00 = 그 자리에 머무는 시각(나머지는 오가는 시간, 2026-12-30 룡). 설명 칸에서 이 시각만 꺼내고 다른 글은 화면에 넘기지 않는다
+                        java.util.regex.Matcher m = STAY.matcher(c.getString(7) == null ? "" : c.getString(7));
+                        if (m.find()) o.put("stay", m.group(1) + "~" + m.group(2));
+                        out.put(o);
                     }
                 }
             } catch (Exception e) { return "[]"; }
