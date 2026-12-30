@@ -705,11 +705,11 @@ jobs:
           # 묵상 화면이 열려 있는 채로 눌러도 앱 성경으로 바뀌나 · 사람이 바뀌면 펴 둔 것이 치워지나
           front; js "Native.openSpirit('묵상')" android_asset >/dev/null; sleep 6; rd w; ok '앱 성경: 묵상 화면이 열려 있어도 바뀜' "$(shown '미리 펴 둠')" 4; back
           # 읽는 중에 폰을 접었다 펴거나(크기·촘촘함) 어두운 화면·화면 끄기를 해도 창을 새로 만들지 않고 읽던 자리 그대로(2026-12-30 룡 「추천대로」)
-          sleep 26; rd; js "document.getElementById('reader-body').style.minHeight='6000px';document.getElementById('reader').scrollTop=900;window.kept='그대로'" 'tab=' >/dev/null
-          same() { sleep 6; echo "$(top) $(js "[window.kept||'새로 만듦',document.getElementById('reader').classList.contains('hidden')?'성경 닫힘':document.getElementById('reader-title').textContent,document.getElementById('reader').scrollTop>300?'읽던 자리':'맨 위',document.visibilityState=='visible'?'보임':'뒤에 남은 옛 화면'].join(' ')" 'tab=')"; }   # 새로 만들면 옛 화면이 25초 남으므로 눈에 보이는 것인지도 본다
-          SAME="$P/.SpiritApp\$Screen 그대로 📱 창세기 2장 읽던 자리 보임"; adb logcat -b events -c; ok '앱 성경: 읽던 자리를 만들어 둠' "$(same)" "$SAME"
-          adb shell wm size 1812x2176; adb shell wm density 400; ok '앱 성경: 폰을 펴도 그대로' "$(same)" "$SAME"; adb exec-out screencap -p > shot-bible-unfold.png || true
-          adb shell wm size reset; adb shell wm density reset; ok '앱 성경: 다시 접어도 그대로' "$(same)" "$SAME"
+          sleep 26; rd; js "document.getElementById('reader').scrollTop=900;window.seen=()=>{const h=document.getElementById('reader-title').getBoundingClientRect().bottom+8,f=document.getElementById('reader-done').getBoundingClientRect().top-10;return [...document.querySelectorAll('#reader-body p')].map((p,i)=>[i+1,p.getBoundingClientRect()]).filter(x=>x[1].bottom>h&&x[1].top<f).map(x=>x[0])};window.at=seen()[1];window.kept='그대로'" 'tab=' >/dev/null
+          same() { sleep 6; echo "$(top) $(js "[window.kept||'새로 만듦',document.getElementById('reader').classList.contains('hidden')?'성경 닫힘':document.getElementById('reader-title').textContent,window.seen&&at>5&&seen().includes(at)?'읽던 절':'다른 절',document.visibilityState=='visible'?'보임':'뒤에 남은 옛 화면'].join(' ')" 'tab=')"; }   # 새로 만들면 옛 화면이 25초 남으므로 눈에 보이는 것인지도 본다
+          SAME="$P/.SpiritApp\$Screen 그대로 📱 창세기 2장 읽던 절 보임"; where() { echo "   $1 $(js "at+'절을 읽던 중 · 화면에 '+seen()[0]+'~'+seen().pop()+'절'" 'tab=')"; }; where 접음; adb logcat -b events -c; ok '앱 성경: 읽던 자리를 만들어 둠' "$(same)" "$SAME"
+          adb shell wm density 400; adb shell wm size 1812x2176; ok '앱 성경: 폰을 펴도 그대로' "$(same)" "$SAME"; where 폄; adb exec-out screencap -p > shot-bible-unfold.png || true
+          adb shell wm size reset; adb shell wm density reset; ok '앱 성경: 다시 접어도 그대로' "$(same)" "$SAME"; where 접음   # 크기를 먼저 키우면 글이 다 들어가는 큰 화면이 잠깐 생겨 자리가 풀린다(실제 폰에는 없는 일)
           adb shell cmd uimode night yes >/dev/null; ok '앱 성경: 어두운 화면으로 바뀌어도 그대로' "$(same)" "$SAME"; adb exec-out screencap -p > shot-bible-dark.png || true
           adb shell cmd uimode night no >/dev/null; ok '앱 성경: 밝은 화면으로 돌아와도 그대로' "$(same)" "$SAME"
           adb shell input keyevent KEYCODE_SLEEP; sleep 4; adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; ok '앱 성경: 화면을 껐다 켜도 그대로' "$(same)" "$SAME"
