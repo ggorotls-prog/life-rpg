@@ -414,15 +414,13 @@ public class MainActivity extends Activity {
             if ("restricted".equals(id)) { restricted = true; continue; }
             if (Perms.find(id) != null) permQueue.add(id);
         }
-        // 「제한된 설정 허용」은 알림 읽기·접근성 스위치를 한 번 눌러 본 뒤에야 앱 정보 ⋮에 생긴다.
+        // 「제한된 설정 허용」은 알림 읽기 스위치를 한 번 눌러 본 뒤에야 앱 정보 ⋮에 생긴다.
         // 그래서 순서 = 그 화면(눌러 보기) → 앱 정보(허용) → 그 화면 다시(켜기). 첫 화면에서 켜졌으면 뒤의 둘은 저절로 빠진다
         if (restricted) {
-            for (String id : new String[]{"finNotice", "sleepLock"}) {
-                int at = permQueue.indexOf(id);
-                if (at < 0) continue;
+            int at = permQueue.indexOf("finNotice");
+            if (at >= 0) {
                 permQueue.add(at + 1, "restricted");
-                permQueue.add(at + 2, id);
-                break;
+                permQueue.add(at + 2, "finNotice");
             }
         }
         permStep();

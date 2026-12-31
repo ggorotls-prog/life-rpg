@@ -26,6 +26,7 @@ final class Perms {
     }
 
     // 글 꼴(2026-11-18 법무 검토): 무엇을 읽거나 하는지 + 왜 + 「안 켜도 무엇은 쓸 수 있는지」. 모두 선택이다(안 켜도 그 기록은 열린다).
+    // 취침 잠금(접근성)은 2026-12-31 룡 「지금은 안쓸거니 빼고」로 이 목록에서 뺐다. 다시 쓰면 건강 기록 LOCK_USE와 같이 되살린다
     static final Item[] ALL = {
             new Item("notify", "", "🔔 알림", "앱이 알림을 띄워요(승인·새 버전·「기록할까요?」). 안 켜도 기록은 쓸 수 있어요", Build.VERSION.SDK_INT >= 33 ? "android.permission.POST_NOTIFICATIONS" : null),
             new Item("battery", "", "🔋 배터리 아끼기에서 빼기", "앱을 안 열어도 15분마다 새 소식을 확인해요. 안 켜도 기록은 쓸 수 있어요", null),
@@ -36,8 +37,7 @@ final class Perms {
             new Item("contacts", "관계", "👤 연락처", "이름·번호를 읽어 이름을 보여 주고 뺄 번호를 골라요. 등록한 사람의 이름은 폰 연락처와 서로 맞춰요. 안 켜도 사람·메모 기록은 쓸 수 있어요", Manifest.permission.READ_CONTACTS),
             new Item("overlay", "관계", "🪟 다른 앱 위에 표시", "통화가 끝나면 작은 창으로 물어요. 안 켜면 알림으로 물어요", null),
             new Item("finNotice", "재정", "💳 은행·카드 알림 읽기", "은행·카드 알림에서 금액·종류·가게 이름만 읽어 「기록할까요?」를 물어요. 계좌번호·잔액은 저장하지 않아요. AI 버튼 줄을 켰으면 듀엣 알림이 몇 개인지도 세요. 안 켜도 손으로 장부를 쓸 수 있어요", null),
-            new Item("sleepLock", "건강", "🌙 취침 잠금", "「잘게요」 뒤에 폰을 잠가요(접근성에서 켜요). 안 켜도 기상·운동·식단 기록은 쓸 수 있어요", null),
-            new Item("restricted", "*", "🔓 제한된 설정 허용", "받아서 깐 앱은 이것을 눌러야 위의 알림 읽기·취침 잠금이 켜져요 (앱 정보 → 오른쪽 위 ⋮)", null),
+            new Item("restricted", "*", "🔓 제한된 설정 허용", "받아서 깐 앱은 이것을 눌러야 위의 알림 읽기가 켜져요 (앱 정보 → 오른쪽 위 ⋮)", null),
     };
 
     static Item find(String id) {
@@ -45,7 +45,7 @@ final class Perms {
         return null;
     }
 
-    // 그 기록의 단독 앱이 같이 깔려 있나. 깔려 있으면 알림 읽기·통화 모으기·취침 잠금은 그 앱이 맡고 이 앱은 쉰다(원본 모듈 규칙)
+    // 그 기록의 단독 앱이 같이 깔려 있나. 깔려 있으면 알림 읽기·통화 모으기는 그 앱이 맡고 이 앱은 쉰다(원본 모듈 규칙)
     private static boolean has(Context c, String pkg) {
         try { c.getPackageManager().getPackageInfo(pkg, 0); return true; } catch (Exception e) { return false; }
     }
@@ -55,8 +55,6 @@ final class Perms {
             Item it = find(id);
             if (it == null) return true;
             if ("관계".equals(it.pack) && has(c, "app.relrecord")) return true;
-            // 취침 잠금(접근성)은 처음 설정에서 묻지 않는다. 건강 기록 설정에서 안내·동의 뒤에만 켠다(2026-11-27 룡, 구글 플레이 정책)
-            if ("sleepLock".equals(id)) return true;
             if (it.perm != null) return c.checkSelfPermission(it.perm) == PackageManager.PERMISSION_GRANTED;
             String pkg = c.getPackageName();
             switch (id) {
@@ -65,13 +63,12 @@ final class Perms {
                 case "overlay": return Settings.canDrawOverlays(c);
                 case "restricted": return restrictedOk(c);
                 case "finNotice": { String s = Settings.Secure.getString(c.getContentResolver(), "enabled_notification_listeners"); return s != null && s.contains("/app.recordkit.fin.FinNotice"); }   // 재정 기록 단독 앱에서 켠 것도 켜진 것
-                case "sleepLock": { String s = Settings.Secure.getString(c.getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES); return s != null && s.contains(pkg + "/") && s.contains("LockService"); }
                 default: return true;
             }
         } catch (Exception e) { return true; }   // 모르면 막지 않는다
     }
 
-    // 받아서 깐 앱(안드로이드 13+)은 「제한된 설정 허용」을 눌러야 알림 읽기·접근성을 켤 수 있다. 확인할 수 없으면 된 것으로 본다
+    // 받아서 깐 앱(안드로이드 13+)은 「제한된 설정 허용」을 눌러야 알림 읽기를 켤 수 있다. 확인할 수 없으면 된 것으로 본다
     private static boolean restrictedOk(Context c) {
         if (Build.VERSION.SDK_INT < 33) return true;
         try {
@@ -85,7 +82,7 @@ final class Perms {
     static String json(Context c, String packsCsv) {
         java.util.List<String> packs = java.util.Arrays.asList((packsCsv == null ? "" : packsCsv).split(","));
         JSONArray out = new JSONArray();
-        boolean needRestricted = (packs.contains("재정") && !on(c, "finNotice")) || (packs.contains("건강") && !on(c, "sleepLock"));
+        boolean needRestricted = packs.contains("재정") && !on(c, "finNotice");
         for (Item i : ALL) {
             try {
                 if ("*".equals(i.pack)) { if (!needRestricted || on(c, i.id)) continue; }
@@ -105,7 +102,6 @@ final class Perms {
             case "battery": return new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, me);
             case "overlay": return new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, me);
             case "finNotice": return new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS);
-            case "sleepLock": return new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
             default: return new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, me);   // restricted · 묻는 창이 막힌 허락
         }
     }
@@ -118,7 +114,6 @@ final class Perms {
             case "overlay": return "「마이 라이프」를 켜고 뒤로 오세요";
             case "restricted": return "오른쪽 위 ⋮ → 「제한된 설정 허용」을 누르고 뒤로 오세요";
             case "finNotice": return "「마이 라이프 · 은행·카드 알림」을 켜고 뒤로 오세요";
-            case "sleepLock": return "「설치된 앱」 → 「마이 라이프 취침 잠금」을 켜고 뒤로 오세요";
             default: return "「권한」에서 허용하고 뒤로 오세요";
         }
     }
