@@ -19,6 +19,8 @@ public class HealthActivity extends app.recordkit.health.HealthScreen {
     private boolean ready;
     private long left;         // 화면을 나간 때
 
+    protected boolean keepOpen() { return Store.get(this).first(); }   // 뒤로 가도 창을 둔다: 룡 폰만 먼저
+
     private void goChat() {
         if (openChat == null || !ready) return;
         // 인터넷이 없어 안내 화면이면 그 함수가 없다 → 갈 방을 남겨 두고 다시 열린 뒤에 간다

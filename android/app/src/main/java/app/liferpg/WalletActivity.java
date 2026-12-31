@@ -10,6 +10,7 @@ public class WalletActivity extends app.recordkit.fin.FinScreen {
     }
 
     // 두었던 창을 다시 볼 때(2026-12-31, 닫지 않고 두게 바꾼 뒤): 그사이 로그인이 풀렸으면 새로 연 것처럼 이어 준다. 화면이 서버 답을 받아 본 뒤(3초)에 본다
+    protected boolean keepOpen() { return Store.get(this).first(); }   // 뒤로 가도 창을 둔다: 룡 폰만 먼저
     private boolean left;
     @Override
     protected void onPause() { left = true; super.onPause(); }

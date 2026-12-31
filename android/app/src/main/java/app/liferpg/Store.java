@@ -99,4 +99,8 @@ final class Store {
     // 맨 아래 AI 줄을 보이는 사람(룡)의 폰인가(2026-12-25). 아니면 듀엣 알림을 세지 않는다. 로그아웃하면 지운다
     boolean aiRow() { return p.getBoolean("aiRow", false); }
     void setAiRow(boolean v) { p.edit().putBoolean("aiRow", v).apply(); }
+
+    // 새로 만든 것을 먼저 켜 보는 폰인가(= 주인, 룡. 2026-12-31 룡 「추천대로」). 첫 화면이 그려질 때마다 다시 적는다
+    boolean first() { return p.getBoolean("first", false); }
+    void setFirst(boolean v) { if (v != first()) p.edit().putBoolean("first", v).apply(); }
 }
