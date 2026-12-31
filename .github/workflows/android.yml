@@ -791,7 +791,7 @@ jobs:
           js "Native.calAdd('$CID','딴시험','$(ms 08:00)','$(ms 10:00)','비밀글 🚗 08:30 ~ 09:30 끝')"; echo
           ok '일정 넣기: 달력을 읽을 때 설명 칸에서는 머무는 시각만 넘어옴' "$(js "(()=>{const s=Native.calendar3('$D');return JSON.parse(s).map(e=>e.stay).join()+' '+s.includes('비밀글')+' '+Native.calendar('$D').includes('stay')})()")" '08:30~09:30,13:00~17:00 false false'
           js "town(HOME,true);1" >/dev/null; sleep 1; ok '일정 넣기: 첫 화면 하루 줄에 두 일정이 셋씩 나뉨' "$(js "document.querySelectorAll('.hd3 .dl .p').length+' '+document.querySelectorAll('.hd3 .dl .mv').length")" '6 4'; adb exec-out screencap -p > shot-cal-day.png || true
-          ok '하루 줄: 위에 시작·마침 시각 셋, 아래에 지금 시각' "$(js "document.querySelectorAll('.hd3 .day s').length+' '+document.querySelector('.hd3 .day em').textContent.length")" '3 5'
+          NW=$(date +%s)000; ok '하루 줄: 위에 앞으로 나갈 시각만, 아래에 지금 시각' "$(js "document.querySelectorAll('.hd3 .day s').length+' '+document.querySelector('.hd3 .day em').textContent.length")" "$(( ($(ms 08:00) > NW) + ($(ms 12:00) > NW) )) 5"
           EID=$(adb shell "content query --uri $CU/events --projection _id --where \"title LIKE '%시험행사%'\"" | grep -o '_id=[0-9]*' | head -1 | cut -d= -f2)
           ok '일정 넣기: 달력의 기본 알림이 붙음' "$(adb shell "content query --uri $CU/reminders --projection minutes:method --where 'event_id=$EID'" | tr -d '\r' | grep -c 'minutes=-1, method=0')" 1
           adb shell "content insert --uri $CU/events --bind calendar_id:i:$CID --bind title:s:반복시험 --bind dtstart:l:$(( $(ms 06:00) - 604800000 )) --bind duration:s:P3600S --bind rrule:s:FREQ=WEEKLY --bind eventTimezone:s:Asia/Seoul"; sleep 2
