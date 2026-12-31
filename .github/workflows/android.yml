@@ -780,8 +780,8 @@ jobs:
           ok '일정 넣기: 허용 전에는 못 넣음' "$(js "Native.calCan()+' '+Native.calAdd('1','x','1','2','')+' '+Native.calList()")" 'false perm []'
           adb shell pm grant $P android.permission.READ_CALENDAR; mkcal 일정 700; mkcal 휴일 200
           ok '일정 넣기: 보기만 허용된 폰에서 ＋를 누르면 넣기를 묻는 중' "$(js "$CH")" 없음; sleep 4; adb exec-out screencap -p > shot-cal-ask.png || true
-          if [ "$(js 'Native.calCan()')" != true ]; then echo "   폰이 묻는 창을 띄움: $(top)"; adb shell uiautomator dump /sdcard/p.xml >/dev/null 2>&1; adb shell cat /sdcard/p.xml > p.xml
-            adb shell input tap $(python3 -c "import re;x=open('p.xml',encoding='utf-8').read();b=[int(v) for v in re.search(r'permission_allow_button\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',x).groups()];print((b[0]+b[2])//2,(b[1]+b[3])//2)"); sleep 4; else echo '   묻지 않고 바로 허용됨'; fi
+          if [ "$(js 'Native.calCan()')" != true ]; then echo "   폰이 묻는 창을 띄움: $(top)"; for i in 1 2 3 4; do adb shell rm -f /sdcard/p.xml; adb shell uiautomator dump /sdcard/p.xml >/dev/null 2>&1; adb shell cat /sdcard/p.xml > p.xml 2>/dev/null; grep -q permission_allow_button p.xml && break; sleep 2; done
+            grep -q permission_allow_button p.xml && adb shell input tap $(python3 -c "import re;x=open('p.xml',encoding='utf-8').read();b=[int(v) for v in re.search(r'permission_allow_button\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',x).groups()];print((b[0]+b[2])//2,(b[1]+b[3])//2)"); sleep 4; else echo '   묻지 않고 바로 허용됨'; fi
           ok '일정 넣기: 허용하면 창이 저절로 열림' "$(top) $(js "Native.calCan()+' '+(document.querySelector('.nw')?'창':'없음')")" "$P/.MainActivity true 창"
           ok '일정 넣기: 넣을 수 있는 달력만 보임' "$(js "JSON.parse(Native.calList()).map(c=>c.name).join()")" 일정
           js "$FILL" >/dev/null; sleep 1; adb exec-out screencap -p > shot-cal-new.png || true; js "nwSave();1" >/dev/null; sleep 2; rows
@@ -824,7 +824,7 @@ jobs:
           ROWED=0; js "HOME={today:'2026-12-26',name:'시험',tasks:[]}; town(HOME); 1" >/dev/null; lk; adb exec-out screencap -p > shot-ai-tall.png || true
           S='#town .dock [onclick]:not(#fbub),#town .menu2'; N=$(js "document.querySelectorAll('$S').length"); GOOD=0; BADS=''
           for n in $(seq 0 $((N - 1))); do case $((n % 3)) in 0) f=0.12;; 1) f=0.5;; *) f=0.88;; esac
-            lt "$S" $n $f; r=$(js "(()=>{const b=document.querySelectorAll('$S')[$n];return LOCKGO&&LOCKGO.b===b?'맞음':(b.textContent.trim().slice(0,8)+' → '+(LOCKGO?LOCKGO.b.textContent.trim().slice(0,8):'없음'))})()")
+            lt "$S" $n $f; r=$(js "(()=>{const b=document.querySelectorAll('$S')[$n];const w=x=>x.getAttribute('aria-label')||x.textContent.trim().slice(0,8);return LOCKGO&&LOCKGO.b.getAttribute('onclick')===b.getAttribute('onclick')&&w(LOCKGO.b)===w(b)?'맞음':(w(b)+' → '+(LOCKGO?w(LOCKGO.b):'없음'))})()")
             if [ "$r" = 맞음 ]; then GOOD=$((GOOD + 1)); else BADS="$BADS [$r]"; fi; adb shell input keyevent KEYCODE_BACK; sleep 1; done
           [ "${N:-0}" -ge 8 ] || BADS="$BADS [버튼이 $N개뿐]"; ok "진짜 첫 화면의 버튼 $N개를 누른 대로 셈" "$GOOD$BADS" "$N"
           nopin; adb shell cmd overlay disable --user 0 com.android.internal.display.cutout.emulation.tall; sleep 8; front; js "$ROW" >/dev/null; sleep 1
