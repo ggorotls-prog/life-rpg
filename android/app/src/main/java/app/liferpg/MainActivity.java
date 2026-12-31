@@ -277,10 +277,12 @@ public class MainActivity extends Activity {
     }
 
     void openLedger() {
+        Diag.tap();
         runOnUiThread(() -> { try { startActivity(new Intent(this, WalletActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) {} });
     }
 
     void openHealth() {
+        Diag.tap();
         runOnUiThread(() -> { try { startActivity(new Intent(this, HealthActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) {} });
     }
 
@@ -759,6 +761,7 @@ public class MainActivity extends Activity {
                 || SpiritApp.LockVoice.class.getName().equals(i.getComponent().getClassName())))) return;
         // 첫 화면 위에 쌓지 않고 따로 연다(2026-12-25): 화면이 꺼질 때 첫 화면을 띄워도 열어 둔 창(캘린더·녹음 글 넣기 등)이 닫히지 않게
         if (!lockMode) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        Diag.tap();
         runOnUiThread(() -> {
             try { startActivity(i); } catch (Exception e) {
                 // 폰 설정을 열려던 것만 설정 첫 화면으로. 다른 것을 눌렀는데 설정이 열리지 않게(2026-12-26)

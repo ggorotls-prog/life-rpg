@@ -70,7 +70,7 @@ final class Store {
             // 이 폰 설정인 「취침 잠금 켬」만 남긴다
             wipeSite(ac, records, "for(const k of Object.keys(localStorage))if(k!=='life_lock_on')localStorage.removeItem(k)");
             // 업무 화면이 기억해 둔 앞사람 이름·목록·적다 만 글(그 화면의 로그아웃이 지우는 것과 같다)
-            wipeSite(ac, app.recordkit.work.Api.BASE, "for(const k of Object.keys(localStorage))if(k.startsWith('cache:'))localStorage.removeItem(k)");
+            wipeSite(ac, app.recordkit.work.Api.BASE, "for(const k of Object.keys(localStorage))if(k.startsWith('cache:')||k==='study-who')localStorage.removeItem(k);caches.delete('study-kept')");
             // 영성 화면이 인터넷 없을 때 보여 주려고 받아 둔 앞사람 기록. 쓰다 만 글은 사람마다 따로 두어 그대로 둔다
             wipeSite(ac, app.recordkit.spirit.Net.BASE, "localStorage.removeItem('pr:bible-now');caches.keys().then(a=>a.forEach(k=>caches.delete(k)))");
         } else wipeSite(ac, records, "for(const k of ['life_token','life_token_op','fin_session','fin_token','fin_cache'])localStorage.removeItem(k)");

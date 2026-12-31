@@ -76,15 +76,32 @@ final class Diag {
     private static String name(Activity a) { return a.getClass().getName().replace("app.liferpg.", ""); }
 
     // 앱의 모든 화면(마을·건강·지갑·업무·영성·이웃)을 지켜본다
+    // 기록 창 여는 시간(2026-12-31 룡 「클릭하는 속도 0.1초로」): 누른 때부터 그 창이 화면에 그려질 때까지. 두었던 창이면 이때 내용도 같이 보인다
+    private static volatile long tapAt;
+    private static String fresh = "";
+    static void tap() { tapAt = android.os.SystemClock.elapsedRealtime(); }
+    private static void shown(Activity a) {
+        long t = tapAt;
+        if (t == 0 || a instanceof MainActivity) return;
+        tapAt = 0;
+        boolean made = a.toString().equals(fresh);
+        android.view.View v = a.getWindow().getDecorView();
+        v.postOnAnimation(() -> v.postOnAnimation(() -> {
+            long ms = android.os.SystemClock.elapsedRealtime() - t;
+            if (ms < 10_000) log(a, name(a) + " 여는 시간 " + ms + "ms " + (made ? "(새로 엶)" : "(두었던 창)"));
+        }));
+    }
+
     static void watch(Application app) {
         log(app, "앱 시작(프로세스 새로 켜짐) 판" + BuildConfig.VERSION_CODE);
         app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
             @Override public void onActivityCreated(Activity a, Bundle b) {
+                fresh = a.toString();
                 log(a, name(a) + " 만듦" + (b != null ? "(되살림)" : "(새로)") + " " + how(a.getIntent()) + " task" + a.getTaskId() + " " + display(a));
             }
             @Override public void onActivityStarted(Activity a) { log(a, name(a) + " 보임 " + display(a)); }
-            @Override public void onActivityResumed(Activity a) { log(a, name(a) + " 맨앞"); }
-            @Override public void onActivityPaused(Activity a) { log(a, name(a) + " 뒤로"); }
+            @Override public void onActivityResumed(Activity a) { log(a, name(a) + " 맨앞"); shown(a); }
+            @Override public void onActivityPaused(Activity a) { log(a, name(a) + " 뒤로"); if (a.toString().equals(fresh)) fresh = ""; }
             @Override public void onActivityStopped(Activity a) { log(a, name(a) + " 안보임"); }
             @Override public void onActivitySaveInstanceState(Activity a, Bundle b) {}
             @Override public void onActivityDestroyed(Activity a) { log(a, name(a) + " 닫힘" + (a.isFinishing() ? "(끝냄)" : "(폰이 닫음)")); }

@@ -24,6 +24,13 @@ public final class SpiritApp {
         @Override
         protected void onPageReady() { SignIn.check(this, web); }
 
+        // 두었던 창을 다시 볼 때(2026-12-31, 닫지 않고 두게 바꾼 뒤): 그사이 로그인이 풀렸으면 새로 연 것처럼 이어 준다
+        private boolean left;
+        @Override
+        protected void onPause() { left = true; super.onPause(); }
+        @Override
+        protected void onResume() { super.onResume(); if (left) { left = false; SignIn.check(this, web); } }
+
         // 앱 성경 「읽기」를 누른 때부터 글이 보일 때까지(2026-12-29 룡 「여는속도 0.1초로」). 「🩺 진단 보내기」에 남는다
         @Override
         protected void onBibleShown(long ms, boolean warm) { Diag.log(this, "앱 성경 글 보임 " + ms + "ms " + (warm ? "(미리 펴 둠)" : "(새로 엶)")); }

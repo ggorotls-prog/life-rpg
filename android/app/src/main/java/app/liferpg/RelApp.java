@@ -21,6 +21,13 @@ public final class RelApp {
             Context c = getApplicationContext();
             new Thread(() -> { if (signIn(c)) reloadScreen(); }).start();
         }
+
+        // 두었던 창을 다시 볼 때(2026-12-31, 닫지 않고 두게 바꾼 뒤): 그사이 로그인이 풀렸으면 새로 연 것처럼 이어 준다
+        private boolean left;
+        @Override
+        protected void onPause() { left = true; super.onPause(); }
+        @Override
+        protected void onResume() { super.onResume(); if (left) { left = false; onPageReady(); } }
     }
 
     /** 통화 끝나면 뜨는 작은 창 */

@@ -42,7 +42,6 @@ button:disabled{opacity:.4}
 .toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#1f1f1d;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:10;opacity:0;transition:opacity .3s;pointer-events:none}.toast.on{pointer-events:auto}
 .toast.on{opacity:1}
 .tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 12px;text-align:center;position:relative;min-height:138px}
-.tile:active{transform:scale(.97)}
 .tile .ic{font-size:44px;line-height:1.1}
 .tile .nm{font-weight:700;margin-top:6px;font-size:16px}
 .tile .st{font-size:12px;color:var(--mute);margin-top:4px;line-height:1.4}
@@ -216,6 +215,15 @@ body.u2 #town .dock .dkb b{width:calc(50% - 6px);max-width:30px;height:32px;bord
 .u2 #town .dkb svg{width:17px;height:17px;stroke-width:2.3}.u2 #town .dki svg{width:24px;height:24px;margin:0 auto 3px;color:var(--brand)}
 body.u2 .dock .dki{padding:4px 1px 5px;font-size:13px;line-height:1.25}body.u2 .dock .dki small{font-size:11px;letter-spacing:-.05em}body.u2 .dki .warn{color:var(--red2)}.dki .ss{font-size:10px;letter-spacing:-.06em}
 body.u2 .ai{border-top:1px solid var(--line);margin-top:3px;padding:5px 2px 0;gap:4px}body.u2 .aib{height:44px;background:none;box-shadow:none;line-height:1.2}body.u2 .aib small{font-size:11px}body.u2 .aii .n{background:var(--red2)}
+  /* 움직임(2026-12-31 룡, 건강 기록과 같은 것): 누르면 살짝 작아졌다 부드럽게 돌아온다 · 창은 올라오고 내려간다 · 튕기지 않는다. 폰에서 「애니메이션 줄이기」를 켠 사람에게는 안 나온다 */
+  :root { --mo: cubic-bezier(.32, .72, 0, 1); } html { -webkit-tap-highlight-color: transparent; }
+  @media (prefers-reduced-motion: no-preference) {
+    button, summary, .tile, [role=button], .dki, .dkb b { transition: scale .45s var(--mo), opacity .3s var(--mo), background-color .3s var(--mo), color .3s var(--mo), border-color .3s var(--mo); }
+    .tab, .tabs button, .seg button, .chip, .chips button, .opt, nav button { transition-property: scale, opacity; } /* 고르는 단추는 색이 바로 바뀐다: 글자와 바탕이 같이 서서히 바뀌면 중간에 글자가 안 보인다 */
+    .pr { scale: .95; transition-duration: .13s !important; } .tile.pr { scale: .98; } summary.pr, .link.pr { scale: 1; opacity: .5; }
+    .sheet.up { animation: mofade .3s var(--mo); } .sheet.up .in { animation: moup .48s var(--mo); }
+    @keyframes mofade { from { opacity: 0; } } @keyframes moup { from { transform: translateY(100%); } }
+  }
 </style>
 </head>
 <body>
@@ -397,7 +405,7 @@ function wipeMe(keep){
   EVN = null; ME = null; HOME = null; READY = false; PENDING = null; CHANGED = false; LOOSE_OPEN = false;
   clearTimeout(TTIMER); TTIMER = 0; TBATCH = []; TMSG = ''; EVCNT = null;
   SP = null; BREAD = null; BOPEN = null; BROUNDS = 0; BSTART = null; BDONE = []; BAPP = new Set(); BCOUPLE = new Set(); BCSTART = null; BAPPTODAY = 0;
-  for (const k of ['rpg_last','rpg_seen','rpg_tab','rpg_bopen','rpg_pray_start','rpg_fw_kind','rpg_quick','rpg_quick_q','rpg_quick_old','rpg_quick_mig',TQ,'rpg_diary_draft','rpg_diary_draft_old',WIP,'rpg_ai','rpg_cal']) { try { localStorage.removeItem(k); } catch(e) {} }
+  for (const k of ['rpg_last','rpg_seen','rpg_tab','rpg_bopen','rpg_pray_start','rpg_fw_kind','rpg_quick','rpg_quick_q','rpg_quick_old','rpg_quick_mig',TQ,'rpg_diary_draft','rpg_diary_draft_old',WIP,'rpg_ai','rpg_cal','rel_kept']) { try { localStorage.removeItem(k); } catch(e) {} }
   document.querySelectorAll('.sheet,.doc').forEach(x => x.remove());
   try { window.Native && Native.wipe && Native.wipe(); } catch(e) {}
 }
@@ -1547,14 +1555,29 @@ async function tFlush(){
 document.addEventListener('visibilitychange', () => { if (document.hidden) tFlush(); else if (TMSG) { toast(TMSG); TMSG = ''; } });
 window.addEventListener('online', () => { if (!TTIMER) tFlush(); });
 
+// ── 움직임(건강 기록과 같은 것) ──
+const MO = 'cubic-bezier(.32, .72, 0, 1)', moOn = () => !matchMedia('(prefers-reduced-motion: reduce)').matches;
+const moGo = (e, k, ms) => (e?.animate && moOn() ? e.animate(k, { duration: ms, easing: MO, fill: 'backwards' }) : null);
+// 살짝 스쳐도 눌린 것이 보이게 0.13초는 눌린 모양을 지킨다
+document.addEventListener('pointerdown', (e) => {
+  const b = !e.button && moOn() && e.target.closest?.('button, summary, .tile, [role=button], .dkb b, .dki'); if (!b || b.disabled) return;
+  const at = Date.now(); b.classList.add('pr');
+  const up = () => { removeEventListener('pointerup', up, true); removeEventListener('pointercancel', up, true); setTimeout(() => b.classList.remove('pr'), Math.max(0, 130 - (Date.now() - at))); };
+  addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
+}, { capture: true, passive: true });
 function sheet(html){
-  document.querySelectorAll('.sheet').forEach(s => s.remove());
-  const s = document.createElement('div'); s.className = 'sheet';
+  const on = document.querySelector('.sheet'); document.querySelectorAll('.sheet').forEach(s => s.remove());
+  const s = document.createElement('div'); s.className = 'sheet' + (on ? '' : ' up');   // 열린 창 안에서 내용만 바뀔 때는 다시 올라오지 않는다
   s.innerHTML = `<div class="in">${html}</div>`;
   s.onclick = e => { if (e.target === s) closeSheet(); };
   document.body.appendChild(s); return s;
 }
-const closeSheet = () => { document.querySelectorAll('.sheet').forEach(s => s.remove()); if (CHANGED) { CHANGED = false; load(); } };
+// 닫을 때는 창이 아래로 내려간다. 내려가는 것은 그림만 남긴 것이라 누를 수 없고, 이름표를 떼어 새 창과 섞이지 않는다
+const sheetBye = s => { const x = s.querySelector('.in'); s.remove(); if (!x || !moOn() || document.hidden) return;
+  const y = x.scrollTop, b = document.createElement('div'); b.style.cssText = 'position:fixed;inset:0;z-index:8;display:flex;align-items:flex-end;pointer-events:none'; b.inert = true; b.setAttribute('aria-hidden', 'true');
+  x.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); x.style.cssText += ';background:var(--bg);width:100%;max-height:88vh;overflow:hidden;border-radius:18px 18px 0 0;padding:18px 16px 28px'; b.appendChild(x); document.body.appendChild(b); x.scrollTop = y;
+  const end = () => b.remove(); const a = x.animate([{ transform: 'none' }, { transform: 'translateY(100%)' }], { duration: 360, easing: MO, fill: 'forwards' }); b.animate([{ background: 'rgba(0,0,0,.4)' }, { background: 'rgba(0,0,0,0)' }], { duration: 300, easing: MO, fill: 'forwards' }); a.onfinish = a.oncancel = end; setTimeout(end, 700); };
+const closeSheet = () => { document.querySelectorAll('.sheet').forEach(sheetBye); if (CHANGED) { CHANGED = false; load(); } };
 async function save(fn, args, okMsg, extra){
   try { const r = extra ? await rpcOpt(fn, Object.assign({p_token: token()}, args), extra) : await rpc(fn, Object.assign({p_token: token()}, args));
     if (r && r.error) { toast(r.error); return r; }

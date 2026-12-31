@@ -56,6 +56,8 @@ public class HealthActivity extends app.recordkit.health.HealthScreen {
                 web.evaluateJavascript("typeof writing==='function'&&writing()", v -> { if ("true".equals(v)) { ready = true; goChat(); } });
             } else goChat();
         }
+        // 두었던 창을 다시 볼 때(2026-12-31, 닫지 않고 두게 바꾼 뒤): 그사이 로그인이 풀렸으면 새로 연 것처럼 이어 준다. 화면이 서버 답을 받아 본 뒤(3초)에 본다
+        if (left > 0) new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> { if (!isDestroyed()) SignIn.once(this, web, "life_token", "rpg_life_token"); }, 3000);
         app.recordkit.health.LifeSignal.watching = true;
         app.recordkit.health.LifeSignal.clear(this);
         askBattery();

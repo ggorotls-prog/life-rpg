@@ -8,4 +8,11 @@ public class WalletActivity extends app.recordkit.fin.FinScreen {
     protected void onPageReady() {
         SignIn.once(this, web, "fin_session", "rpg_fin_token");
     }
+
+    // 두었던 창을 다시 볼 때(2026-12-31, 닫지 않고 두게 바꾼 뒤): 그사이 로그인이 풀렸으면 새로 연 것처럼 이어 준다. 화면이 서버 답을 받아 본 뒤(3초)에 본다
+    private boolean left;
+    @Override
+    protected void onPause() { left = true; super.onPause(); }
+    @Override
+    protected void onResume() { super.onResume(); if (left) { left = false; new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> { if (!isDestroyed()) onPageReady(); }, 3000); } }
 }
