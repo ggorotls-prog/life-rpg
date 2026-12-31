@@ -19,7 +19,7 @@ public class HealthActivity extends app.recordkit.health.HealthScreen {
     private boolean ready;
     private long left;         // 화면을 나간 때
 
-    protected boolean keepOpen() { return Store.get(this).first(); }   // 뒤로 가도 창을 둔다: 룡 폰만 먼저
+    protected boolean keepOpen() { return true; }   // 뒤로 가도 창을 둔다(2026-12-31 룡, 모두에게)
 
     private void goChat() {
         if (openChat == null || !ready) return;

@@ -715,10 +715,9 @@ jobs:
           adb shell input keyevent KEYCODE_SLEEP; sleep 4; adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; ok '앱 성경: 화면을 껐다 켜도 그대로' "$(same)" "$SAME"
           ok '앱 성경: 폰이 영성 창을 새로 만든 횟수' "$(adb logcat -d -b events | grep -a 'relaunch' | grep -c 'SpiritApp')" 0; back
           pages() { curl -s http://127.0.0.1:9222/json | python3 -c "import json,sys; l=[(x.get('type'),x['url']) for x in json.load(sys.stdin) if 'personal-record' in x['url']]; print('   영성 화면들', l, file=sys.stderr); print(len([1 for t,u in l if t=='page' and 'tab=' in u]))"; };   # 앱 성경 주소만 센다(뒤에서 도는 sw.js, 시험이 이 주소로 옮겨 둔 재정 화면은 뺀다)
-          # 뒤로 가기로 나온 창은 닫지 않고 둔다(2026-12-31 룡 「클릭하는 속도 0.1초로」, 룡 폰만 먼저). 다시 누르면 그 창 그대로, 사람이 바뀌면 바로 닫힌다
+          # 뒤로 가기로 나온 창은 닫지 않고 둔다(2026-12-31 룡 「클릭하는 속도 0.1초로」). 다시 누르면 그 창 그대로, 사람이 바뀌면 바로 닫힌다
           win() { adb shell dumpsys activity activities | grep 'Hist ' | grep -o 'ActivityRecord{[0-9a-f]* [^ ]* [^ ]*SpiritApp.Screen' | sort -u; }; first() { front; js "ME={owner:$1,packs:{}}; aiRow(); 1" >/dev/null; }
-          first false; js "Native.openSpirit('묵상')" android_asset >/dev/null; sleep 6; back; sleep 3; ok '영성: 룡 폰이 아니면 전처럼 닫힘' "$(top) $(win | grep -c Spirit)" "$P/.MainActivity 0"
-          first true; js "Native.openSpirit('묵상')" android_asset >/dev/null; sleep 6; W1=$(win); back; ok '영성: 룡 폰이면 뒤로 가도 창이 남음' "$(top) $(win)" "$P/.MainActivity $W1"; echo "   $W1"
+          first false; js "Native.openSpirit('묵상')" android_asset >/dev/null; sleep 6; W1=$(win); back; ok '영성: 누구 폰이든 뒤로 가도 창이 남음' "$(top) $(win)" "$P/.MainActivity $W1"; echo "   $W1"
           js "Native.openSpirit('묵상')" android_asset >/dev/null; sleep 6; ok '영성: 다시 누르면 두었던 창 그대로' "$(top) $(win)" "$P/.SpiritApp\$Screen $W1"; back
           front; js "Native.warmSpirit()" android_asset >/dev/null; sleep 27; echo "   치우기 전 앱 성경 화면 $(pages)개"; adb shell "run-as $P cat files/diag.txt" | grep '여는 시간' | tail -6
           js "Native.wipeAll()" android_asset >/dev/null; sleep 3; ok '영성: 사람이 바뀌면 두었던 창이 바로 닫힘' "$(win | grep -c Spirit)" 0

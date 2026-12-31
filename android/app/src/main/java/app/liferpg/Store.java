@@ -100,7 +100,7 @@ final class Store {
     boolean aiRow() { return p.getBoolean("aiRow", false); }
     void setAiRow(boolean v) { p.edit().putBoolean("aiRow", v).apply(); }
 
-    // 새로 만든 것을 먼저 켜 보는 폰인가(= 주인, 룡. 2026-12-31 룡 「추천대로」). 첫 화면이 그려질 때마다 다시 적는다
+    // 주인(룡) 폰인가: 건강 알림 쉬기(HealthReminder)가 보고, 새로 만든 것을 먼저 켜 볼 때도 쓴다. 첫 화면이 그려질 때마다 다시 적는다
     boolean first() { return p.getBoolean("first", false); }
     void setFirst(boolean v) { if (v != first()) p.edit().putBoolean("first", v).apply(); }
 }

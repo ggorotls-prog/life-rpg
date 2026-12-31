@@ -216,8 +216,7 @@ body.u2 #town .dock .dkb b{width:calc(50% - 6px);max-width:30px;height:32px;bord
 body.u2 .dock .dki{padding:4px 1px 5px;font-size:13px;line-height:1.25}body.u2 .dock .dki small{font-size:11px;letter-spacing:-.05em}body.u2 .dki .warn{color:var(--red2)}.dki .ss{font-size:10px;letter-spacing:-.06em}
 body.u2 .ai{border-top:1px solid var(--line);margin-top:3px;padding:5px 2px 0;gap:4px}body.u2 .aib{height:44px;background:none;box-shadow:none;line-height:1.2}body.u2 .aib small{font-size:11px}body.u2 .aii .n{background:var(--red2)}
 </style>
-<!-- 움직임은 룡 폰만 먼저 켠다: aiRow()가 주인이면 media를 바꿔 켠다(2026-12-31) -->
-<style id="moCss" media="not all">
+<style id="moCss" media="(prefers-reduced-motion: no-preference)">
   /* 움직임(2026-12-31 룡, 건강 기록과 같은 것): 누르면 살짝 작아졌다 부드럽게 돌아온다 · 창은 올라오고 내려간다 · 튕기지 않는다. 폰에서 「애니메이션 줄이기」를 켠 사람에게는 안 나온다 */
   :root { --mo: cubic-bezier(.32, .72, 0, 1); } html { -webkit-tap-highlight-color: transparent; }
     button, summary, .tile, [role=button], .dki, .dkb b { transition: scale .45s var(--mo), opacity .3s var(--mo), background-color .3s var(--mo), color .3s var(--mo), border-color .3s var(--mo); }
@@ -1162,7 +1161,7 @@ const aiOn = () => !!ME && (ls.get(AION, '') || (ME.owner ? 'on' : 'off')) === '
 window.aiSet = v => { ls.set(AION, v ? 'on' : 'off'); town(HOME); openSettings(); };
 function aiRow(){
   const N = window.Native || {};
-  if (ME) { document.getElementById('moCss').media = ME.owner ? '(prefers-reduced-motion: no-preference)' : 'not all'; try { N.first(!!ME.owner); } catch(e) {} }   // 새 움직임 · 창 두기는 룡 폰만 먼저
+  if (ME) try { N.first(!!ME.owner); } catch(e) {}   // 주인 폰인지 앱(자바)도 알게: 건강 알림 쉬기
   if (!N.aiOpen || !ME) return '';
   try { N.aiShow(aiOn(), ls.get(AION, '') === 'off'); } catch(e) {}   // 앱(자바)도 알게: 듀엣 세기 · 홈 화면 위젯
   if (!aiOn()) return '';
