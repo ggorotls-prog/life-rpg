@@ -185,8 +185,9 @@ body.u2 .hd3 .menu2{color:var(--brand)}body.locked .hd3 .lkb{background:#46587a}
 .nw .lb{font-size:13px;font-weight:700;color:#5b6475;margin:13px 0 5px}.nw h3{margin-bottom:9px}.nw .chips{margin:0}.nw .chip{font-size:14px;font-weight:600;padding:8px 13px;position:relative;cursor:pointer}
 .nw input.tx{margin:0;font-size:16px}.nw .hid{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;padding:0;border:0}
 .nw .hid::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0}
-.nw .fl{display:flex}.nw .fl label{position:relative;flex:1;text-align:center;border:1px solid var(--line);background:#fff;padding:7px 0 8px;font-size:12.5px;font-weight:600;color:var(--mute)}.nw .fl label:first-child{border-radius:12px 0 0 12px}.nw .fl label:last-child{border-radius:0 12px 12px 0}.nw .fl label+label{border-left:0}
-.nw .fl b{display:block;font-size:19px;color:var(--ink);line-height:1.25;font-variant-numeric:tabular-nums}.nw .fl .st{background:#e6ecf6;color:var(--brand)}.nw .fl .st b{color:var(--brand)}.nw .fl b.no{color:#b4bac4}
+/* 시각 칸 두 줄: 꼭 넣는 시작·끝을 위에 크게, 나감·집 도착은 아래에(2026-12-31 룡) */
+.nw .fl{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}.nw .fl label{position:relative;order:2;text-align:center;border-top:1px solid var(--line);padding:5px 0 6px;font-size:12.5px;font-weight:600;color:var(--mute)}
+.nw .fl b{display:block;font-size:16px;color:var(--ink);line-height:1.25;font-variant-numeric:tabular-nums}.nw .fl .st{order:1;border-top:0;padding:8px 0 9px;background:#e6ecf6;color:var(--brand)}.nw .fl .st b{font-size:24px;color:var(--brand)}.nw .fl b.no{color:#b4bac4}.nw .fl label:nth-child(3),.nw .fl label:nth-child(4){border-left:1px solid var(--line)}
 .nw .dl{margin:12px 0 0}.nw .dl .p:not(.new){opacity:.45}.nw .say3{font-size:13.5px;font-weight:600;color:var(--mute);margin-top:9px;min-height:20px;word-break:keep-all}.nw .say3.ok{color:#1f7a5c}.nw .say3.wn{color:var(--red2)}
 .nw .b8{display:flex;gap:8px;margin-top:14px}.nw .b8 .ghost{flex:0 0 96px}
 .u2 .home2>.glass{background:none;box-shadow:none;border-radius:0;margin:0;padding:12px 16px 4px}
@@ -1266,7 +1267,7 @@ window.evNew = () => { const N = window.Native || {}; if (!N.calAdd || LOCKED) r
   wipBind(s.querySelector('#nwT'), 'evnew'); nwDraw(); };
 window.nwDay = nwDay;
 window.nwSet = (k, v) => { EVN[k] = v; nwDraw(); };
-window.nwWho = w => { const a = EVN.who; EVN.who = w === '온가족' ? ['온가족'] : a.includes(w) ? a.filter(x => x !== w) : WHO.filter(x => x === w || a.includes(x)); nwDraw(); };
+window.nwWho = w => { const a = EVN.who; EVN.who = w === '온가족' ? ['온가족'] : a.includes(w) ? a.filter(x => x !== w) : WHO.filter(x => x === w || a.includes(x)); if (EVN.who.length === WHO.length) EVN.who = ['온가족']; nwDraw(); };   // 셋을 다 고르면 온가족(2026-12-31 룡)
 window.nwCalPick = i => { EVN.cal = EVN.cals[i]; nwDraw(); };
 window.nwTime = (i, v) => { const t = EVN.t; t[i] = v; if (i === 1 && v && !t[2]) { const m = (nwMin(v) + 60) % 1440; t[2] = String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); } nwDraw(); };
 window.nwOff = () => { EVN = null; wipSet('evnew', ''); closeSheet(); };
