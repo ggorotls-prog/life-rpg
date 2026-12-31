@@ -23,6 +23,9 @@ public final class LifeSignal {
     /** 건강 기록 화면을 보고 있나(보고 있으면 채팅 알림은 안 띄운다. 화면이 스스로 새 글을 보인다) */
     public static volatile boolean watching;
 
+    /** 이 앱에서 건강 기록을 쓰고 있나(화면이 넘겨 준 열쇠가 있나) */
+    public static boolean used(Context c) { return Moments.p(c).getString("m_token", null) != null; }
+
     /** 신호를 받았다. 서비스의 뒤쪽 줄에서 불려서 바로 서버를 읽는다. 겹쳐 와도 하나씩 */
     public static synchronized void receive(Context c, String kind) {
         String token = Moments.p(c).getString("m_token", null);

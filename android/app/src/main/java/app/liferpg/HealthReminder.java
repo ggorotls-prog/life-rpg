@@ -18,6 +18,8 @@ public class HealthReminder extends app.recordkit.health.DayReminder {
 
     @Override
     protected boolean skip(Context c) {
+        // 주인 폰에서 건강 기록을 잠시 쉬는 중이면(화면이 열쇠를 지움) 아침·밤 알림도 쉰다(2026-12-31 룡 「오는 알림도 다 막아주고」). 다시 쓰면 열쇠가 들어와 저절로 울린다
+        if (Store.get(c).first() && !app.recordkit.health.LifeSignal.used(c)) return true;
         try { c.getPackageManager().getPackageInfo("app.liferoom", 0); return true; } catch (Exception e) { return false; }
     }
 }
