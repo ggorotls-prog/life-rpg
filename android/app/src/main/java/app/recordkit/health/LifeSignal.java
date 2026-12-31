@@ -48,9 +48,10 @@ public final class LifeSignal {
                 Moments.p(c).edit().putLong(seen, last).apply();
                 int n = r.optInt("n", 1);
                 Notification.Builder b = new Notification.Builder(c, CH_CHAT)
-                        .setSmallIcon(Moments.icon(c))
-                        .setContentTitle("💬 " + r.optString("who") + "님이 메시지를 보냈어요")
-                        .setContentText(r.optString("name") + (n > 1 ? " · 안 읽은 글 " + n + "개" : ""))
+                        .setSmallIcon(Moments.icon(c)).setLargeIcon(Moments.chick(c))   // 힘내 병아리가 말한다(2026-12-31 룡). 말은 사이트 sw.js의 채팅 알림과 같게
+                        .setContentTitle(r.optString("who") + "님이 채팅방에 글을 남기셨어요!")
+                        .setContentText(n > 1 ? "안 읽은 글이 " + n + "개 있어요. 눌러서 읽어 보세요." : "제가 얼른 전하러 왔어요. 눌러서 읽어 보세요.")
+                        .setSubText(r.optString("name"))
                         .setContentIntent(open(c, g))
                         .setAutoCancel(true);
                 c.getSystemService(NotificationManager.class).notify(TAG, N_CHAT + (int) (g % 500), b.build());
