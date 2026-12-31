@@ -171,10 +171,13 @@ body.u2 .menu2{position:static;flex:none;width:44px;height:44px;margin-right:-10
 .dl .p{position:absolute;top:0;bottom:0;min-width:3px;border-radius:4px;background:var(--brand);box-shadow:0 0 0 1.5px var(--bg)}.dl .p.z{background:#7f8fab}
 .dl .p.mv{background:repeating-linear-gradient(135deg,var(--brand) 0 3px,#cfdaee 3px 6px)}.dl .p.mv.z{background:repeating-linear-gradient(135deg,#7f8fab 0 3px,#d3dae5 3px 6px)}
 .dl .p.l{border-radius:4px 0 0 4px}.dl .p.m{border-radius:0}.dl .p.r{border-radius:0 4px 4px 0}
-.dl .me{position:absolute;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:var(--red2);border:3px solid #fff;box-sizing:border-box;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+/* 2026-12-31 룡 「동그라미말고 빨간세로선, 그아래 작게 현재시간, 일정 시작·마침시간도, Bar 조금더 크게」: 하루 줄은 화면 폭을 다 쓰고, 위에 일정 시각 · 아래에 지금 시각 */
+.dl .me{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--red2);box-shadow:0 0 0 1.5px var(--bg)}
+.hd3 .day{position:relative;margin-top:-7px;padding:16px 0 15px;font-size:11px;line-height:13px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}.hd3 .dl{height:18px;border-radius:9px;margin:0}.hd3 .dl .pa{border-radius:9px 0 0 9px}
+.hd3 .day s,.hd3 .day em{position:absolute;transform:translateX(-50%);text-decoration:none;font-style:normal}.hd3 .day s{top:0;color:var(--brand)}.hd3 .day s.z{color:#737d90}.hd3 .day em{bottom:0;left:clamp(15px,var(--x),calc(100% - 15px));font-weight:700;color:var(--red2)}
 .hd3 .add{flex:none;width:44px;height:44px;display:flex;align-items:center;justify-content:center;margin-right:-8px;color:var(--brand);cursor:pointer}.u2 #town .hd3 .add svg{width:25px;height:25px;stroke-width:2.2}
 body.u2 .hd3 .menu2{color:var(--brand)}body.locked .hd3 .lkb{background:#46587a}
-.hd3 .say{display:flex;align-items:center;gap:8px;font-size:19px;font-weight:700;line-height:1.35;margin-top:6px;cursor:pointer;white-space:nowrap}.hd3 .say p{flex:1;min-width:0;display:flex;margin:0;white-space:pre}.hd3 .say u{text-decoration:none;color:var(--brand);min-width:0;overflow:hidden;text-overflow:ellipsis}
+.hd3 .say{display:flex;align-items:center;gap:8px;font-size:19px;font-weight:700;line-height:1.35;margin-top:3px;cursor:pointer;white-space:nowrap}.hd3 .say p{flex:1;min-width:0;display:flex;margin:0;white-space:pre}.hd3 .say u{text-decoration:none;color:var(--brand);min-width:0;overflow:hidden;text-overflow:ellipsis}
 .hd3 .say s{text-decoration:none;flex:none}.hd3 .say:not(.lo):not(:has(.evc:not(:empty))) .sm,.hd3 .say.lo .lg,.hd3 .say:has(.evc:not(:empty)) .lg{display:none}
 .hd3 .say2{display:flex;align-items:center;gap:8px;margin-top:3px;font-size:14px;font-weight:600;color:var(--mute);white-space:nowrap}.hd3 .say2 span{cursor:pointer;flex:none;white-space:pre}.hd3 .say2 span.b{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}.hd3 .say2 p{flex:1;min-width:0;margin:0;display:flex}
 .hd3 .say .evc{padding:5px 9px;font-size:13px}.hd3 .say2 .evc{padding:2px 8px;font-size:12px}.hd3 .evc.all{background:#e3f1ea;color:var(--ok)}
@@ -1203,15 +1206,26 @@ const evLong = e => e.allDay || e.end - e.begin >= 864e5;   // 며칠짜리 일�
 const evNow = () => ({today: kday(Date.now()), name: (HOME || {}).name});   // 켜 둔 채 자정이 지나거나 인터넷이 안 돼도 맨 위 칸은 진짜 오늘
 function calDay(day){ const N = window.Native; try { return (JSON.parse(N && N.calendar ? calRaw(day) || '[]' : '[]') || []).filter(e => !e.allDay).sort((a, b) => a.begin - b.begin); } catch (x) { return []; } }
 // 하루 줄: 6시~24시(더 이른 일정이 있으면 그 시각부터). now = 지금 자리(없으면 안 그린다)
+const dayPos = (list, d0) => { const h0 = Math.max(0, Math.min(6, ...list.map(e => Math.floor((e.begin - d0) / 36e5)))); return ms => +Math.min(100, Math.max(0, ((ms - d0) / 36e5 - h0) / (24 - h0) * 100)).toFixed(1); };
+// 하루 줄 위의 시작·마침 시각(오가는 시간이 있으면 머무는 시각). 짧은 일정은 「17:00~17:30」 한 덩이로, 자리가 모자라면 남은 일정부터 놓고 못 놓는 것은 뺀다
+function dayTimes(list, P, now){
+  const W = Math.min(520, innerWidth) - 32, out = [], X = ms => P(ms) * W / 100;
+  const put = (x, t, z) => { if (out.some(o => o.t === t)) return true; const h = t.length > 5 ? 34 : 15;
+    for (const d of [0, 4, -4, 8, -8]) { const c = Math.min(W - h, Math.max(h, x + d)); if (out.every(o => Math.abs(o.c - c) >= o.h + h + 2)) { out.push({c, h, t, z}); return true; } } return false; };
+  for (const e of [...list.filter(e => e.end > now), ...list.filter(e => e.end <= now)]) { const [a, b] = stayOf(e) || [e.begin, e.end], z = b <= now, A = X(a), B = X(b);
+    if (B - A >= 32 || !put((A + B) / 2, hm(a) + '~' + hm(b), z)) { put(A, hm(a), z); put(B, hm(b), z); } }
+  return out.map(o => `<s${o.z ? ' class="z"' : ''} style="left:${+(o.c / W * 100).toFixed(1)}%">${o.t}</s>`).join('');
+}
 function dayLine(list, d0, now, tap){
-  const h0 = Math.max(0, Math.min(6, ...list.map(e => Math.floor((e.begin - d0) / 36e5)))), P = ms => +Math.min(100, Math.max(0, ((ms - d0) / 36e5 - h0) / (24 - h0) * 100)).toFixed(1);
+  const P = dayPos(list, d0);
   const seg = (e, a, b, c) => P(b) <= P(a) ? '' : `<div class="p${c}${now && b <= now ? ' z' : ''}${e.fresh ? ' new' : ''}" style="left:${P(a)}%;width:${+(P(b) - P(a)).toFixed(1)}%"${tap ? ` onclick="openEv('${evReg(e)}')"` : ''}></div>`;
   return `<div class="dl">${now ? `<div class="pa" style="width:${P(now)}%"></div>` : ''}${list.map(e => { const w = stayOf(e); return w ? seg(e, e.begin, w[0], ' mv l') + seg(e, w[0], w[1], ' m') + seg(e, w[1], e.end, ' mv r') : seg(e, e.begin, e.end, ''); }).join('')}${now ? `<div class="me" style="left:${P(now)}%"></div>` : ''}</div>`;
 }
+const dayBox = (list, d0, now) => { const P = dayPos(list, d0); return `<div class="day">${dayTimes(list, P, now)}${dayLine(list, d0, now, true)}<em style="--x:${P(now)}%">${hm(now)}</em></div>`; };
 function head3(ev, N){
   const now = Date.now(), T = kday(now), tag = tagOf((HOME || {}).name), tm = (ev || []).filter(e => !evLong(e)), ad = (ev || []).find(evLong), a = tm[0], b = tm[1];
   const cnt = e => `<span class="evc" data-k="${esc(evKey(e))}"></span>`, op = e => `onclick="openEv('${evReg(e)}')"`, d = new Date(T + 'T00:00:00Z');
-  const nx = b ? evOn(b) ? `진행 중 ${esc(evNm(b))} ${hm(b.end)}까지` : '그다음 ' + tm.slice(1).filter(e => !evOn(e)).map(e => hm(e.begin) + ' ' + esc(evNm(e))).join(' · ') : '';
+  const nx = b && evOn(a) ? evOn(b) ? `진행 중 ${esc(evNm(b))} ${hm(b.end)}까지` : `그다음 ${hm(b.begin)}~${hm(b.end)} ${esc(evNm(b))}` : '';   // 다음 일정 하나만(2026-12-31 룡). 아직 시작 전이면 큰 글씨가 다음 일정이다
   let u = '', rest = '', sm = '', pre = '', sub = '', act = '';   // sm = 자리가 좁을 때(「챙길 것」이 붙거나 이름이 길 때) 짧은 뒷말
   if (ev === null) { rest = N.askCalendar ? '눌러서 일정 보기를 허용해 주세요' : '일정은 앱에서 보여요'; act = N.askCalendar ? 'onclick="Native.askCalendar()"' : ''; }
   else if (!a) rest = '오늘 남은 일정이 없습니다.';
@@ -1219,16 +1233,19 @@ function head3(ev, N){
     if (evOn(a) && w && now < w[0]) { u = '가는 길'; rest = `, ${HMS(w[0])}에 시작합니다.`; sm = `, ${HMS(w[0])} 시작`; sub = `${esc(n)} · ${hm(w[1])} 끝${home ? ` · ${hm(a.end)} 집 도착` : ''}`; }
     else if (evOn(a) && home && now >= w[1]) { u = '집에 가는 길'; rest = `, ${HMS(a.end)}에 도착합니다.`; sm = `, ${HMS(a.end)} 도착`; sub = b ? '' : '오늘 남은 일정이 없습니다'; }
     else if (evOn(a)) { pre = '지금 '; u = n; const x = HMS(w ? w[1] : a.end); rest = `, ${x}에 끝납니다.`; sm = `, ${x}까지`; sub = home ? `${hm(a.end)} 집 도착` : ''; }
-    else { const go = w && w[0] > a.begin; u = n; sm = `${go ? ' 출발' : ''}까지 ${evDur(a.begin - now)}`; rest = sm + ' 남았습니다.'; sub = `${hm(a.begin)} ${go ? `출발 · ${hm(w[0])} 시작` : '시작'}`; } }
+    else { const go = w && w[0] > a.begin; u = n; sm = `${go ? ' 출발' : ''}까지 ${evDur(a.begin - now)}`; rest = sm + ' 남았습니다.'; sub = `${go ? hm(a.begin) + ' 출발 · ' : ''}${hm(w ? w[0] : a.begin)}~${hm(w ? w[1] : a.end)}`; } }
   return `<div class="hd2 hd3"><div class="sb2${ME && ME.pending ? ' on' : ''}"><b class="lkb">🔒 잠금화면</b>${ME && ME.pending ? `<span class="pd" onclick="openJoins()">신청 ${ME.pending}</span>` : ''}</div>
-    <div class="r1"><div class="mid"><div class="dt"><b>${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일</b><span>${'일월화수목금토'[d.getUTCDay()]}요일</span>${ad ? `<i ${op(ad)}>${esc(evNm(ad))}</i>` : ''}</div>${dayLine(ev === null ? [] : calDay(T).filter(e => !evLong(e) && !others(e.title || '', tag)), Date.parse(T + 'T00:00:00+09:00'), now, true)}</div>
+    <div class="r1"><div class="mid"><div class="dt"><b>${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일</b><span>${'일월화수목금토'[d.getUTCDay()]}요일</span>${ad ? `<i ${op(ad)}>${esc(evNm(ad))}</i>` : ''}</div></div>
       ${N.calAdd ? `<b class="add" role="button" onclick="evNew()" aria-label="일정 넣기">${ico('calplus')}</b>` : ''}<b class="menu2" role="button" onclick="openMenu()" aria-label="설정">${ico('menu')}</b></div>
+    ${dayBox(ev === null ? [] : calDay(T).filter(e => !evLong(e) && !others(e.title || '', tag)), Date.parse(T + 'T00:00:00+09:00'), now)}
     <div class="say${sm && (pre + u + rest).length > 23 ? ' lo' : ''}" ${act}><p>${pre}${u ? `<u>${esc(u)}</u>` : ''}${sm ? `<s class="lg">${rest}</s><s class="sm">${sm}</s>` : rest}</p>${a ? cnt(a) : ''}</div>
-    ${sub || nx ? `<div class="say2"><p>${sub ? `<span${nx ? '' : ' class="b"'} ${act}>${sub}${nx ? ' · ' : ''}</span>` : ''}${nx ? `<span class="b" ${op(b)}>${nx}</span>` : ''}</p>${b ? cnt(b) : ''}</div>` : ''}</div>`;
+    ${sub || nx ? `<div class="say2"><p>${sub ? `<span${nx ? '' : ' class="b"'} ${act}>${sub}${nx ? ' · ' : ''}</span>` : ''}${nx ? `<span class="b" ${op(b)}>${nx}</span>` : ''}</p>${nx ? cnt(b) : ''}</div>` : ''}</div>`;
 }
-let HD3 = '';   // 마지막으로 그린 맨 위 칸. 20초마다 달라졌을 때만 그 칸만 바꾼다(적던 글·커서는 그대로)
-setInterval(() => { const h = document.querySelector('#town .hd3'); if (!h || !HOME || document.hidden || !ui3()) return;
-  const t = head3(nextEvents(evNow(), 99), window.Native || {}); if (t === HD3) return; HD3 = t; h.outerHTML = t; fillEvCounts(true); reHole(); }, 20000);
+let HD3 = '';   // 마지막으로 그린 맨 위 칸. 20초마다 + 분이 바뀔 때(폰 시계와 같게) + 폭이 바뀔 때(폰을 접었다 펴면), 달라졌을 때만 그 칸만 바꾼다(적던 글·커서는 그대로)
+const hd3Draw = () => { const h = document.querySelector('#town .hd3'); if (!h || !HOME || document.hidden || !ui3()) return;
+  const t = head3(nextEvents(evNow(), 99), window.Native || {}); if (t === HD3) return; HD3 = t; h.outerHTML = t; fillEvCounts(true); reHole(); };
+(function tick(){ setTimeout(() => { try { hd3Draw(); } finally { tick(); } }, Math.min(20000, 60050 - Date.now() % 6e4)); })();
+let HD3W = innerWidth; window.addEventListener('resize', () => { if (innerWidth !== HD3W) { HD3W = innerWidth; hd3Draw(); } });
 
 // 일정 넣기: 누가 · 무엇 · 언제 · 네 시각(나감·시작·끝·집 도착). 달력에는 나감~집 도착으로 넣고, 머무는 시각은 설명 칸 🚗 줄에(2026-12-30 룡 「나머지가 이동시간이네」)
 const WHO = ['룡', '월', '영'];
