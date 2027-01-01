@@ -1677,7 +1677,8 @@ window.fwAdd = () => {
   if (N && N.spiritAdd) N.spiritAdd(); else openFwNow();
 };
 // 통독 읽은 것·번 수 받아 두기
-async function bibleLoad(){ const r = await rpc('rpg_bible', {p_token: token()}); BREAD = new Set(r.read); BROUNDS = +r.rounds || 0; BSTART = r.started || null; BDONE = r.done || []; BCOUPLE = new Set(r.couple?.read || []); BCSTART = r.couple?.started || null; BAPP = new Set(r.app?.read || []); BAPPTODAY = +r.app?.today || 0; }
+async function bibleLoad(){ const r = await rpc('rpg_bible', {p_token: token()}); BREAD = new Set(r.read); BROUNDS = +r.rounds || 0; BSTART = r.started || null; BDONE = r.done || []; BCOUPLE = new Set(r.couple?.read || []); BCSTART = r.couple?.started || null; BAPP = new Set(r.app?.read || []); BAPPTODAY = +r.app?.today || 0; BTABS = Array.isArray(r.tabs) ? r.tabs : ['paper', 'couple', 'app']; }
+let BTABS = ['paper', 'couple', 'app']; // 켠 통독표(2027-01-01 룡). 영성 기록 통독표의 ⚙️에서 켜고 끈다
 // 앱 성경(2026-12-15 룡): 영성 기록 앱에서 본문을 읽고 「다 읽음」으로 쌓는 진도. 종이책(통독)과 따로, 완료 독수는 같이
 let BAPP = new Set(), BAPPTODAY = 0;
 // 💑 부부 통독표(2026-12-29 룡): 부부가 함께 읽는 진도(기록 종류 '부부통독'). 종이책과 따로, 완료 독수는 같이. 구약·신약을 나란히 읽어 다음 장이 둘
@@ -1703,18 +1704,18 @@ window.openFather = async () => {
   const pct = Math.round(BREAD.size / BIBLE_ALL * 1000) / 10, nx = bibleNext();
   const apct = Math.round(BAPP.size / BIBLE_ALL * 1000) / 10, anx = bibleNext(BAPP), cnx = coupleNext();
   s.querySelector('.in').innerHTML = `<h3>⛪ 영성${BROUNDS ? ` <span class="rounds" aria-label="완료 ${BROUNDS}독">${BROUNDS}독</span>` : ''}</h3>
-    <div class="row" style="justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px">
+    ${BTABS.includes('paper') ? `<div class="row" style="justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px">
       <div style="flex:1"><div><b>📖 종이책</b> <span class="small">${BSTART ? md(BSTART)+' 시작' : ''}</span></div>
         <div class="small mute">${BREAD.size} / ${BIBLE_ALL}장 · ${pct}%${nx ? ' · 다음 '+esc(nx.book)+' '+nx.ch+'장' : ''}${n('통독') ? ' · 오늘 '+n('통독')+'장' : ''}</div></div>
-      <button data-k="통독" style="width:auto;padding:8px 16px">체크</button></div>
-    <div class="row" style="justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px">
+      <button data-k="통독" style="width:auto;padding:8px 16px">체크</button></div>` : ''}
+    ${BTABS.includes('couple') ? `<div class="row" style="justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px">
       <div style="flex:1"><div><b>💑 부부 통독표</b> <span class="small">${BCSTART ? md(BCSTART)+' 시작' : ''}</span></div>
         <div class="small mute">${BCOUPLE.size} / ${BIBLE_ALL}장 · ${Math.round(BCOUPLE.size / BIBLE_ALL * 1000) / 10}%${cnx.length ? ' · 다음 '+cnx.map(x => esc(x.book)+' '+x.ch+'장').join(', ') : ''}${n('부부통독') ? ' · 오늘 '+n('부부통독')+'장' : ''}</div></div>
-      <button data-k="부부통독" style="width:auto;padding:8px 16px">체크</button></div>
-    <div class="row" style="justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px">
+      <button data-k="부부통독" style="width:auto;padding:8px 16px">체크</button></div>` : ''}
+    ${BTABS.includes('app') ? `<div class="row" style="justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px">
       <div style="flex:1"><div><b>📱 앱 성경</b></div>
         <div class="small mute">${BAPP.size} / ${BIBLE_ALL}장 · ${apct}%${anx ? ' · 다음 '+esc(anx.book)+' '+anx.ch+'장' : ''}${BAPPTODAY ? ' · 오늘 '+BAPPTODAY+'장' : ''}</div></div>
-      <button data-k="앱성경" style="width:auto;padding:8px 16px">읽기</button></div>
+      <button data-k="앱성경" style="width:auto;padding:8px 16px">읽기</button></div>` : ''}
     <div class="town3" style="grid-template-columns:repeat(3,1fr)">
     ${btn('묵상','📖','묵상', n('묵상') ? '오늘 했어요' : '아직')}${btn('통독공유','📚','통독', `<span id="brToday">${readToday().size ? '오늘 '+readToday().size+'장' : '오늘 읽은 말씀'}</span><span class="pill">💬 공유</span>`)}${btn('일기','📝','일기', n('일기') ? '이어 쓰기' : '쓰기')}</div>
     <div class="small mute">오늘 기록(감사·순종·깨달음…)은 첫 화면 영성 버튼 위 ＋ 로 바로 적어요</div>`;
