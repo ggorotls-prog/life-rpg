@@ -322,6 +322,14 @@
             android:showWhenLocked="true"
             android:windowSoftInputMode="stateHidden|adjustResize"
             android:theme="@style/SpiritQuickAdd" />
+        <!-- 📖 잠금화면 앞 「앱 성경」 팝업(2027-01-02): 성경만 -->
+        <activity
+            android:name=".SpiritApp$LockBible"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:showWhenLocked="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|uiMode"
+            android:theme="@style/SpiritLockBible" />
         <activity
             android:name=".SpiritApp$Quick"
             android:exported="true"

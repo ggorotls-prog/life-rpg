@@ -486,13 +486,23 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3]
+        part: [1, 2, 3, 4]
     env:
       PART: ${{ matrix.part }}
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: life-rpg-debug
+      # 잠금 위 앱 성경 시험(넷째 갈래)이 쓸 영성 기록 화면: 아직 사이트에 안 올린 것도 가상 폰 안에만 심어 본다(2027-01-02). 비공개 저장소라 내려받기 파일로 넘기지 않고 여기서 읽기 전용 열쇠로 받는다
+      - name: 영성 기록 화면 받기
+        if: matrix.part == 4
+        env:
+          KIT_SPIRIT_KEY: ${{ secrets.KIT_SPIRIT_KEY }}
+          SPIRIT_REF: ${{ inputs.spirit_ref || 'main' }}
+        run: |
+          k="$RUNNER_TEMP/spirit.key"; echo "$KIT_SPIRIT_KEY" > "$k"; chmod 600 "$k"
+          GIT_SSH_COMMAND="ssh -i $k -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new" git clone -q --depth 1 -b "$SPIRIT_REF" git@github.com:ggorotls-prog/personal-record.git "$RUNNER_TEMP/pr" || { rm -f "$k"; exit 1; }
+          rm -f "$k"; cp "$RUNNER_TEMP/pr/index.html" index.html
       - name: 가짜 앱 넷 만들기
         run: |
           set -e
@@ -557,8 +567,14 @@ jobs:
           ls -l fake-*.apk; pip install -q websocket-client
           # 앱 안 화면에서 글을 돌려 보고 답을 찍는다(시험용 판만 바깥에서 볼 수 있다). 말이 없으면 첫 화면(android_asset)에서: 로그아웃 때 잠깐 뜨는 빈 화면(Store.wipeSite)을 집지 않게
           cat > page.py <<'PY'
-          import json, sys, time, urllib.request, websocket
-          try: t = [x for x in json.load(urllib.request.urlopen('http://127.0.0.1:9222/json', timeout=10)) if x.get('type') == 'page' and (sys.argv + ['android_asset'])[2] in x.get('url', '')][0]
+          import json, os, sys, time, urllib.request, websocket
+          sys.argv[1] = sys.argv[1].replace('@@PAGE@@', json.dumps(open('index.html', encoding='utf-8').read())) if '@@PAGE@@' in sys.argv[1] else sys.argv[1]
+          def seen(x):   # 닫은 창의 옛 화면은 25초 남는다 → VIS=1 이면 지금 보이는 것만
+              if not os.environ.get('VIS'): return True
+              w = websocket.create_connection(x['webSocketDebuggerUrl'], suppress_origin=True, timeout=10)
+              w.send(json.dumps({'id': 1, 'method': 'Runtime.evaluate', 'params': {'expression': 'document.visibilityState'}})); r = json.loads(w.recv()); w.close()
+              return r.get('result', {}).get('result', {}).get('value') == 'visible'
+          try: t = [x for x in json.load(urllib.request.urlopen('http://127.0.0.1:9222/json', timeout=10)) if x.get('type') == 'page' and (sys.argv + ['android_asset'])[2] in x.get('url', '') and seen(x)][0]
           except (OSError, IndexError, ValueError): sys.exit(7)   # 화면이 아직 대답할 준비가 안 됨 → js()가 다시 묻는다
           w = websocket.create_connection(t['webSocketDebuggerUrl'], suppress_origin=True, timeout=20)
           if len(sys.argv) > 3: w.send(json.dumps({'id': 2, 'method': 'Page.navigate', 'params': {'url': sys.argv[3]}})); time.sleep(4)   # 셋째 = 먼저 열 주소
@@ -587,9 +603,10 @@ jobs:
           top() { adb shell dumpsys activity activities | grep -m1 topResumedActivity | sed 's/.* u0 //;s/ .*//' | tr -d '\r'; }
           ROW="load=()=>{}; ME={owner:true,packs:{}}; document.getElementById('app').style.display='none'; document.getElementById('town').style.display=''; document.getElementById('town').innerHTML='<div class=\"home2\"></div><div class=\"dock\">'+'<div class=\"dk\"><div class=\"dkb\"><b>+</b></div><div class=\"dki\"><span class=\"ic\">👛</span>재정<small>오늘</small></div></div>'.repeat(5)+aiRow()+'</div>'; duetDraw(); 1"
           LKB="town({tasks:[],spirit_today:[]},true);getComputedStyle(document.querySelector('.lkb')).display"   # 진짜 첫 화면을 그려 「🔒 잠금화면」 표시를 본다
+          SEED="(async()=>{const W=encodeURIComponent('시험');document.cookie='pr=x;path=/;max-age=9999;secure';localStorage.setItem('pr-who',W);localStorage.setItem('pr:bible-now',JSON.stringify({id:'시험',who:W,read:['창세기 1']}));const db=await new Promise((o,n)=>{const r=indexedDB.open('pr-bible',1);r.onupgradeneeded=()=>r.result.createObjectStore('ch');r.onsuccess=()=>o(r.result);r.onerror=()=>n(r.error)});await new Promise(o=>{const t=db.transaction('ch','readwrite');for(const c of [1,2,3])t.objectStore('ch').put(Array.from({length:30},(_,i)=>({v:i+1,text:'시험용 글 '.repeat(8)})),'창세기 '+c);t.oncomplete=o});const c=await caches.open('pr-v4'),J=(u,d)=>c.put(u,new Response(JSON.stringify(d),{headers:{'Content-Type':'application/json'}}));await J('/api/me',{loggedIn:true,name:'시험',loginId:'시험',features:['묵상','통독'],plan:null,remindTime:''});await J('/api/bible',{read:[],app:{read:['창세기 1']}});return Boolean(await c.match('/'))+' '+document.cookie.includes('pr=x')})()"
           SEE="document.getElementById('duetN').textContent+'|'+document.getElementById('duetS').textContent"
           adb install -r app-debug.apk; adb shell pm grant $P android.permission.POST_NOTIFICATIONS
-          # 셋으로 나눠 함께 돈다(2026-12-26, 기다리는 시간 줄이기): 1 = AI 줄·위젯·사람 바뀜, 2 = 잠금 앞 지켜보기·다시 켜기, 3 = 잠금 위 버튼·적던 글
+          # 넷으로 나눠 함께 돈다(2026-12-26, 기다리는 시간 줄이기): 1 = AI 줄·위젯·사람 바뀜, 2 = 잠금 앞 지켜보기·다시 켜기, 3 = 잠금 위 버튼·적던 글, 4 = 잠금 위 앱 성경
           note() { adb shell cmd notification list | grep -c "|$P|41|"; }; svc() { adb shell dumpsys activity services $P/.LockFront | grep -c -m1 "isForeground=true"; }
           lk() { adb shell locksettings set-pin 1234 >/dev/null; sleep 1; adb shell input keyevent KEYCODE_SLEEP; sleep 5; adb shell input keyevent KEYCODE_WAKEUP; sleep 5; for i in 1 2 3; do adb shell rm -f /sdcard/l.xml; adb shell uiautomator dump /sdcard/l.xml >/dev/null 2>&1; adb shell cat /sdcard/l.xml > l.xml 2>/dev/null; grep -q '잠금 풀기' l.xml && break; sleep 2; done; }
           xy() { js "(()=>{const r=document.querySelectorAll('$1')[$2].getBoundingClientRect();return [(r.left+r.right)/2,innerHeight-r.top-r.height*${3:-0.5}].map(v=>Math.round(v*devicePixelRatio)).join(' ')})()"; }
@@ -690,7 +707,6 @@ jobs:
           ok '다른 사람이 로그인하면 앞사람 것은 지워지고 취침 잠금 설정·사람별로 둔 글은 남음' "$(all3 0)" '||OLD|기록 OLD||OLD|기록 OLD|OLD|OLD|'
           # 📱 앱 성경 미리 펴 두기(2026-12-29 룡 「여는속도 0.1초로」): 인터넷을 끄고 지어낸 글 석 장을 심어, 「읽기」부터 글이 보일 때까지를 잰다(진단 기록에 남는 값)
           ROWED=0   # 바로 앞 시험이 재정 화면을 영성 주소로 옮겨 두었다. 거기에 심는다
-          SEED="(async()=>{const W=encodeURIComponent('시험');document.cookie='pr=x;path=/;max-age=9999;secure';localStorage.setItem('pr-who',W);localStorage.setItem('pr:bible-now',JSON.stringify({id:'시험',who:W,read:['창세기 1']}));const db=await new Promise((o,n)=>{const r=indexedDB.open('pr-bible',1);r.onupgradeneeded=()=>r.result.createObjectStore('ch');r.onsuccess=()=>o(r.result);r.onerror=()=>n(r.error)});await new Promise(o=>{const t=db.transaction('ch','readwrite');for(const c of [1,2,3])t.objectStore('ch').put(Array.from({length:30},(_,i)=>({v:i+1,text:'시험용 글 '.repeat(8)})),'창세기 '+c);t.oncomplete=o});const c=await caches.open('pr-v4'),J=(u,d)=>c.put(u,new Response(JSON.stringify(d),{headers:{'Content-Type':'application/json'}}));await J('/api/me',{loggedIn:true,name:'시험',loginId:'시험',features:['묵상','통독'],plan:null,remindTime:''});await J('/api/bible',{read:[],app:{read:['창세기 1']}});return Boolean(await c.match('/'))+' '+document.cookie.includes('pr=x')})()"
           ok '앱 성경: 시험 글을 심음' "$(js "$SEED" personal-record https://personal-record-1gu.pages.dev/)" 'true true'
           adb shell svc wifi disable; adb shell svc data disable; sleep 4
           shown() { adb shell "run-as $P cat files/diag.txt" | grep -c "앱 성경 글 보임.*$1"; }
@@ -849,6 +865,59 @@ jobs:
           ok '＋를 누른 뒤에는 칸이 빔' "$(js "qAdd(); town(HOME); document.getElementById('qIn').value+'|'+quickList()[0].t")" '|hello'
           ok '일정 창에 적던 할 일도 남음' "$(js "ls.set('rpg_gate_skip_업무',true); EVREG.t={id:1,title:'시험 일정',begin:Date.now()+36e5,end:Date.now()+72e5}; openEv('t'); (()=>{const i=document.getElementById('evIn'); i.value='컵 챙기기'; i.dispatchEvent(new Event('input')); closeSheet(); openEv('t'); const v=document.getElementById('evIn').value; closeSheet(); return v})()")" '컵 챙기기'
           js "Native.wipeAll()" >/dev/null; sleep 12; ok '다른 사람이 로그인해도 잠금 앞 지켜보기는 돌고 알림은 안 보임' "$(svc) $(note)" '1 0'
+          fi
+          if [ $PART = 4 ]; then
+          # 📖 잠금 위 앱 성경(2027-01-02 룡 「누르면 잠금화면 안풀고 열리게 해주고 팝업으로? 그리고 스크롤 내린것 유지되도록」)
+          bt() { VIS=1 js "$1" "${2:-lock=1}"; }
+          LBIB="$P/.SpiritApp\$LockBible"; locked() { adb shell dumpsys trust | grep -o 'deviceLocked=1' | head -1 | tr -dc 1; }
+          bk() { adb shell input keyevent KEYCODE_BACK; sleep 3; }
+          AT="(()=>{const h=document.querySelector('#reader .fw-view-head').getBoundingClientRect().bottom+6,i=[...document.querySelectorAll('#reader-body p')].findIndex(p=>p.getBoundingClientRect().bottom>h);return document.getElementById('reader-title').textContent+' '+(i+1)+'절'})()"
+          HOME3="document.getElementById('app').style.display='none';document.getElementById('town').style.display='';ME={owner:true,packs:{}};HOME={today:'$(TZ=Asia/Seoul date +%F)',name:'시험',tasks:[],spirit_today:[]};town(HOME,true);fitBubbles();getComputedStyle(document.getElementById('lkBib')).display"
+          front; js "Native.openSpirit('성경')" android_asset >/dev/null; sleep 10
+          ok '잠금 성경: 시험 글을 심음' "$(js "$SEED" personal-record https://personal-record-1gu.pages.dev/)" 'true true'
+          adb shell svc wifi disable; adb shell svc data disable; sleep 4
+          ok '잠금 성경: 이번 영성 기록 화면을 심음' "$(js "(async()=>{const c=await caches.open('pr-v4');await c.put('/',new Response(@@PAGE@@,{headers:{'Content-Type':'text/html; charset=utf-8'}}));return (await (await c.match('/')).text()).includes('pr:bible-at')})()" personal-record https://personal-record-1gu.pages.dev/)" True
+          bk; ROWED=0
+          adb shell cmd notification allow_listener $P/app.recordkit.fin.FinNotice; adb shell appops set $P SYSTEM_ALERT_WINDOW allow; adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity --ez lock_front_on true >/dev/null; sleep 8; js "$ROW" >/dev/null
+          ok '잠금 성경: 안 잠겼을 때는 버튼이 안 보임' "$(js "$HOME3")" none
+          lk; adb exec-out screencap -p > shot-lockbible-1-home.png || true
+          BOT=$(python3 -c "import re;print(max(int(v) for v in re.findall(r'package=\"app.liferpg\"[^>]*bounds=\"\[\d+,\d+\]\[\d+,(\d+)\]\"',open('l.xml',encoding='utf-8').read())))")
+          ok '잠금 성경: 잠기면 버튼이 보임' "$(js "getComputedStyle(document.getElementById('lkBib')).display") $(locked)" 'flex 1'
+          tapb() { lt '#lkBib' 0; sleep 5; }
+          tapb; adb exec-out screencap -p > shot-lockbible-2-open.png || true
+          ok '잠금 성경: 누르면 잠긴 채 다음 장이 열림' "$(top) $(locked) $(bt "$AT")" "$LBIB 1 📱 창세기 2장 1절"
+          ok '잠금 성경: 묵상·일기 칸은 숨고, 그 기록을 부르지 않음' "$(bt "document.getElementById('app').classList.contains('hidden')+' '+performance.getEntriesByType('resource').filter(r=>/api.(entries|passage)/.test(r.name)).length")" 'true 0'
+          set -- $(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1 | tr x ' '); W=$1; HH=$2
+          for i in 1 2; do adb shell input swipe $((W/2)) $((HH*7/10)) $((W/2)) $((HH*4/10)) 600; sleep 1; done; A=$(bt "$AT"); adb exec-out screencap -p > shot-lockbible-3-scrolled.png || true
+          echo "   손가락으로 내린 자리: $A"; ok '잠금 성경: 손가락으로 내려짐' "$([ "${A% 1절}" = "$A" ] && echo 내려짐)" 내려짐
+          bk; ok '잠금 성경: 뒤로 가면 잠금화면 앞 첫 화면, 여전히 잠김' "$(top) $(locked)" "$P/.MainActivity 1"
+          tapb; ok '잠금 성경: 다시 열면 읽던 자리' "$(top) $(bt "$AT")" "$LBIB $A"; adb exec-out screencap -p > shot-lockbible-4-again.png || true
+          adb shell input keyevent KEYCODE_SLEEP; sleep 6; adb shell input keyevent KEYCODE_WAKEUP; sleep 4; ok '잠금 성경: 읽다 화면이 꺼졌다 켜져도 그대로' "$(top) $(locked) $(bt "$AT")" "$LBIB 1 $A"
+          # 막혀야 하는 것: 잠긴 채 다른 화면·다른 앱으로 나가는 길
+          bt "PersonalRecordApp.shareText('시험');1" >/dev/null; sleep 3; A1=$(top); bt "location.href='https://example.com/';1" >/dev/null; sleep 3; A2=$(top); bt "location.href='/?tab=묵상';1" >/dev/null; sleep 4
+          ok '잠금 성경: 공유·바깥 주소·묵상으로 안 나감' "$A1 $A2 $(top) $(bt "location.search.includes('lock=1')+' '+document.getElementById('app').classList.contains('hidden')")" "$LBIB $LBIB $LBIB true true"
+          adb shell input swipe $((W/2)) $((HH/2)) $((W/2)) $((HH/2)) 1500; sleep 2; adb exec-out screencap -p > shot-lockbible-7-long.png || true
+          ok '잠금 성경: 글을 길게 눌러도 골라지지 않음(번역·공유 메뉴 없음)' "$(top) [$(bt "String(getSelection())")]" "$LBIB []"
+          adb shell input tap 6 $((HH/2)); sleep 3; ok '잠금 성경: 팝업 둘레를 누르면 닫힘' "$(top) $(locked)" "$P/.MainActivity 1"
+          # 다 읽음 → 다음 장 맨 위 → 닫았다 열어도 그 장
+          tapb; bt "document.getElementById('reader-done').click();1" >/dev/null; sleep 2; bt "document.getElementById('reader-x').click();1" >/dev/null; sleep 3; ok '잠금 성경: ✕를 누르면 첫 화면' "$(top) $(locked)" "$P/.MainActivity 1"
+          tapb; ok '잠금 성경: 다 읽음 뒤에는 다음 장 맨 위' "$(bt "$AT")" '📱 창세기 3장 1절'
+          for i in 1 2; do adb shell input swipe $((W/2)) $((HH*7/10)) $((W/2)) $((HH*4/10)) 600; sleep 1; done; A=$(bt "$AT"); bk
+          nopin; front; js "Native.openSpirit('성경')" android_asset >/dev/null; sleep 7; ok '잠금 성경: 잠금을 풀고 열어도 같은 자리' "$(top) $(bt "$AT" 'tab=')" "$P/.SpiritApp\$Screen $A"; adb exec-out screencap -p > shot-lockbible-5-inside.png || true
+          for i in 1 2 3; do adb shell wm density 400; adb shell wm size 1812x2176; sleep 5; A1=$(bt "$AT" 'tab='); adb shell wm size reset; adb shell wm density reset; sleep 5; ok "잠금 성경: 폰을 폈다 접기 $i번째에도 같은 자리" "$A1 · $(bt "$AT" 'tab=')" "$A · $A"; done
+          bk; front; ok '잠금 성경: 풀면 버튼이 없어짐' "$(js "$HOME3")" none
+          # 읽는 중에 지문으로 풀고, 닫으면 평소 첫 화면. 다시 잠그면 첫 화면이 앞에 뜬다
+          lk; tapb; nopin; ok '잠금 성경: 읽는 중에 풀려도 읽던 창 그대로' "$(top)" "$LBIB"; bk; ok '잠금 성경: 풀린 뒤 닫으면 평소 첫 화면' "$(top) $(js "document.body.classList.contains('locked')")" "$P/.MainActivity False"
+          lk; ok '잠금 성경: 다시 잠그면 첫 화면이 앞에' "$(top) $(locked)" "$P/.MainActivity 1"
+          # 읽는 중에 풀고 그대로 다시 잠근 뒤 닫으면, 아래 첫 화면이 잠금 위 모습으로 다시 올라오나
+          tapb; nopin; adb shell locksettings set-pin 1234 >/dev/null; sleep 1; adb shell input keyevent KEYCODE_SLEEP; sleep 6; adb shell input keyevent KEYCODE_WAKEUP; sleep 4; A1=$(top); bk; sleep 3
+          ok '잠금 성경: 풀었다 다시 잠근 뒤 닫아도 잠금 위 첫 화면' "$A1 $(top) $(locked) $(js "document.body.classList.contains('locked')")" "$LBIB $P/.MainActivity 1 True"; adb exec-out screencap -p > shot-lockbible-6-relock.png || true
+          js "ls.set(BTK,{d:'x',t:['paper']});town(HOME,true);1" >/dev/null; ok '잠금 성경: 앱 성경을 끈 사람에게는 버튼이 없음' "$(js "String(document.getElementById('lkBib'))")" null; js "localStorage.removeItem(BTK);town(HOME,true);fitBubbles();1" >/dev/null; sleep 1
+          # 10분 넘게 꺼 두었으면 첫 화면부터(가상 폰 시계를 11분 앞으로)
+          tapb; A1=$(top); adb root >/dev/null; sleep 5; adb wait-for-device; adb shell settings put global auto_time 0; adb shell input keyevent KEYCODE_SLEEP; sleep 5; adb shell cmd alarm set-time $(( ($(adb shell date +%s | tr -d '\r') + 660) * 1000 )); sleep 2; adb shell input keyevent KEYCODE_WAKEUP; sleep 5
+          ok '잠금 성경: 꺼 둔 지 10분이 넘으면 첫 화면부터' "$A1 $(top) $(locked)" "$LBIB $P/.MainActivity 1"
+          nopin; adb shell "run-as $P cat files/diag.txt" | grep "앱 성경 글" | tail -4
+          adb shell svc wifi enable; adb shell svc data enable
           fi
           adb logcat -d -b crash > crash-ai.txt || true
           if grep -q "Process: $P" crash-ai.txt; then cat crash-ai.txt; BAD=1; fi

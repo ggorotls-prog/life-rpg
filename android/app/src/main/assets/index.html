@@ -155,6 +155,8 @@ body.u2:not(.kb) .home2:has(+ .dock .ai){padding-bottom:var(--dk,176px)}
 body.u2.kb .home2{padding-bottom:0}
 .u2 #town svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
 .hd2{flex:none;background:var(--deep);color:#fff;border-radius:0 0 20px 20px;padding:calc(8px + env(safe-area-inset-top)) 16px 8px}
+/* 📖 잠금 위에서만 보이는 「앱 성경」(2027-01-02 룡): 누르면 잠금을 안 풀고 성경 팝업. 자리는 fitBubbles가 앱에 알려 판에 구멍(lockHole3)을 낸다 */
+.lkbib{display:none}body.locked .lkbib{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px 0 11px;margin-left:auto;border-radius:14px;background:#dcccfd;color:#3c2a6b;border:2px solid #7a5cc0;font-size:15px;font-weight:700;white-space:nowrap;box-sizing:border-box;flex:none;user-select:none;-webkit-user-select:none}.lkbib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .hd2 .sb2{display:none;align-items:center;gap:8px;min-height:24px}.hd2 .sb2.on{display:flex}body.locked .hd2 .sb2{display:flex}
 .hd2 .pd{background:var(--sun);color:var(--deep);border-radius:10px;padding:2px 9px;font-size:12px;font-weight:700}body.locked .hd2 .lkb{background:#46587a}
 .hd2 .r1{display:flex;align-items:center;gap:8px;min-height:44px}
@@ -296,6 +298,7 @@ async function load(){
     HOME = tHide(home); READY = true;
     town(home);
     showTown();
+    if (window.Native && Native.lockBible && has('영성') && ls.get(BTK, null)?.d !== Math.floor(Date.now() / 36e5)) bibleLoad().then(() => hd3Draw()).catch(() => {});   // 잠금 위 「앱 성경」을 보일지(맨 위 칸만 다시 그린다)
     // 기존 사용자: 동의 창을 먼저(쓸 기록 고르기 + 동의, 2026-11-16 법무사 「이미 쓰는 사람도 같은 동의」)
     if (ME && ME.need_consent && !ME.owner && !document.querySelector('.sheet')) { consentView(); return; }
     // 성별을 더 받지 않는다는 것을 한 번 알린다(2026-12-15 법무팀: 처리방침 9절 「바뀌면 앱에서 먼저 알림」)
@@ -411,7 +414,7 @@ function wipeMe(keep){
   EVN = null; ME = null; HOME = null; READY = false; PENDING = null; CHANGED = false; LOOSE_OPEN = false;
   clearTimeout(TTIMER); TTIMER = 0; TBATCH = []; TMSG = ''; EVCNT = null;
   SP = null; BREAD = null; BOPEN = null; BROUNDS = 0; BSTART = null; BDONE = []; BAPP = new Set(); BCOUPLE = new Set(); BCSTART = null; BAPPTODAY = 0;
-  for (const k of ['rpg_last','rpg_seen','rpg_tab','rpg_bopen','rpg_pray_start','rpg_fw_kind','rpg_quick','rpg_quick_q','rpg_quick_old','rpg_quick_mig',TQ,'rpg_diary_draft','rpg_diary_draft_old',WIP,'rpg_ai','rpg_cal','rel_kept']) { try { localStorage.removeItem(k); } catch(e) {} }
+  for (const k of ['rpg_last','rpg_seen','rpg_tab','rpg_bopen','rpg_pray_start','rpg_fw_kind','rpg_quick','rpg_quick_q','rpg_quick_old','rpg_quick_mig',TQ,'rpg_diary_draft','rpg_diary_draft_old',WIP,'rpg_ai','rpg_cal','rel_kept',BTK]) { try { localStorage.removeItem(k); } catch(e) {} }
   document.querySelectorAll('.sheet,.doc').forEach(x => x.remove());
   try { window.Native && Native.wipe && Native.wipe(); } catch(e) {}
 }
@@ -888,7 +891,7 @@ function fitBubbles(){
   const dk = document.querySelector('#town .dock'), lim = Math.min(window.innerHeight, dk && dk.getBoundingClientRect().height ? dk.getBoundingClientRect().top : window.innerHeight);   // 자판 때 숨긴 줄은 0으로 재지 않게
   const hole = (id, fn) => { if (!N[fn]) return; try { const q = shown && document.getElementById(id), r = q && q.getBoundingClientRect();
     if (r && r.bottom > 0 && r.top < lim) N[fn](r.left, Math.max(r.top, 0), r.right, Math.min(r.bottom, lim), window.innerWidth); else N[fn](0, 0, 0, 0, 0); } catch (e) {} };
-  hole('qkBox', 'lockHole');
+  hole('qkBox', 'lockHole'); hole('lkBib', 'lockHole3');
   if (N.spiritAdd && N.lockHole2) { try { const q = shown && document.getElementById('fbub'), r = q && q.getBoundingClientRect();   // 아빠 집 ＋는 버튼 줄 안이라 자르지 않는다
     if (r) N.lockHole2(r.left, r.top, r.right, r.bottom, window.innerWidth); else N.lockHole2(0, 0, 0, 0, 0); } catch (e) {} }   // 아빠 집 ＋: 말로 적는 창이 있는 새 앱만
 }
@@ -1180,13 +1183,16 @@ function evTitle(e){ const t = e.title || '(제목 없음)', c = t.indexOf(' - '
 const evOn = e => !e.allDay && e.begin <= Date.now();
 const evDur = ms => { const n = Math.max(1, Math.ceil(ms / 6e4)), h = Math.floor(n / 60), m = n % 60; return h ? h + '시간' + (m ? ' ' + m + '분' : '') : m + '분'; };
 const evRel = e => e.allDay ? '하루 종일' : hm(e.begin) + '–' + hm(e.end) + ' · ' + (evOn(e) ? evDur(e.end - Date.now()) + ' 뒤 끝남' : evDur(e.begin - Date.now()) + ' 뒤');
+// 📖 잠금 위 「앱 성경」: 통독표 ⚙️에서 앱 성경을 켠 사람에게만. 켰는지는 한 시간에 한 번(load)과 영성 창을 열 때 받아 둔다
+const BTK = 'rpg_btabs';
+const lkBib = () => window.Native && Native.lockBible && has('영성') && (ls.get(BTK, null)?.t || ['app']).includes('app') ? `<b class="lkbib" id="lkBib" role="button" onclick="Native.lockBible()">${ico('지성')}앱 성경</b>` : '';
 function head2(ev, N){
   const a = ev && ev[0], b = ev && ev[1];
   const cnt = e => `<span class="evc" data-k="${esc(evKey(e))}"></span>`;
   const one = a ? `<div class="e1" onclick="openEv('${evReg(a)}')"><div class="nm2"><b>${esc(evTitle(a))}</b><span class="rel2" data-k="${evReg(a)}" data-on="${+evOn(a)}">${evRel(a)}</span></div>${cnt(a)}</div>`
     : ev === null && N.askCalendar ? `<div class="e1" onclick="Native.askCalendar()"><div class="nm2"><b class="no">눌러서 일정 보기를 허용해 주세요</b></div></div>`
     : `<div class="e1"><div class="nm2"><b class="no">${ev === null ? '일정은 앱에서 보여요' : '남은 일정 없음'}</b></div></div>`;
-  return `<div class="hd2"><div class="sb2${ME && ME.pending ? ' on' : ''}"><b class="lkb">🔒 잠금화면</b>${ME && ME.pending ? `<span class="pd" onclick="openJoins()">신청 ${ME.pending}</span>` : ''}</div>
+  return `<div class="hd2"><div class="sb2${ME && ME.pending ? ' on' : ''}"><b class="lkb">🔒 잠금화면</b>${ME && ME.pending ? `<span class="pd" onclick="openJoins()">신청 ${ME.pending}</span>` : ''}${lkBib()}</div>
     <div class="r1">${one}<b class="menu2" role="button" onclick="openMenu()" aria-label="설정">${ico('menu')}</b></div>
     ${b ? `<div class="n2" data-k="${evReg(b)}" data-on="${+evOn(b)}" onclick="openEv('${evReg(b)}')"><i>${b.allDay ? '오늘' : evOn(b) ? '진행 중' : '그다음'}</i>${b.allDay ? '' : hm(b.begin)}<b>${esc(evTitle(b))}</b>${cnt(b)}</div>` : ''}</div>`;
 }
@@ -1231,7 +1237,7 @@ function head3(ev, N){
     else if (evOn(a) && home && now >= w[1]) { u = '집에 가는 길'; rest = `, ${HMS(a.end)}에 도착합니다.`; sm = `, ${HMS(a.end)} 도착`; sub = b ? '' : '오늘 남은 일정이 없습니다'; }
     else if (evOn(a)) { pre = '지금 '; u = evNm(a); const x = HMS(w ? w[1] : a.end); rest = `, ${x}에 끝납니다.`; sm = `, ${x}까지`; sub = [u === n ? '' : esc(n.slice(0, n.indexOf(' - ')).trim()), home ? `${hm(a.end)} 집 도착` : ''].filter(Boolean).join(' · '); }
     else { const go = w && w[0] > a.begin; at = goAt(a); who = `<div class="who3" ${act}><b>${esc(n)}</b><span>${go ? hm(w[0]) + ' 시작' : hm(w ? w[1] : a.end) + '까지'}</span></div>`; } }
-  return `<div class="hd2 hd3"><div class="sb2${ME && ME.pending ? ' on' : ''}"><b class="lkb">🔒 잠금화면</b>${ME && ME.pending ? `<span class="pd" onclick="openJoins()">신청 ${ME.pending}</span>` : ''}</div>
+  return `<div class="hd2 hd3"><div class="sb2${ME && ME.pending ? ' on' : ''}"><b class="lkb">🔒 잠금화면</b>${ME && ME.pending ? `<span class="pd" onclick="openJoins()">신청 ${ME.pending}</span>` : ''}${lkBib()}</div>
     <div class="r1"><div class="mid"><div class="dt"><b>${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일</b><span>${'일월화수목금토'[d.getUTCDay()]}요일</span>${ad ? `<i ${op(ad)}>${esc(evNm(ad))}</i>` : ''}</div></div>
       ${N.calAdd ? `<b class="add" role="button" onclick="evNew()" aria-label="일정 넣기">${ico('calplus')}</b>` : ''}<b class="menu2" role="button" onclick="openMenu()" aria-label="설정">${ico('menu')}</b></div>
     ${dayBox(ev === null ? [] : calDay(T).filter(e => !evLong(e) && !others(e.title || '', tag)), Date.parse(T + 'T00:00:00+09:00'), now)}
@@ -1351,7 +1357,7 @@ function town(h, quiet){   // quiet = 있는 것으로 다시 그리기만(서�
   <div class="dock">${dock}${ai}</div>` : `<div class="home2">
     ${waitHtml}
     <b class="menu2" onclick="openMenu()" aria-label="설정">☰</b>
-    <div class="glass evs"><div class="sec top">다음 일정<b class="lkb">🔒 잠금화면</b>${ME && ME.pending ? `<span onclick="openJoins()" style="background:#c8553d;color:#fff;border-radius:10px;padding:2px 8px;font-size:12px">📮 신청 ${ME.pending}</span>` : '<span></span>'}</div>${evHtml}</div>
+    <div class="glass evs"><div class="sec top">다음 일정<b class="lkb">🔒 잠금화면</b>${ME && ME.pending ? `<span onclick="openJoins()" style="background:#c8553d;color:#fff;border-radius:10px;padding:2px 8px;font-size:12px">📮 신청 ${ME.pending}</span>` : '<span></span>'}${lkBib()}</div>${evHtml}</div>
     ${has('업무') ? `<div class="glass evs td">${todayPeek(h)}</div>` : ''}
     <div class="glass qk" id="qkBox"><div class="sec">⚡ 급히 적기</div>
       <div id="qList">${quickRows()}</div>
@@ -1682,7 +1688,7 @@ window.fwAdd = () => {
   if (N && N.spiritAdd) N.spiritAdd(); else openFwNow();
 };
 // 통독 읽은 것·번 수 받아 두기
-async function bibleLoad(){ const r = await rpc('rpg_bible', {p_token: token()}); BREAD = new Set(r.read); BROUNDS = +r.rounds || 0; BSTART = r.started || null; BDONE = r.done || []; BCOUPLE = new Set(r.couple?.read || []); BCSTART = r.couple?.started || null; BAPP = new Set(r.app?.read || []); BAPPTODAY = +r.app?.today || 0; BTABS = Array.isArray(r.tabs) ? r.tabs : ['paper', 'couple', 'app']; }
+async function bibleLoad(){ const r = await rpc('rpg_bible', {p_token: token()}); BREAD = new Set(r.read); BROUNDS = +r.rounds || 0; BSTART = r.started || null; BDONE = r.done || []; BCOUPLE = new Set(r.couple?.read || []); BCSTART = r.couple?.started || null; BAPP = new Set(r.app?.read || []); BAPPTODAY = +r.app?.today || 0; BTABS = Array.isArray(r.tabs) ? r.tabs : ['paper', 'couple', 'app']; ls.set(BTK, {d: Math.floor(Date.now() / 36e5), t: BTABS}); }
 let BTABS = ['paper', 'couple', 'app']; // 켠 통독표(2027-01-01 룡). 영성 기록 통독표의 ⚙️에서 켜고 끈다
 // 앱 성경(2026-12-15 룡): 영성 기록 앱에서 본문을 읽고 「다 읽음」으로 쌓는 진도. 종이책(통독)과 따로, 완료 독수는 같이
 let BAPP = new Set(), BAPPTODAY = 0;
