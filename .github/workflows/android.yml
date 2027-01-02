@@ -167,11 +167,6 @@ jobs:
         with:
           name: life-rpg-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
-      # 잠금 위 앱 성경 시험(넷째 갈래)이 쓸 영성 기록 화면: 아직 사이트에 안 올린 것도 가상 폰 안에만 심어 본다(2027-01-02)
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: spirit-page
-          path: android/ext/personal-record/index.html
 
   # 가상 안드로이드 폰에 깔아서 실제로 켜 본다. 켜자마자 꺼지면 오류 기록을 남기고 실패로 표시한다.
   smoke:
@@ -498,9 +493,16 @@ jobs:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: life-rpg-debug
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: spirit-page
+      # 잠금 위 앱 성경 시험(넷째 갈래)이 쓸 영성 기록 화면: 아직 사이트에 안 올린 것도 가상 폰 안에만 심어 본다(2027-01-02). 비공개 저장소라 내려받기 파일로 넘기지 않고 여기서 읽기 전용 열쇠로 받는다
+      - name: 영성 기록 화면 받기
+        if: matrix.part == 4
+        env:
+          KIT_SPIRIT_KEY: ${{ secrets.KIT_SPIRIT_KEY }}
+          SPIRIT_REF: ${{ inputs.spirit_ref || 'main' }}
+        run: |
+          k="$RUNNER_TEMP/spirit.key"; echo "$KIT_SPIRIT_KEY" > "$k"; chmod 600 "$k"
+          GIT_SSH_COMMAND="ssh -i $k -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new" git clone -q --depth 1 -b "$SPIRIT_REF" git@github.com:ggorotls-prog/personal-record.git "$RUNNER_TEMP/pr" || { rm -f "$k"; exit 1; }
+          rm -f "$k"; cp "$RUNNER_TEMP/pr/index.html" index.html
       - name: 가짜 앱 넷 만들기
         run: |
           set -e
@@ -894,6 +896,8 @@ jobs:
           # 막혀야 하는 것: 잠긴 채 다른 화면·다른 앱으로 나가는 길
           bt "PersonalRecordApp.shareText('시험');1" >/dev/null; sleep 3; A1=$(top); bt "location.href='https://example.com/';1" >/dev/null; sleep 3; A2=$(top); bt "location.href='/?tab=묵상';1" >/dev/null; sleep 4
           ok '잠금 성경: 공유·바깥 주소·묵상으로 안 나감' "$A1 $A2 $(top) $(bt "location.search.includes('lock=1')+' '+document.getElementById('app').classList.contains('hidden')")" "$LBIB $LBIB $LBIB true true"
+          adb shell input swipe $((W/2)) $((HH/2)) $((W/2)) $((HH/2)) 1500; sleep 2; adb exec-out screencap -p > shot-lockbible-7-long.png || true
+          ok '잠금 성경: 글을 길게 눌러도 골라지지 않음(번역·공유 메뉴 없음)' "$(top) [$(bt "String(getSelection())")]" "$LBIB []"
           adb shell input tap 6 $((HH/2)); sleep 3; ok '잠금 성경: 팝업 둘레를 누르면 닫힘' "$(top) $(locked)" "$P/.MainActivity 1"
           # 다 읽음 → 다음 장 맨 위 → 닫았다 열어도 그 장
           tapb; bt "document.getElementById('reader-done').click();1" >/dev/null; sleep 2; bt "document.getElementById('reader-x').click();1" >/dev/null; sleep 3; ok '잠금 성경: ✕를 누르면 첫 화면' "$(top) $(locked)" "$P/.MainActivity 1"

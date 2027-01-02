@@ -107,7 +107,10 @@ public final class SpiritApp {
         protected void onPause() {
             LockFront.adding(this, false);
             super.onPause();
-            if (isFinishing()) first();
+            if (isFinishing()) { first(); return; }
+            // 플립을 접어 꺼진 것이면 커버 화면에 남지 않게 닫는다(경첩 각도가 늦게 와서 0.6초 뒤에 본다, 첫 화면과 같음)
+            android.os.PowerManager pm = getSystemService(android.os.PowerManager.class);
+            if (pm != null && !pm.isInteractive()) getWindow().getDecorView().postDelayed(() -> { if (LockFront.folded()) finish(); }, 600);
         }
 
         // 읽는 사이 폰을 풀었다가 다시 잠겼으면 아래의 첫 화면은 잠금 위 모습이 아니다 → 그때만 다시 올린다

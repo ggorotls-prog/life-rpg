@@ -156,7 +156,7 @@ body.u2.kb .home2{padding-bottom:0}
 .u2 #town svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
 .hd2{flex:none;background:var(--deep);color:#fff;border-radius:0 0 20px 20px;padding:calc(8px + env(safe-area-inset-top)) 16px 8px}
 /* 📖 잠금 위에서만 보이는 「앱 성경」(2027-01-02 룡): 누르면 잠금을 안 풀고 성경 팝업. 자리는 fitBubbles가 앱에 알려 판에 구멍(lockHole3)을 낸다 */
-.lkbib{display:none}body.locked .lkbib{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px 0 11px;margin-left:auto;border-radius:14px;background:#dcccfd;color:#3c2a6b;border:2px solid #7a5cc0;font-size:15px;font-weight:700;white-space:nowrap;box-sizing:border-box;flex:none}.lkbib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lkbib{display:none}body.locked .lkbib{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px 0 11px;margin-left:auto;border-radius:14px;background:#dcccfd;color:#3c2a6b;border:2px solid #7a5cc0;font-size:15px;font-weight:700;white-space:nowrap;box-sizing:border-box;flex:none;user-select:none;-webkit-user-select:none}.lkbib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .hd2 .sb2{display:none;align-items:center;gap:8px;min-height:24px}.hd2 .sb2.on{display:flex}body.locked .hd2 .sb2{display:flex}
 .hd2 .pd{background:var(--sun);color:var(--deep);border-radius:10px;padding:2px 9px;font-size:12px;font-weight:700}body.locked .hd2 .lkb{background:#46587a}
 .hd2 .r1{display:flex;align-items:center;gap:8px;min-height:44px}
@@ -298,7 +298,7 @@ async function load(){
     HOME = tHide(home); READY = true;
     town(home);
     showTown();
-    if (window.Native && Native.lockBible && has('영성') && ls.get(BTK, null)?.d !== kday(Date.now())) bibleLoad().then(() => hd3Draw()).catch(() => {});   // 잠금 위 「앱 성경」을 보일지(맨 위 칸만 다시 그린다)
+    if (window.Native && Native.lockBible && has('영성') && ls.get(BTK, null)?.d !== Math.floor(Date.now() / 36e5)) bibleLoad().then(() => hd3Draw()).catch(() => {});   // 잠금 위 「앱 성경」을 보일지(맨 위 칸만 다시 그린다)
     // 기존 사용자: 동의 창을 먼저(쓸 기록 고르기 + 동의, 2026-11-16 법무사 「이미 쓰는 사람도 같은 동의」)
     if (ME && ME.need_consent && !ME.owner && !document.querySelector('.sheet')) { consentView(); return; }
     // 성별을 더 받지 않는다는 것을 한 번 알린다(2026-12-15 법무팀: 처리방침 9절 「바뀌면 앱에서 먼저 알림」)
@@ -1183,7 +1183,7 @@ function evTitle(e){ const t = e.title || '(제목 없음)', c = t.indexOf(' - '
 const evOn = e => !e.allDay && e.begin <= Date.now();
 const evDur = ms => { const n = Math.max(1, Math.ceil(ms / 6e4)), h = Math.floor(n / 60), m = n % 60; return h ? h + '시간' + (m ? ' ' + m + '분' : '') : m + '분'; };
 const evRel = e => e.allDay ? '하루 종일' : hm(e.begin) + '–' + hm(e.end) + ' · ' + (evOn(e) ? evDur(e.end - Date.now()) + ' 뒤 끝남' : evDur(e.begin - Date.now()) + ' 뒤');
-// 📖 잠금 위 「앱 성경」: 통독표 ⚙️에서 앱 성경을 켠 사람에게만. 켰는지는 하루 한 번(load)과 영성 창을 열 때 받아 둔다
+// 📖 잠금 위 「앱 성경」: 통독표 ⚙️에서 앱 성경을 켠 사람에게만. 켰는지는 한 시간에 한 번(load)과 영성 창을 열 때 받아 둔다
 const BTK = 'rpg_btabs';
 const lkBib = () => window.Native && Native.lockBible && has('영성') && (ls.get(BTK, null)?.t || ['app']).includes('app') ? `<b class="lkbib" id="lkBib" role="button" onclick="Native.lockBible()">${ico('지성')}앱 성경</b>` : '';
 function head2(ev, N){
@@ -1688,7 +1688,7 @@ window.fwAdd = () => {
   if (N && N.spiritAdd) N.spiritAdd(); else openFwNow();
 };
 // 통독 읽은 것·번 수 받아 두기
-async function bibleLoad(){ const r = await rpc('rpg_bible', {p_token: token()}); BREAD = new Set(r.read); BROUNDS = +r.rounds || 0; BSTART = r.started || null; BDONE = r.done || []; BCOUPLE = new Set(r.couple?.read || []); BCSTART = r.couple?.started || null; BAPP = new Set(r.app?.read || []); BAPPTODAY = +r.app?.today || 0; BTABS = Array.isArray(r.tabs) ? r.tabs : ['paper', 'couple', 'app']; ls.set(BTK, {d: kday(Date.now()), t: BTABS}); }
+async function bibleLoad(){ const r = await rpc('rpg_bible', {p_token: token()}); BREAD = new Set(r.read); BROUNDS = +r.rounds || 0; BSTART = r.started || null; BDONE = r.done || []; BCOUPLE = new Set(r.couple?.read || []); BCSTART = r.couple?.started || null; BAPP = new Set(r.app?.read || []); BAPPTODAY = +r.app?.today || 0; BTABS = Array.isArray(r.tabs) ? r.tabs : ['paper', 'couple', 'app']; ls.set(BTK, {d: Math.floor(Date.now() / 36e5), t: BTABS}); }
 let BTABS = ['paper', 'couple', 'app']; // 켠 통독표(2027-01-01 룡). 영성 기록 통독표의 ⚙️에서 켜고 끈다
 // 앱 성경(2026-12-15 룡): 영성 기록 앱에서 본문을 읽고 「다 읽음」으로 쌓는 진도. 종이책(통독)과 따로, 완료 독수는 같이
 let BAPP = new Set(), BAPPTODAY = 0;
