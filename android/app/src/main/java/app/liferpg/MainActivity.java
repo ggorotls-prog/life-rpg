@@ -48,7 +48,10 @@ public class MainActivity extends Activity {
         getWindow().setNavigationBarColor(bg);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
 
-        web = new WebView(this);
+        web = new WebView(this) {
+            // 잠금 위에서는 글을 길게·두 번 눌러 뜨는 메뉴(공유·웹 검색·번역 앱·붙여넣기)를 띄우지 않는다: 잠긴 폰에서 다른 앱이 열리거나 복사해 둔 글이 보이지 않게(2027-01-02 룡 「응」)
+            @Override public android.view.ActionMode startActionMode(android.view.ActionMode.Callback c, int type) { return lockMode ? null : super.startActionMode(c, type); }
+        };
         web.setBackgroundColor(bg);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
