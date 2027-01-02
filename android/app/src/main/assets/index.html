@@ -182,6 +182,10 @@ body.u2 .hd3 .menu2{color:var(--brand)}body.locked .hd3 .lkb{background:#46587a}
 .hd3 .say s{text-decoration:none;flex:none}.hd3 .say:not(.lo):not(:has(.evc:not(:empty))) .sm,.hd3 .say.lo .lg,.hd3 .say:has(.evc:not(:empty)) .lg{display:none}
 .hd3 .say .at{color:var(--brand)}.hd3 .say .at~u{color:inherit}
 .hd3 .say2{display:flex;align-items:center;gap:8px;margin-top:3px;font-size:14px;font-weight:600;color:var(--mute);white-space:nowrap}.hd3 .say2 span{cursor:pointer;flex:none;white-space:pre}.hd3 .say2 span.b{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}.hd3 .say2 p{flex:1;min-width:0;margin:0;display:flex}
+/* 아직 나가기 전(2027-01-02 룡): 윗줄 = 나갈 시각 + 남은 시간(크게), 아랫줄 = 「사람 - 일정」 + 시작 시각 */
+.hd3 .say .lf{flex:none;background:var(--brand);color:#fff;border-radius:9px;padding:0 9px;font-size:19px;line-height:26px;font-weight:800;font-variant-numeric:tabular-nums}.hd3 .say .lf small{font-size:13px;font-weight:600;margin-left:4px}.hd3 .say.go p{flex:none}.hd3 .say.go .evc{margin-left:auto;padding:3px 8px;font-size:12px}
+@media(max-width:350px){.hd3 .say.go:has(.evc:not(:empty)) .lf small{display:none}}
+.hd3 .who3{display:flex;align-items:baseline;gap:8px;margin-top:2px;font-size:16px;font-weight:700;line-height:1.3;white-space:nowrap;cursor:pointer}.hd3 .who3 b{min-width:0;overflow:hidden;text-overflow:ellipsis}.hd3 .who3 span{flex:none;font-size:14px;font-weight:600;color:var(--mute);font-variant-numeric:tabular-nums}
 .hd3 .say .evc{padding:5px 9px;font-size:13px}.hd3 .say2 .evc{padding:2px 8px;font-size:12px}.hd3 .evc.all{background:#e3f1ea;color:var(--ok)}
 /* 일정 넣기 창 */
 .nw .lb{font-size:13px;font-weight:700;color:#5b6475;margin:13px 0 5px}.nw h3{margin-bottom:9px}.nw .chips{margin:0}.nw .chip{font-size:14px;font-weight:600;padding:8px 13px;position:relative;cursor:pointer}
@@ -1189,6 +1193,7 @@ function head2(ev, N){
 // ── 맨 위 칸 새 꼴 · 일정 넣기(2026-12-30 룡 「좋다」): 룡이 써 본 뒤 모두에게. 지금은 주인에게만 ──
 const ui3 = () => ui2() && !!(ME && ME.owner);
 const evNm = e => { const t = e.title || '(제목 없음)', c = t.indexOf(' - '); return c > 0 && c <= 12 && t.slice(c + 3).trim() && /^((온가족|가족|모두|룡|월|영|온)[\s·,&+\/]*)+$/.test(t.slice(0, c)) ? t.slice(c + 3).trim() : t; };   // 맨 위 칸은 이름표를 다 뗀다(남의 일정은 애초에 안 나온다)
+const evFull = e => e.title || '(제목 없음)';   // 누가 가는지까지 「사람 - 일정」 그대로(2027-01-02 룡)
 const HMS = ms => { const t = hm(ms); return t.slice(3) === '00' ? +t.slice(0, 2) + '시' : t; };
 // 머무는 시각(설명 칸의 🚗 13:00~17:00). 일정 시각 밖이면(나중에 시각을 옮긴 것) 안 쓴다
 function stayOf(e){ const m = /^(\d{1,2}):(\d\d)~(\d{1,2}):(\d\d)$/.exec(e.stay || ''); if (!m || e.allDay) return null;
@@ -1217,20 +1222,20 @@ const goAt = e => { const w = stayOf(e); return hm(e.begin) + (w && w[0] > e.beg
 function head3(ev, N){
   const now = Date.now(), T = kday(now), tag = tagOf((HOME || {}).name), tm = (ev || []).filter(e => !evLong(e)), ad = (ev || []).find(evLong), a = tm[0], b = tm[1];
   const cnt = e => `<span class="evc" data-k="${esc(evKey(e))}"></span>`, op = e => `onclick="openEv('${evReg(e)}')"`, d = new Date(T + 'T00:00:00Z');
-  const nx = b && evOn(a) ? evOn(b) ? `진행 중 ${esc(evNm(b))} ${hm(b.end)}까지` : `그다음 ${goAt(b)} ${esc(evNm(b))}` : '';   // 다음 일정 하나만(2026-12-31 룡). 아직 시작 전이면 큰 글씨가 다음 일정이다
-  let u = '', rest = '', sm = '', pre = '', sub = '', act = '', at = '';   // sm = 자리가 좁을 때(「챙길 것」이 붙거나 이름이 길 때) 짧은 뒷말
+  const nx = b && evOn(a) ? evOn(b) ? `진행 중 ${esc(evFull(b))} ${hm(b.end)}까지` : `그다음 ${goAt(b)} ${esc(evFull(b))}` : '';   // 다음 일정 하나만(2026-12-31 룡). 아직 시작 전이면 큰 글씨가 다음 일정이다
+  let u = '', rest = '', sm = '', pre = '', sub = '', act = '', at = '', who = '';   // sm = 자리가 좁을 때(「챙길 것」이 붙거나 이름이 길 때) 짧은 뒷말
   if (ev === null) { rest = N.askCalendar ? '눌러서 일정 보기를 허용해 주세요' : '일정은 앱에서 보여요'; act = N.askCalendar ? 'onclick="Native.askCalendar()"' : ''; }
   else if (!a) rest = '오늘 남은 일정이 없습니다.';
-  else { const w = stayOf(a), n = evNm(a), home = w && w[1] < a.end; act = op(a);
+  else { const w = stayOf(a), n = evFull(a), home = w && w[1] < a.end; act = op(a);
     if (evOn(a) && w && now < w[0]) { u = '가는 길'; rest = `, ${HMS(w[0])}에 시작합니다.`; sm = `, ${HMS(w[0])} 시작`; sub = `${esc(n)} · ${hm(w[1])} 끝${home ? ` · ${hm(a.end)} 집 도착` : ''}`; }
     else if (evOn(a) && home && now >= w[1]) { u = '집에 가는 길'; rest = `, ${HMS(a.end)}에 도착합니다.`; sm = `, ${HMS(a.end)} 도착`; sub = b ? '' : '오늘 남은 일정이 없습니다'; }
-    else if (evOn(a)) { pre = '지금 '; u = n; const x = HMS(w ? w[1] : a.end); rest = `, ${x}에 끝납니다.`; sm = `, ${x}까지`; sub = home ? `${hm(a.end)} 집 도착` : ''; }
-    else { const go = w && w[0] > a.begin; at = goAt(a); u = n; sub = `${evDur(a.begin - now)} 남음 · ${go ? hm(w[0]) + ' 시작' : hm(w ? w[1] : a.end) + '까지'}`; } }
+    else if (evOn(a)) { pre = '지금 '; u = evNm(a); const x = HMS(w ? w[1] : a.end); rest = `, ${x}에 끝납니다.`; sm = `, ${x}까지`; sub = [u === n ? '' : esc(n.slice(0, n.indexOf(' - ')).trim()), home ? `${hm(a.end)} 집 도착` : ''].filter(Boolean).join(' · '); }
+    else { const go = w && w[0] > a.begin; at = goAt(a); who = `<div class="who3" ${act}><b>${esc(n)}</b><span>${go ? hm(w[0]) + ' 시작' : hm(w ? w[1] : a.end) + '까지'}</span></div>`; } }
   return `<div class="hd2 hd3"><div class="sb2${ME && ME.pending ? ' on' : ''}"><b class="lkb">🔒 잠금화면</b>${ME && ME.pending ? `<span class="pd" onclick="openJoins()">신청 ${ME.pending}</span>` : ''}</div>
     <div class="r1"><div class="mid"><div class="dt"><b>${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일</b><span>${'일월화수목금토'[d.getUTCDay()]}요일</span>${ad ? `<i ${op(ad)}>${esc(evNm(ad))}</i>` : ''}</div></div>
       ${N.calAdd ? `<b class="add" role="button" onclick="evNew()" aria-label="일정 넣기">${ico('calplus')}</b>` : ''}<b class="menu2" role="button" onclick="openMenu()" aria-label="설정">${ico('menu')}</b></div>
     ${dayBox(ev === null ? [] : calDay(T).filter(e => !evLong(e) && !others(e.title || '', tag)), Date.parse(T + 'T00:00:00+09:00'), now)}
-    <div class="say${sm && (pre + u + rest).length > 23 ? ' lo' : ''}" ${act}><p>${at ? `<s class="at">${at} </s>` : ''}${pre}${u ? `<u>${esc(u)}</u>` : ''}${sm ? `<s class="lg">${rest}</s><s class="sm">${sm}</s>` : rest}</p>${a ? cnt(a) : ''}</div>
+    <div class="say${who ? ' go' : ''}${sm && (pre + u + rest).length > 23 ? ' lo' : ''}" ${act}><p>${at ? `<s class="at">${at}</s>` : ''}${pre}${u ? `<u>${esc(u)}</u>` : ''}${sm ? `<s class="lg">${rest}</s><s class="sm">${sm}</s>` : rest}</p>${who ? `<b class="lf">${evDur(a.begin - now)}<small>남음</small></b>` : ''}${a ? cnt(a) : ''}</div>${who}
     ${sub || nx ? `<div class="say2"><p>${sub ? `<span${nx ? '' : ' class="b"'} ${act}>${sub}${nx ? ' · ' : ''}</span>` : ''}${nx ? `<span class="b" ${op(b)}>${nx}</span>` : ''}</p>${nx ? cnt(b) : ''}</div>` : ''}</div>`;
 }
 let HD3 = '';   // 마지막으로 그린 맨 위 칸. 20초마다 + 분이 바뀔 때(폰 시계와 같게) + 폭이 바뀔 때(폰을 접었다 펴면), 달라졌을 때만 그 칸만 바꾼다(적던 글·커서는 그대로)
