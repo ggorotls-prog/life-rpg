@@ -27,6 +27,7 @@ public class MainActivity extends Activity {
     private android.widget.FrameLayout root;
     private View lockCover;
     private float tapX = Float.NaN, tapY;   // 잠금 판에서 마지막으로 누른 자리
+    static volatile boolean lockUp;   // 첫 화면이 지금 잠금 위 모습인가(LockBible이 닫힐 때 본다)
     private volatile boolean lockMode;   // 웹 다리 줄(todoAdd·open)에서도 읽는다
     // 📱 한 번에 켜기(Perms): 아직 열어 볼 것들 · 지금 설정 화면에 가 있는 것
     private final java.util.ArrayList<String> permQueue = new java.util.ArrayList<>();
@@ -165,7 +166,7 @@ public class MainActivity extends Activity {
         if (dialog != null) { try { dialog.dismiss(); } catch (Exception ignored) {} dialog = null; }   // 「새 버전」 창은 판이 못 덮는다
         if (loaded) js("window.onNative && onNative('lock')");   // 열려 있던 창을 닫고 마을로(적던 글·보고서가 잠금 위에 보이지 않게)
         if (lockMode) { lockTypeOff(); return; }   // 다시 잠기면 열어 둔 자판 입력도 막는다
-        lockMode = true;
+        lockMode = lockUp = true;
         if (web != null) {   // 키보드·화면 읽어 주기로도 아래 화면에 닿지 않게
             web.setFocusable(false);
             web.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
@@ -235,10 +236,11 @@ public class MainActivity extends Activity {
     }
 
     private volatile double[] lockHole;   // ＋ 수집 말풍선 자리 {왼, 위, 오른, 아래, 웹 화면 폭} (CSS 좌표)
+    private volatile double[] lockHole3;  // 맨 윗줄 「앱 성경」 자리(2027-01-02, 같은 꼴)
     private volatile double[] lockHole2;  // 아빠 집 ＋ 말풍선 자리(2026-11-26, 같은 꼴)
 
     // root 안의 (x, y)가 말풍선 자리인가. 판과 웹 화면은 같은 root에 겹쳐 있다. 여유는 두지 않는다(옆 사무실·🎙이 눌리지 않게)
-    private boolean inHole(float x, float y) { return inHole(lockHole, x, y) || inHole(lockHole2, x, y); }
+    private boolean inHole(float x, float y) { return inHole(lockHole, x, y) || inHole(lockHole2, x, y) || inHole(lockHole3, x, y); }
 
     private boolean inHole(double[] h, float x, float y) {
         if (h == null || web == null || web.getWidth() == 0 || h[2] <= h[0] || h[3] <= h[1]) return false;
@@ -251,7 +253,7 @@ public class MainActivity extends Activity {
         runOnUiThread(() -> {
             setShowWhenLocked(false);
             if (!lockMode) return;
-            lockMode = false;
+            lockMode = lockUp = false;
             if (lockCover != null) { root.removeView(lockCover); lockCover = null; }
             if (loaded) js("window.onNative && onNative('unlock')");   // 웹의 잠금 표시(LOCKED)를 끈다
             if (web != null) {
@@ -266,7 +268,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        if (lockMode) { try { unregisterReceiver(unlocked); } catch (Exception ignored) {} }
+        if (lockMode) { lockUp = false; try { unregisterReceiver(unlocked); } catch (Exception ignored) {} }
         super.onDestroy();
     }
 
@@ -700,6 +702,11 @@ public class MainActivity extends Activity {
         }
         // 🎤 아빠 집 ＋ = 말로 적는 나눌거리(2026-11-26 룡). 잠금 위에서는 적기만 하는 창
         @JavascriptInterface public void spiritAdd() { Intent i = SpiritApp.voice(MainActivity.this, lockMode); open(lockMode ? i : i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)); }   // 늘 새로 열어 바로 듣는다(적던 글은 폰에 남아 있어 다시 채워진다)
+        // 📖 잠금 위 「앱 성경」(2027-01-02 룡): 잠금을 안 풀고 성경 팝업. 누르는 사이 풀렸으면 늘 쓰던 창으로
+        @JavascriptInterface public void lockBible() { open(lockMode ? SpiritApp.lockBible(MainActivity.this) : SpiritApp.screen(MainActivity.this, "성경")); }
+        @JavascriptInterface public void lockHole3(double l, double t, double r, double b, double vw) {
+            lockHole3 = vw > 0 ? new double[]{l, t, r, b, vw} : null;
+        }
         @JavascriptInterface public void lockHole2(double l, double t, double r, double b, double vw) {
             lockHole2 = vw > 0 ? new double[]{l, t, r, b, vw} : null;
         }
@@ -759,7 +766,8 @@ public class MainActivity extends Activity {
     private void open(Intent i) {
         // 잠금 위 마을에서는 ＋ 수집 적기 창만 연다(구멍 가장자리·잠금 중 뜬 창으로 다른 화면이 잠금 뒤에 열리지 않게, 2026-11-19 검토)
         if (lockMode && (i.getComponent() == null || !(WorkApp.LockQuick.class.getName().equals(i.getComponent().getClassName())
-                || SpiritApp.LockVoice.class.getName().equals(i.getComponent().getClassName())))) return;
+                || SpiritApp.LockVoice.class.getName().equals(i.getComponent().getClassName())
+                || SpiritApp.LockBible.class.getName().equals(i.getComponent().getClassName())))) return;
         // 첫 화면 위에 쌓지 않고 따로 연다(2026-12-25): 화면이 꺼질 때 첫 화면을 띄워도 열어 둔 창(캘린더·녹음 글 넣기 등)이 닫히지 않게
         if (!lockMode) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         Diag.tap();

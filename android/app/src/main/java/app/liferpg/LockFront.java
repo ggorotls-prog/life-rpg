@@ -38,7 +38,7 @@ public class LockFront extends Service {
         return f.contains("generic") || f.contains("emulator") || h.contains("ranchu") || h.contains("goldfish") || mo.contains("sdk_gphone") || mo.contains("Emulator");
     }
 
-    // 잠금 위 적기 창(LockQuick·LockVoice)이 떠 있는 채로 화면이 꺼졌나. 그 창이 이미 잠금화면 위에 있으니 첫 화면을 다시 띄워 닫지 않는다.
+    // 잠금 위 창(LockQuick·LockVoice·앱 성경 LockBible)이 떠 있는 채로 화면이 꺼졌나. 그 창이 이미 잠금화면 위에 있으니 첫 화면을 다시 띄워 닫지 않는다.
     // 2026-12-25 룡 「앱이 열려 있든 안 열려 있든 항상」: 전에는 첫 화면 위에 건강·재정 화면이 남아 있으면(홈으로 나간 뒤에도) 안 띄웠다.
     // 이제 그 화면들은 따로 된 묶음(taskAffinity)이라, 첫 화면을 띄워도 적던 글이 그대로 있다
     private static volatile boolean addFront;   // 적기 창이 지금 맨 앞

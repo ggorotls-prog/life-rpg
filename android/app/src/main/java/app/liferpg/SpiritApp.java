@@ -68,6 +68,68 @@ public final class SpiritApp {
         }
     }
 
+    /** 📖 잠금화면 앞 첫 화면의 「앱 성경」(2027-01-02 룡 「누르면 잠금화면 안풀고 열리게 해주고 팝업으로」): 잠금을 안 풀고 성경만. 읽던 자리는 사이트가 폰에 적어 둔다.
+     *  읽다가 화면이 꺼지면 그대로 두어 다시 켜면 이어 읽고, 10분이 지났으면 닫고 첫 화면을 보인다 */
+    public static class LockBible extends app.recordkit.spirit.SpiritScreen {
+        private static final long KEEP_MS = 10 * 60_000L;
+        private long away;
+
+        @Override
+        protected boolean lockOnly() { return true; }
+
+        @Override
+        protected void onCreate(android.os.Bundle b) {
+            setShowWhenLocked(true);
+            super.onCreate(b);
+        }
+
+        @Override
+        protected void onPageReady() { SignIn.check(this, web); }
+
+        @Override
+        protected void onBibleShown(long ms, boolean warm) { Diag.log(this, "앱 성경 글 보임 " + ms + "ms (잠금 위)"); }
+
+        @Override
+        protected void onStart() {
+            super.onStart();
+            if (away == 0 || System.currentTimeMillis() - away < KEEP_MS) return;
+            finish();
+            first();
+        }
+
+        @Override
+        protected void onStop() { away = System.currentTimeMillis(); super.onStop(); }
+
+        @Override
+        protected void onResume() { super.onResume(); LockFront.adding(this, true); }
+
+        @Override
+        protected void onPause() {
+            LockFront.adding(this, false);
+            super.onPause();
+            if (isFinishing()) first();
+        }
+
+        // 읽는 사이 폰을 풀었다가 다시 잠겼으면 아래의 첫 화면은 잠금 위 모습이 아니다 → 그때만 다시 올린다
+        private void first() { if (onLock() && !MainActivity.lockUp) LockFront.show(this); }
+
+        private boolean onLock() {
+            android.app.KeyguardManager k = getSystemService(android.app.KeyguardManager.class);
+            return k != null && k.isKeyguardLocked();
+        }
+
+        @Override
+        public void startActivityForResult(Intent i, int code, android.os.Bundle opts) {
+            if (onLock()) return; // 잠금 중에는 다른 화면을 잠금 뒤에 열지 않는다
+            super.startActivityForResult(i, code, opts);
+        }
+    }
+
+    static Intent lockBible(Context c) {
+        return new Intent(c, LockBible.class).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION | Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra(app.recordkit.spirit.SpiritScreen.EXTRA_TAB, "성경").putExtra(app.recordkit.spirit.SpiritScreen.EXTRA_TAPPED, android.os.SystemClock.elapsedRealtime());
+    }
+
     static Intent voice(Context c, boolean lock) {
         return new Intent(c, lock ? LockVoice.class : Voice.class).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
     }
