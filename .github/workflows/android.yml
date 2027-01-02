@@ -904,6 +904,7 @@ jobs:
           tapb; ok '잠금 성경: 다 읽음 뒤에는 다음 장 맨 위' "$(bt "$AT")" '📱 창세기 3장 1절'
           for i in 1 2; do adb shell input swipe $((W/2)) $((HH*7/10)) $((W/2)) $((HH*4/10)) 600; sleep 1; done; A=$(bt "$AT"); bk
           nopin; front; js "Native.openSpirit('성경')" android_asset >/dev/null; sleep 7; ok '잠금 성경: 잠금을 풀고 열어도 같은 자리' "$(top) $(bt "$AT" 'tab=')" "$P/.SpiritApp\$Screen $A"; adb exec-out screencap -p > shot-lockbible-5-inside.png || true
+          for i in 1 2 3; do adb shell wm density 400; adb shell wm size 1812x2176; sleep 5; A1=$(bt "$AT" 'tab='); adb shell wm size reset; adb shell wm density reset; sleep 5; ok "잠금 성경: 폰을 폈다 접기 $i번째에도 같은 자리" "$A1 · $(bt "$AT" 'tab=')" "$A · $A"; done
           bk; front; ok '잠금 성경: 풀면 버튼이 없어짐' "$(js "$HOME3")" none
           # 읽는 중에 지문으로 풀고, 닫으면 평소 첫 화면. 다시 잠그면 첫 화면이 앞에 뜬다
           lk; tapb; nopin; ok '잠금 성경: 읽는 중에 풀려도 읽던 창 그대로' "$(top)" "$LBIB"; bk; ok '잠금 성경: 풀린 뒤 닫으면 평소 첫 화면' "$(top) $(js "document.body.classList.contains('locked')")" "$P/.MainActivity False"
