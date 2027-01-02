@@ -561,7 +561,7 @@ jobs:
             "$BT/aapt2" link -I "$JAR" --manifest AndroidManifest.xml -o u.apk; zip -qj u.apk classes.dex; "$BT/zipalign" -f 4 u.apk a.apk
             "$BT/apksigner" sign --ks k.jks --ks-pass pass:android --out "fake-$P.apk" a.apk
           done
-          echo '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="x.host"><uses-sdk android:minSdkVersion="26" android:targetSdkVersion="29"/><application android:label="host"><activity android:name="x.Host" android:exported="true"/><activity-alias android:name="x.Tr" android:targetActivity="x.Host" android:label="TestTranslate" android:exported="true"><intent-filter><action android:name="android.intent.action.PROCESS_TEXT"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/plain"/></intent-filter></activity-alias></application></manifest>' > AndroidManifest.xml
+          echo '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="x.host"><uses-sdk android:minSdkVersion="26" android:targetSdkVersion="29"/><application android:label="host"><activity android:name="x.Host" android:exported="true"/></application></manifest>' > AndroidManifest.xml
           "$BT/aapt2" link -I "$JAR" --manifest AndroidManifest.xml -o u.apk; zip -qj u.apk classes.dex; "$BT/zipalign" -f 4 u.apk a.apk
           "$BT/apksigner" sign --ks k.jks --ks-pass pass:android --out fake-x.host.apk a.apk
           ls -l fake-*.apk; pip install -q websocket-client
@@ -914,11 +914,11 @@ jobs:
           ok '잠금 성경: 풀었다 다시 잠근 뒤 닫아도 잠금 위 첫 화면' "$A1 $(top) $(locked) $(js "document.body.classList.contains('locked')")" "$LBIB $P/.MainActivity 1 True"; adb exec-out screencap -p > shot-lockbible-6-relock.png || true
           js "ls.set(BTK,{d:'x',t:['paper']});town(HOME,true);1" >/dev/null; ok '잠금 성경: 앱 성경을 끈 사람에게는 버튼이 없음' "$(js "String(document.getElementById('lkBib'))")" null; js "localStorage.removeItem(BTK);town(HOME,true);fitBubbles();1" >/dev/null; sleep 1
           # ⚡ 잠금 위 급히 적기(2027-01-02 룡 「응」): 글을 길게·두 번 눌러 뜨는 메뉴(공유·웹 검색·번역 앱·붙여넣기)가 잠긴 폰에서는 안 떠야 한다. 안 잠겼을 때는 그대로
-          nopin; adb install -r fake-x.host.apk >/dev/null
+          nopin
           menu() { adb shell rm -f /sdcard/m.xml; adb shell uiautomator dump --windows /sdcard/m.xml >/dev/null 2>&1; adb shell cat /sdcard/m.xml > m.xml 2>/dev/null; python3 -c "
           import re
           x=open('m.xml',encoding='utf-8').read(); t=re.findall(r'(?:text|content-desc)=\"([^\"]+)\"',x)
-          k=[w for w in dict.fromkeys(t) if re.fullmatch(r'Cut|Copy|Paste|Share|Select all|Web search|Translate|TestTranslate|잘라내기|복사|붙여넣기|공유|모두 선택|전체 선택|웹 검색|번역',w)]
+          k=[w for w in dict.fromkeys(t) if re.fullmatch(r'Cut|Copy|Paste|Share|Select all|Web search|Translate|잘라내기|복사|붙여넣기|공유|모두 선택|전체 선택|웹 검색|번역',w)]
           print(','.join(k) or ('없음' if 'app.liferpg' in x else '화면을 못 읽음'))"; }
           QW="시험부탁 시험부탁 시험부탁 시험부탁 시험부탁 시험부탁"
           fill() { js "document.activeElement&&document.activeElement.blur();getSelection().removeAllRanges();1" >/dev/null; sleep 2; js "document.getElementById('qIn').value='$QW';1" >/dev/null; sleep 1; }
@@ -930,8 +930,10 @@ jobs:
           fill; hold '#qIn' 0; A=$(menu); adb exec-out screencap -p > shot-lockquick-2-hold.png || true; ok '잠금 급히 적기: 적던 글을 길게 눌러도 메뉴 없음' "$A" 없음
           if [ "$A" != 없음 ]; then   # 막기 전 판에서 정말 나가지는지 보는 줄
             tapm() { set -- $(python3 -c "import re,sys;x=open('m.xml',encoding='utf-8').read();m=[n for n in re.findall(r'<node [^>]*>',x) if sys.argv[1] in n];b=[int(v) for v in re.search(r'bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',m[0]).groups()] if m else [0]*4;print((b[0]+b[2])//2,(b[1]+b[3])//2)" "$1"); adb shell input tap $1 $2; sleep 3; }
-            echo "   잠긴 채 뜬 메뉴: $A"; grep -q TestTranslate m.xml || { tapm 'More options'; echo "   더 보기: $(menu)"; }; tapm TestTranslate
-            echo "   메뉴의 번역 앱을 누르면 맨 위 = $(top) · 잠김 $(locked)"; adb exec-out screencap -p > shot-lockquick-3-out.png || true; lk; fi
+            go() { tapm "$1"; sleep 4; echo "   「$1」을 누르면 맨 위 = $(top) · 잠김 $(locked)"; adb exec-out screencap -p > shot-lockquick-3-$2.png || true; adb shell input keyevent KEYCODE_HOME; nopin; sleep 2; echo "     풀면 맨 위 = $(top)"; front; js "$HOME3" >/dev/null; lk; }
+            go Translate out; fill; hold '.qrow .tx' 0; menu; go Share share; fill; hold '.qrow .tx' 0; menu; tapm 'More options'; menu; grep -q 'Web search' m.xml && go 'Web search' web
+            js "Native.spiritAdd();1" >/dev/null; sleep 6; echo "   영성 적기 창 = $(top) · 잠김 $(locked)"; adb shell input text hello; sleep 2; menu
+            set -- $(python3 -c "import re;x=open('m.xml',encoding='utf-8').read();m=[n for n in re.findall(r'<node [^>]*>',x) if 'EditText' in n];b=[int(v) for v in re.search(r'bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',m[0]).groups()] if m else [0]*4;print(b[0]+45,b[1]+28)"); echo "   글 칸 $1 $2"; adb shell input swipe $1 $2 $1 $2 1200; sleep 3; echo "   영성 적기 창에서 길게 누르면: $(menu)"; adb exec-out screencap -p > shot-lockquick-6-voice.png || true; adb shell input keyevent KEYCODE_BACK; adb shell input keyevent KEYCODE_BACK; sleep 2; nopin; front; js "$HOME3" >/dev/null; lk; fi
           fill; dbl '#qIn' 0; ok '잠금 급히 적기: 두 번 눌러도 메뉴 없음' "$(menu)" 없음; adb exec-out screencap -p > shot-lockquick-4-dbl.png || true
           fill; hold '.qrow .tx' 0; ok '잠금 급히 적기: 적어 둔 줄을 길게 눌러도 메뉴 없음' "$(menu)" 없음; adb exec-out screencap -p > shot-lockquick-5-row.png || true
           fill; js "document.getElementById('qIn').value='';1" >/dev/null; lt '#qIn' 0; adb shell input text hello; sleep 2; A1=$(js "document.getElementById('qIn').value"); adb shell input keyevent KEYCODE_ENTER; sleep 2
